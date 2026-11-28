@@ -521,7 +521,7 @@ export const ORE_ART: { name: string; color: string }[] = (
     ["Gold", "#f2c14e"],
     ["Electrum", "#e3d27f"],
     ["Cold Iron", "#6f90ab"],
-    ["Platinum", "#cfd4d8"],
+    ["Platinum", "#ced5e3"],
     ["Fever Iron", "#e0503a"],
     ["Darksteel", "#7a8296"],
     ["Hizagkuur", "#c07a3a"],
