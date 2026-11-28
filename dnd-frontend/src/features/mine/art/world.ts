@@ -512,7 +512,9 @@ export const RARE: Record<number, Enemy> = {
 export const enemySprite = (e: Enemy): Grid =>
   e.duergar ? raster(DUERGAR, DUERGAR_PAL) : raster(e.rows ?? [], e.pal ?? {});
 
-export const ORE_ART: { name: string; color: string }[] = (
+type OreHighlights = { highlight: string; midtone: string };
+
+export const ORE_ART = (
   [
     ["Copper", "#c8743a"],
     ["Tin", "#a9b0b5"],
@@ -521,7 +523,7 @@ export const ORE_ART: { name: string; color: string }[] = (
     ["Gold", "#f2c14e"],
     ["Electrum", "#e3d27f"],
     ["Cold Iron", "#6f90ab"],
-    ["Platinum", "#9fbee6"],
+    ["Platinum", "#5898f2", { highlight: "#ffffff", midtone: "#a4ccff" }],
     ["Fever Iron", "#e0503a"],
     ["Darksteel", "#7a8296"],
     ["Hizagkuur", "#c07a3a"],
@@ -534,8 +536,8 @@ export const ORE_ART: { name: string; color: string }[] = (
     ["Adamantine", "#d4282f"],
     ["Khyber Dragonshard", "#a8359a"],
     ["Starmetal", "#9db6ff"],
-  ] as [string, string][]
-).map(([name, color]) => ({ name, color }));
+  ] as [name: string, color: string, highlights?: OreHighlights][]
+).map(([name, color, highlights]) => ({ name, color, highlights }));
 
 export const STRATA: { name: string; stone: string }[] = [
   { name: "Shallow Seams", stone: "#6f655a" },
@@ -605,10 +607,10 @@ const orient = (rows: string[], k: number) => {
 
 export const oreTile = (oreIdx: number, depth: number): Grid => {
   const g = stoneTile(depth, oreIdx + 3);
-  const c = ORE_ART[oreIdx].color;
+  const { color: c, highlights } = ORE_ART[oreIdx];
   const pal: Record<string, string> = {
-    a: mix(c, "#ffffff", 0.6),
-    b: mix(c, "#ffffff", 0.2),
+    a: highlights?.highlight ?? mix(c, "#ffffff", 0.6),
+    b: highlights?.midtone ?? mix(c, "#ffffff", 0.2),
     c,
     d: mix(c, "#000000", 0.45),
   };
