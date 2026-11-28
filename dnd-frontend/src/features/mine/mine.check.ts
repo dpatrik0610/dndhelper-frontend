@@ -1173,6 +1173,42 @@ console.log("torch healing ok");
 }
 console.log("traps ok");
 {
+  const g = newGame(-1, ["############", "#..........#", "#..........#", "#0000000000#", "############"]);
+  const p = g.player;
+  g.stats = { ...g.stats, maxHp: 100 };
+  g.info = { ...g.info, monsterDamage: 32 };
+  g.traps = [{ i: at(4, 2), key: "frost", phase: 0, armedAt: 0, sprung: false, fireAt: 0, firedAt: -1e9, hitCycle: -1, target: -1 }];
+  p.hp = 100;
+  p.x = p.fromX = 6;
+  g.now = 2500;
+  step(g, 16, none, null);
+  assert.equal(p.hp, 100, "the frost warning is safe");
+
+  g.now = 3000;
+  p.x = p.fromX = 7;
+  step(g, 16, none, null);
+  assert.equal(p.hp, 100, "the gust only reaches two tiles sideways");
+
+  p.x = p.fromX = 6;
+  g.map[at(5, 1)] = g.map[at(5, 2)] = STONE;
+  step(g, 16, none, null);
+  assert.equal(p.hp, 100, "stone blocks the gust");
+
+  g.map[at(5, 1)] = g.map[at(5, 2)] = OPEN;
+  step(g, 16, none, null);
+  assert.equal(p.hp, 95, "an adjacent tile takes light cold damage");
+  assert.ok(p.chilledUntil > g.now && effects(g).some((effect) => effect.key === "slow"));
+  run(g, 300);
+  assert.equal(p.hp, 95, "the cloud only damages once per gust");
+
+  step(g, 16, { ...none, right: true }, null);
+  const chilledWalk = p.dur;
+  g.now = p.chilledUntil + 1;
+  p.t = p.dur;
+  step(g, 16, { ...none, left: true }, null);
+  assert.equal(chilledWalk, p.dur * 1.5, "walking slows while chilled and recovers when the chill expires");
+}
+{
   const p = { x: 5, y: 5 } as Parameters<typeof strikable>[0];
   const foe = (x: number, y: number, fromX = x, fromY = y, t = 1, dur = 1) =>
     ({ x, y, fromX, fromY, t, dur }) as Parameters<typeof strikable>[1];

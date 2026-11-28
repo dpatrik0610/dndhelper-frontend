@@ -101,6 +101,7 @@ export interface Player extends Tween {
   nextSwing: number;
   strikeUntil: number;
   slowUntil: number;
+  chilledUntil: number;
   burnUntil: number;
   nextBurn: number;
   poisonUntil: number;
@@ -718,6 +719,7 @@ function place(g: Game, x: number) {
     nextSwing: 0,
     strikeUntil: 0,
     slowUntil: 0,
+    chilledUntil: 0,
     burnUntil: 0,
     nextBurn: 0,
     poisonUntil: 0,
@@ -1359,7 +1361,7 @@ export function revive(g: Game) {
   g.fainted = false;
   p.hp = g.stats.maxHp;
   p.invulnUntil = g.now + 2500;
-  p.poisonUntil = p.burnUntil = p.slowUntil = p.rootUntil = 0;
+  p.poisonUntil = p.burnUntil = p.slowUntil = p.chilledUntil = p.rootUntil = 0;
   g.grab = null;
   feat(g, "revive");
   shake(g, 3, 220);
@@ -1836,6 +1838,7 @@ function act(g: Game, keys: Keys, aim: Aim, grounded: boolean) {
   if (keys.attack && ready) return attackToward(g, { x: x + 0.5 + p.face, y: y - 0.5 });
 
   if (g.now < p.rootUntil && (keys.jump || keys.left || keys.right || keys.up || keys.down)) return;
+  const pace = g.now < p.chilledUntil ? 1.5 : 1;
 
   if (keys.jump && grounded && !heavy && isOpen(g, x, y - 2)) {
     const high = g.stats.setBonus === 8 && isOpen(g, x, y - 3);
@@ -1867,13 +1870,13 @@ function act(g: Game, keys: Keys, aim: Aim, grounded: boolean) {
     if (blocked) return;
     if (isOpen(g, nx, y) && isOpen(g, nx, y - 1)) {
       if (grounded) dust(g, x + 0.5 - d * 0.3, y + 1, 1);
-      return tweenTo(p, nx, y, WALK_MS);
+      return tweenTo(p, nx, y, WALK_MS * pace);
     }
     return hitCell(g, nx, isOpen(g, nx, y - 1) ? y : y - 1);
   }
 
   if (keys.down) {
-    if (isOpen(g, x, y + 1)) return tweenTo(p, x, y + 1, CLIMB_MS);
+    if (isOpen(g, x, y + 1)) return tweenTo(p, x, y + 1, CLIMB_MS * pace);
     return hitCell(g, x, y + 1);
   }
 
@@ -1881,7 +1884,7 @@ function act(g: Game, keys: Keys, aim: Aim, grounded: boolean) {
     addLadder(g, x, y);
     if (isOpen(g, x, y - 2)) {
       addLadder(g, x, y - 1);
-      return tweenTo(p, x, y - 1, CLIMB_MS);
+      return tweenTo(p, x, y - 1, CLIMB_MS * pace);
     }
     return hitCell(g, x, y - 2);
   }
@@ -2676,7 +2679,7 @@ export interface Trap {
 export const TRAPS: { key: TrapKey; depth: number; name: string; does: string }[] = [
   { key: "spikes", depth: 2, name: "Spike plate", does: "A pressure plate hidden in the floor. Step on it and spikes jab up, then it re-arms." },
   { key: "tripwire", depth: 3, name: "Rockfall tripwire", does: "A wire across the tunnel. Snap it and rocks come down a moment later on the three tiles around it." },
-  { key: "frost", depth: 4, name: "Frost vent", does: "Breathes freezing mist up the tunnel on a rhythm. Caught in it, you're slowed and chilled." },
+  { key: "frost", depth: 4, name: "Frost vent", does: "Blows freezing mist across the tunnel. The chill slows your movement and swings and deals light cold damage." },
   { key: "geyser", depth: 5, name: "Fire geyser", does: "Hisses, then erupts in a column of fire that leaves you burning." },
   { key: "draft", depth: 6, name: "Guttering draft", does: "A cold gust from a crack in the floor. It does no harm, but your lantern gutters to half for a few seconds." },
   { key: "magma", depth: 7, name: "Magma crust", does: "A thin skin over molten rock. It burns for as long as you stand on it." },
@@ -2688,6 +2691,8 @@ export const TRAPS: { key: TrapKey; depth: number; name: string; does: string }[
 const TRAP_CYCLE: Partial<Record<TrapKey, number>> = { frost: 4200, geyser: 3600, draft: 6000 };
 const TRAP_ACTIVE_MS = 900;
 const TRAP_WARN_MS = 700;
+const FROST_ACTIVE_MS = 1250;
+const FROST_CHILL_MS = 2500;
 const DIM_MS = 4000;
 
 const seeded = (text: string) => {
@@ -2729,12 +2734,37 @@ export const trapCycle = (g: Game, t: Trap) => {
   const period = TRAP_CYCLE[t.key];
   if (!period) return null;
   const at = (g.now + t.phase) % period;
+  const activeMs = t.key === "frost" ? FROST_ACTIVE_MS : TRAP_ACTIVE_MS;
+  const elapsed = at - (period - activeMs);
   return {
     n: Math.floor((g.now + t.phase) / period),
-    active: at >= period - TRAP_ACTIVE_MS,
-    warn: at >= period - TRAP_ACTIVE_MS - TRAP_WARN_MS,
+    active: elapsed >= 0,
+    warn: elapsed >= -TRAP_WARN_MS,
+    progress: Math.max(0, elapsed) / activeMs,
   };
 };
+
+export function frostVentCells(g: Game, vent: number): number[] {
+  const x = vent % g.W;
+  const y = Math.floor(vent / g.W);
+  const cells: number[] = [];
+  for (let row = y; row >= y - 2 && isOpen(g, x, row); row--) {
+    cells.push(row * g.W + x);
+    for (const direction of [-1, 1]) {
+      for (let offset = 1; offset <= 2 && isOpen(g, x + direction * offset, row); offset++) {
+        cells.push(row * g.W + x + direction * offset);
+      }
+    }
+  }
+  return cells;
+}
+
+function inFrostVent(g: Game, vent: number): boolean {
+  const pos = playerPos(g);
+  const feet = Math.floor(pos.y + 0.5) * g.W + Math.floor(pos.x + 0.5);
+  const cloud = frostVentCells(g, vent);
+  return cloud.includes(feet) || cloud.includes(feet - g.W);
+}
 
 const trapName = (key: TrapKey) => TRAPS.find((t) => t.key === key)?.name ?? key;
 
@@ -2825,14 +2855,20 @@ function stepTraps(g: Game) {
       const cyc = trapCycle(g, t);
       if (!cyc?.active || cyc.n === t.hitCycle) continue;
       const caught =
-        t.key === "draft"
-          ? Math.abs(p.x - tx) <= 3 && Math.abs(p.y - ty) <= 2
-          : p.x === tx && p.y <= ty && p.y >= ty - 2;
+        t.key === "frost"
+          ? inFrostVent(g, t.i)
+          : t.key === "draft"
+            ? Math.abs(p.x - tx) <= 3 && Math.abs(p.y - ty) <= 2
+            : p.x === tx && p.y <= ty && p.y >= ty - 2;
       if (!caught) continue;
       t.hitCycle = cyc.n;
       if (t.key === "frost") {
-        p.slowUntil = g.now + 2500;
-        hurt(g, hit * 0.25, "#9fe6ff");
+        const hp = p.hp;
+        hurt(g, Math.min(hit * 0.15, g.stats.maxHp * 0.05), "#9fe6ff");
+        if (p.hp < hp) {
+          p.chilledUntil = g.now + FROST_CHILL_MS;
+          p.slowUntil = Math.max(p.slowUntil, p.chilledUntil);
+        }
       } else if (t.key === "geyser") {
         p.burnUntil = g.now + 3000;
         hurt(g, hit * 0.5, "#ff8a2a");

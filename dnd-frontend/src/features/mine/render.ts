@@ -1,5 +1,5 @@
 import { dwarfParts, type GearSlot, item, SETS, sleeper } from "./art/gear";
-import { type Grid, hex, mix, tint, upscale } from "./art/pixel";
+import { type Grid, hex, mix, raster, tint, upscale } from "./art/pixel";
 import { FORGE_H, FORGE_LEVELS, FORGE_SPOTS, forgeSprite } from "./art/forge";
 import { HOUSE_H, HOUSE_LEVELS, houseSprite } from "./art/house";
 import { COIN, DIAMOND_GRID } from "./art/materials";
@@ -49,6 +49,7 @@ import {
   CHARTED,
   TORCH_LIGHT,
   LIFT_LIGHT,
+  frostVentCells,
   trapCycle,
   dashCooldown,
   dashColor,
@@ -296,7 +297,42 @@ const glow = (ctx: CanvasRenderingContext2D, x: number, y: number, r: number, rg
 const GRATE: Record<string, string> = { frost: "#6f90ab", geyser: "#a0402a", draft: "#4a4060" };
 const PLUME: Record<string, string> = { frost: "200,240,255", geyser: "255,120,40", draft: "40,30,70" };
 
-function drawTraps(ctx: CanvasRenderingContext2D, g: Game, ox: number, oy: number) {
+const FROST_PUFF = raster([
+  ".......ooo.....",
+  "...ooooomoo....",
+  "..ommhmmmomoo..",
+  ".omhhhhhmmmmoo.",
+  "oommhmmmhmmmooo",
+  ".oommmmmmmmooo.",
+  "...oooooooo....",
+], { o: "rgba(116,175,226,0.24)", m: "rgba(168,215,250,0.52)", h: "rgba(225,247,255,0.72)" });
+
+function drawFrostBreeze(ctx: CanvasRenderingContext2D, g: Game, vent: number, ox: number, oy: number, progress: number, calm: boolean) {
+  const center = (vent % g.W + 0.5) * T + ox;
+  const floor = (Math.floor(vent / g.W) + 1) * T + oy;
+  const strength = calm ? 1 : 0.7 + Math.sin(progress * Math.PI) * 0.3;
+  const puff = toCanvas(FROST_PUFF);
+  ctx.save();
+  ctx.beginPath();
+  for (const cell of frostVentCells(g, vent)) {
+    ctx.rect((cell % g.W) * T + ox, Math.floor(cell / g.W) * T + oy, T, T);
+  }
+  ctx.clip();
+  for (let k = 0; k < 12; k++) {
+    const band = Math.floor(k / 2) % 3;
+    const direction = k % 2 === 0 ? -1 : 1;
+    const phase = wave(calm ? 0 : g.now, vent + k, 680 + band * 140);
+    const x = center + direction * (2 + phase * (30 + band * 3));
+    const y = floor - 5 - phase * (9 + band * 16);
+    const width = 12 + phase * 16;
+    const height = width * (puff.height / puff.width);
+    ctx.globalAlpha = strength * (0.2 + Math.sin(phase * Math.PI) * 0.72);
+    ctx.drawImage(puff, Math.round(x - width / 2), Math.round(y - height / 2), Math.round(width), Math.round(height));
+  }
+  ctx.restore();
+}
+
+function drawTraps(ctx: CanvasRenderingContext2D, g: Game, ox: number, oy: number, calm: boolean) {
   for (const t of g.traps) {
     if (!g.seen[t.i]) continue;
     const X = (t.i % g.W) * T + ox;
@@ -359,7 +395,9 @@ function drawTraps(ctx: CanvasRenderingContext2D, g: Game, ox: number, oy: numbe
       ctx.fillStyle = "#1c1410";
       for (const k of [5, 8, 11]) ctx.fillRect(X + k, floor - 2, 1, 2);
       const cyc = trapCycle(g, t);
-      if (cyc?.active) {
+      if (cyc?.active && t.key === "frost") {
+        drawFrostBreeze(ctx, g, t.i, ox, oy, cyc.progress, calm);
+      } else if (cyc?.active) {
         const flick = 0.45 + 0.15 * Math.sin(g.now / 40 + t.i);
         ctx.fillStyle = `rgba(${PLUME[t.key]},${flick})`;
         if (t.key === "draft") {
@@ -368,7 +406,7 @@ function drawTraps(ctx: CanvasRenderingContext2D, g: Game, ox: number, oy: numbe
             ctx.fillRect(Math.round(X + 8 + Math.cos(a) * (6 + k * 3)), Math.round(floor - 8 - Math.sin(a) * (4 + k)), 2, 2);
           }
         } else ctx.fillRect(X + 4, floor - 3 * T, 8, 3 * T - 2);
-      } else if (cyc?.warn && blink) {
+      } else if (cyc?.warn && (blink || (calm && t.key === "frost"))) {
         ctx.fillStyle = `rgba(${PLUME[t.key]},0.5)`;
         ctx.fillRect(X + 6, floor - 5, 1, 2);
         ctx.fillRect(X + 9, floor - 7, 1, 2);
@@ -892,7 +930,7 @@ export function createRenderer(
       if (g.target >= 0) brackets(g.target, 1);
       for (const i of g.splash) brackets(i, 0.45);
       for (const i of g.torches) draw(TORCH[flick ? 1 : 0], (i % g.W) * T + ox + 6, Math.floor(i / g.W) * T + oy + 5);
-      drawTraps(ctx, g, ox, oy);
+      drawTraps(ctx, g, ox, oy, calm);
       drawHazards(ctx, g, ox, oy);
       if (g.trader >= 0) {
         const moss = cached("moss", traderSprite);

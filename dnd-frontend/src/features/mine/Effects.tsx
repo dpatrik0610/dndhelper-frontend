@@ -60,7 +60,7 @@ export const EFFECT_ART: Record<EffectKey, { name: string; does: string; color: 
   },
   slow: {
     name: "Slowed",
-    does: "Webbed or frozen. Your swings come slower.",
+    does: "Your swings are slower. Frost also slows walking and climbing.",
     color: "#9fe6ff",
     grid: raster(["...b....", ".b.b.b..", "..bbb...", "bbbWbbb.", "..bbb...", ".b.b.b..", "...b....", "........"], {
       b: "#7cc8e8",
