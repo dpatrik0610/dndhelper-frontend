@@ -73,17 +73,17 @@ export const holdingSprite = (): Grid =>
 export const MATERIALS: Record<string, { name: string; lore: string; grid: Grid }> = {
   [MAGMA_CORE]: {
     name: "Magma Core",
-    lore: "The still-burning heart of a salamander. Only Flametouched Iron will take an edge with one in the quench.",
+    lore: "A salamander's heart, still burning. Thora uses it in the quench when she works Flametouched Iron.",
     grid: CORE,
   },
   bagOfHolding: {
     name: "Bag of Holding",
-    lore: "Taken from the Ashen Wyrm's hoard. Thora binds it to a Starmetal satchel at her smithy: it becomes a secret tier 11 bag that carries twice as much.",
+    lore: "From the Ashen Wyrm's hoard. At the smithy, Thora can bind it to a Starmetal satchel to make a tier 11 bag with twice the capacity.",
     grid: holdingSprite(),
   },
   [DIAMOND]: {
     name: "Diamond",
-    lore: "Rare from the Cold Halls down, and no luckier the deeper you go. Hesk pays a fortune for one, or keep it for your collection.",
+    lore: "Rare from the Cold Halls onward, with the same odds at every deeper level. Hesk pays handsomely for one.",
     grid: DIAMOND_GRID,
   },
 };

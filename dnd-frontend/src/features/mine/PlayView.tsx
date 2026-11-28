@@ -92,13 +92,13 @@ const STEP_MS = 1000 / 60;
 const FLUSH_MS = 1000;
 const TRADE_NOTES: Record<string, [string, string]> = {
   firebolt: ["You learned Firebolt", "F or right-click to cast it at the cursor."],
-  fireball: ["Your Firebolt is a Fireball now", "5× damage, and it bursts on every monster within 2 tiles."],
+  fireball: ["You learned Fireball", "Hits for 5× damage and burns monsters within 2 tiles."],
   torch: ["A torch, a little damp", "T to plant it."],
-  potion: ["A healing draught, corked and warm", "Q to drink it."],
+  potion: ["Healing draught", "Q to drink it."],
   bomb: ["A blasting bomb", "B readies it, B again lights it at the cursor. Stand clear of the ring."],
   chart: ["Prospector's Chart", "Every treasure on this level is marked with an X."],
-  oil: ["Lamp Oil", "Your lantern burns half again as far until you leave this level."],
-  magmaCore: ["Magma Core", "Still warm. It's safe in your stores."],
+  oil: ["Lamp Oil", "Your lantern reaches 50% farther until you leave this level."],
+  magmaCore: ["Magma Core", "Sent up to your stores at camp."],
 };
 const DRINK_KEY = "deepdelve.drink";
 const NO_KEYS: Keys = { left: false, right: false, up: false, down: false, jump: false, attack: false, dash: false };
@@ -129,13 +129,13 @@ const ignoreKeys = (e: KeyboardEvent) => {
 const MENU_TITLES: Record<Station, [string, string]> = {
   lift: [
     "The lift",
-    "Old Wick works the bell. Pick a depth, or press its number key; every trip down is a fresh shaft.",
+    "Old Wick works the bell. Choose a depth or press its number key. Each trip starts in a new shaft.",
   ],
   forge: ["The forge", "Smelt ore into alloy bars, or rebuild the forge to burn hot enough for harder metals."],
   smith: ["Thora's Smithy", "Thora Anvilsong turns your ore and alloy bars into better gear."],
-  market: ["Hesk Saltpenny's Market", "Ore for coin, coin for torches and tonics. Hesk weighs everything twice."],
+  market: ["Hesk Saltpenny's Market", "Sell ore to Hesk and stock up on torches and draughts."],
   shop: ["Pip Tinkerwhistle's Menagerie", "One friend follows you down at a time."],
-  house: ["Home", "Your own four walls on Saltbell Isle. Coin makes them grander."],
+  house: ["Home", "Rest here or put some coin toward a better house on Saltbell Isle."],
   church: ["Saltbell Chapel", "Sister Maren keeps a candle lit for every delver below. Coin buys blessings, scrolls and draughts."],
   ship: ["The Obsidian Gale", "Captain Morg pays well for ore, alloy bars and monster hunts, as long as you beat the clock."],
   trader: ["Moss, the wandering peddler", "He'll be gone by the next trip."],

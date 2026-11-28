@@ -2,30 +2,30 @@ import type { MiningState } from "@services/miningService";
 
 export const FOREMAN = "Foreman Ottilie Brasshand";
 
-export const ARRIVAL = "Fresh off the Gullrock ferry. Dig the Anvil, earn your name back.";
+export const ARRIVAL = "The Gullrock ferry has dropped you on Saltbell. Mine enough ore from the Anvil and the reeve will clear your name.";
 
 export const PAGES: string[] = [
-  "Day one of the deep cut. Forty-one of us, one lift, and a hum in the rock the old hands swear is water. It isn't water. I've left the boy Wick up top with the bell and the last good candle. Someone has to ring us home.",
-  "The Old Road runs further than any map of it. Found a boot print pressed in stone so old it's gone to glass. The toe points down. Morale is fine. Morale is always fine on day four.",
-  "The galleries glitter like the inside of a geode. Sorrel swears the glitter moves when you aren't looking at it. I've ordered the crew to stop not looking at it.",
-  "The Cold Halls take the heat out of your soup and the words out of your mouth. We sealed the stair behind us tonight. The hum got louder when we did, like it was pleased.",
-  "Too hot to sleep, too loud to think. The hum has a rhythm now. Three slow, one quick. A heartbeat, if a heart were the size of a mountain.",
-  "Lanterns don't reach far in Darkfall. The dark eats light like bread. We lost Dagna and Ferrin to a drop we never heard the bottom of. I carved their names on the seal. Wick, if you ever read this, ring the bell twice for them.",
-  "Something is drinking the mountain's fire, and it's below us. The crew wants to turn back. I told them there is no back. We sealed it anyway. There was always going to be no back.",
-  "Bones down here, older than dwarves. Every skull faces the same way. Down. I understand them now. You don't fall toward it. You're called.",
-  "Nine of us left. The hum is a voice and the voice is singing, and I'm ashamed to say I sing along. We reach it tomorrow. Whatever it is, it's lonely. I can hear that much.",
-  "It isn't here. A crater the size of a cathedral, warm as a hearth, and a hole in the middle going down. It never stopped falling. It sinks through the world slow as a candle burns, singing for someone to follow. I'm going after it. Tell Wick the bell can stop now. O.B.",
+  "First day of the deep cut. Forty-one of us went down on one lift. The old hands put the hum down to running water. I know what water sounds like. Left the boy Wick at the lift with the last good candle. He'll ring the bell when it's time to come up.",
+  "Walked off the edge of the Old Road map today. There's a boot print in the stone, hard and smooth as glass, pointing downhill. It must have been there a long time. Crew in good spirits. It's only day four.",
+  "The galleries glitter like a cracked geode. Sorrel says the bright patches move as soon as she looks away. I've put her on watch to see if she can catch one at it.",
+  "We ate the soup cold in the Cold Halls. Hardly a word over supper. When we sealed the stair for the night, the hum got louder.",
+  "Nobody slept in that heat. I lay awake counting the beats in the rock. Three slow and one quick, over and over.",
+  "Lost Dagna and Ferrin in Darkfall. Their lamps went out on the way down. We waited and never heard them land. I cut their names into the seal. Wick, if you find this, two rings for those two.",
+  "Something below us is drawing heat out of the mountain. The crew asked to turn around. I ordered them to seal the way behind us. I'd come this far expecting to give that order.",
+  "The bones here are older than the dwarves. Every skull is turned to face down the shaft. I catch myself leaning over the edge to hear the singing.",
+  "Nine of us now. We'll reach the voice tomorrow if we keep this pace. I caught myself singing its part at supper. It sounds lonely down there.",
+  "We found a crater big enough for a cathedral. It's still warm. There's a shaft in the middle and the song is coming up through it. The star never stopped falling. It's sinking so slowly that I might still catch it. Tell Wick he can stop ringing the bell. O.B.",
 ];
 
 export const SEALS: string[] = [
   "TURN BACK. THE ROAD BELOW IS CLOSED BY ORDER OF THE FOREMAN.",
-  "Closed. Nobody follows us. That's an order.",
+  "Road sealed. Nobody is to follow us.",
   "If you can read this, you've got a good pick and no sense.",
-  "We locked this from the far side. Think about why.",
+  "We sealed this from below. Leave it shut.",
   "Don't let it wake. Don't let it wake. Don't let it wake.",
-  "DAGNA. FERRIN. Remember them. The dark won't.",
-  "There is no back.",
-  "It isn't calling you. It's calling anyone.",
+  "DAGNA AND FERRIN. TWO RINGS WHEN YOU PASS.",
+  "We sealed the way back.",
+  "It sang the same thing to all of us.",
   "Wick, I'm sorry.",
 ];
 
@@ -35,37 +35,37 @@ export const engraving = (depth: number) => SEALS[depth - 1] ?? STAR_FLOOR;
 
 const BY_DEPTH: string[][] = [
   [
-    "Lift still works. Hasn't stopped working in three hundred years. I oil it. Nobody asked me to.",
+    "Three hundred years this lift's been running. I still oil it myself.",
     "Bell rang again last night. On its own. It does that.",
-    "You've got the look of someone who'll go down anyway. Fine. Bring me anything with writing on it.",
-    "Gullrock ferry drops one of you every season. Rusty pick, work pardon, and a look like the world owes you a second go. It might.",
-    "The reeve wants ore, not apologies. Dig enough and they'll scrub your name off the Gullrock wall.",
+    "Since you're going down, bring me back anything with writing on it.",
+    "The Gullrock ferry brings somebody like you every season. I know that rusty pick. They hand it out with the work pardon.",
+    "Fill your end of the ore bargain and the reeve will scrub your name off the Gullrock wall.",
     "Forty-one went down this lift. You'd make forty-two. Try to come back up, eh?",
   ],
   [
     "The Old Road. The foreman used to sing on it. Badly.",
-    "Kobolds are harmless. They'll just rob you blind.",
+    "The kobolds on the Old Road are thieves. Keep hold of your satchel.",
     "Heard the Bent Nail let you drink there last night. Nobody's done that for a Gullrock face in years.",
-    "Mind the seals. They weren't put there to keep things in.",
+    "The seals were put there to stop folk going further down. Mind them.",
   ],
   [
     "Cold Halls already? You're quicker than the last lot.",
     "If you hear a hum, it's water. That's what we all told ourselves.",
   ],
   [
-    "Darkfall. Ring the bell twice when you pass it. Don't ask, just do it.",
-    "You carry a lot of light for someone going that deep. Good. Keep it.",
-    "Reeve came by asking after you. Your name got said in the tavern without anyone spitting. That's progress.",
+    "When you pass through Darkfall again, give the bell two rings for me.",
+    "Take all those lights with you. Darkfall's a poor place to save on candles.",
+    "The reeve asked after you. I heard your name at the Bent Nail too, and for once nobody spat.",
   ],
   [
-    "Bonewhite. They all face down, don't they? Don't you face down.",
-    "I never went past the Cold Halls. My legs aren't the problem. It's the waiting. I'm good at waiting.",
+    "All those skulls face down in Bonewhite. If you get the urge to look over the edge, come back to the lift.",
+    "I got as far as the Cold Halls. I could've gone on, but somebody had to wait at the lift.",
   ],
   [
-    "So it wasn't there. Of course it wasn't. She never could leave a song alone.",
+    "She went on after the song, then. That sounds like her.",
     "It's still falling. Some nights the bell rings so soft I think it's her, very far away.",
-    "Go on, then. Somebody has to keep up with her.",
-    "Nobody on Saltbell thinks of Gullrock when they look at you now. They think of the Anvil.",
+    "If you go after her, I'll be here at the bell.",
+    "Folk on Saltbell call you an Anvil delver now. Haven't heard anybody call you Gullrock in weeks.",
   ],
 ];
 
@@ -75,40 +75,40 @@ export const wickLines = (state: MiningState) => {
   const pages = state.pages.length;
   if (pages === 1) lines.push('"The boy Wick." I was ninety. She always did round down.');
   if (pages > 0 && pages < PAGES.length)
-    lines.push("That's her handwriting. Read me a page sometime. My eyes aren't what a candle makes them.");
-  if (pages >= 6) lines.push("Twice. I rang it twice. Every night since. Didn't need the page to tell me.");
+    lines.push("That's her handwriting all right. Hold it up to the candle and read it to me, would you?");
+  if (pages >= 6) lines.push("I rang twice for Dagna and Ferrin every night after they went down. I'd have done it even without her note.");
   if (pages === PAGES.length)
     lines.push('"The bell can stop now." No. I\'ll ring it till one of you comes back up with her.');
   if (state.foxRevealed)
-    lines.push("Something with silver fur was sniffing round the lift. It looked at me like it knew the song.");
+    lines.push("Saw a silver fox sniffing round the lift. It pricked up its ears right when the humming started.");
   lines.push("My candle? Never burnt down. Stopped asking why around year forty.");
   return lines;
 };
 
 const DREAMS: [number, string][] = [
-  [1, "You dream of a bell ringing under a lake. Every ring, the water gets warmer."],
-  [1, "You dream you're a candle, and someone old is cupping a hand around you against the wind."],
+  [1, "A bell rings underwater. The lake gets warmer with every ring."],
+  [1, "In the dream you're a candle. Someone shields the flame from the wind with an old, knotted hand."],
   [1, "You dream of nothing at all and wake up rested. Wick would call that a miracle."],
   [1, "You dream of your old cell at Gullrock. The door's been open for weeks. You still knock before you walk out."],
-  [3, "You dream the whole Bent Nail raises a mug when you walk in. Nobody spits. You wake up grinning."],
+  [3, "Everyone in the Bent Nail raises a mug when you come in. Nobody spits this time. You wake up grinning."],
   [2, "A kobold in your dream counts your ore twice, gets two different numbers, and weeps."],
-  [3, "You dream of forty-one lanterns going down a stair, and one staying at the top."],
+  [3, "Forty-one lanterns go down the stair. One stays at the landing."],
   [4, "The rock in your dream sings three slow notes and one quick one. You already know the next verse."],
-  [5, 'A dwarf with brass hands writes in a ledger, looks straight at you, and says: "Not yet."'],
+  [5, 'A dwarf with brass hands looks up from her ledger. "Not yet."'],
   [6, "You dream of a drop with no bottom. Two names fall past you, laughing."],
-  [7, "You dream of fire running uphill, like water that's forgotten which way is down."],
+  [7, "Fire runs uphill in the gutter alongside the stair."],
   [8, "In the dream every skull turns to watch you sleep. They're not unkind about it."],
   [9, "You dream of a small silver fox running up a dark shaft, looking back as if you ought to follow."],
   [
     10,
-    "You dream of a star sinking through stone like a pebble through honey. It's humming your name. It's very far down.",
+    "You watch a star sink through the stone. It's deep enough that you can barely make out your name in the hum.",
   ],
 ];
 
 export const dreamsFor = (deepest: number) => DREAMS.filter(([d]) => d <= deepest).map(([, text]) => text);
 
 export const MOSS_LINES = [
-  "Walks the deep roads both ways. Sends the bill to your camp pouch. Don't ask how.",
+  '"I can take it straight from your coin pouch at camp."',
   '"Brasshand? Sold her a lantern once. Overcharged her. Still feel bad about it."',
   '"Fire\'s the only thing a mimic respects. Fire and exact change."',
   '"I don\'t go down. I just never seem to come up."',
@@ -117,60 +117,60 @@ export const MOSS_LINES = [
 export const BLESSINGS: Record<"shield" | "regen" | "glow", { name: string; blurb: string }> = {
   shield: {
     name: "Blessing of the Ward",
-    blurb: "A pale shield hums around you and every hit lands 30% softer.",
+    blurb: "A pale shield surrounds you. Incoming hits deal 30% less damage.",
   },
   regen: {
     name: "Blessing of Mending",
-    blurb: "Wounds close on their own, 2% of your health every second, torch or no torch. Poison still stops it.",
+    blurb: "Recover 2% of your health each second, even in the dark. Poison stops the healing.",
   },
   glow: {
     name: "Blessing of the Glow",
-    blurb: "Your lantern burns half again as wide.",
+    blurb: "Your lantern lights a 50% wider area.",
   },
 };
 
 export const WARES: Record<string, { name: string; blurb: string }> = {
   greater: {
     name: "Greater Healing Potion",
-    blurb: "Sister Maren's own brew: heals you completely. It shares your belt with Hesk's draughts. Click the potion slot on your hotbar to pick which one Q drinks.",
+    blurb: "Sister Maren brews it herself. It restores all your health and takes up the same belt space as Hesk's draughts. Click the hotbar's potion slot to choose what you drink with Q.",
   },
   bomb: {
     name: "Blasting Bomb",
-    blurb: "B readies one, aim at an open spot and press B again to light it. Two seconds later it levels everything within 7 tiles, ore and treasure included. Stand clear: it hits you for 200, less your armor. You carry 3, or 5 with a tier 7 satchel.",
+    blurb: "Press B to ready it. Aim at an open tile and press B again to light the fuse. After two seconds, the blast clears rock, ore and treasure within 7 tiles. It can hit you for 200 damage before armor. Carry up to 3 bombs, or 5 with a tier 7 satchel.",
   },
   revive: {
     name: "Scroll of Second Breath",
-    blurb: "When you fall in the mine, read it instead of fainting: you're back on your feet at full health, right where you dropped, satchel and all.",
+    blurb: "Read it when you fall. You'll get up at full health where you fell and keep everything in your satchel.",
   },
   recall: {
     name: "Scroll of the Tide",
-    blurb: "R reads it anywhere in the mine and the tide carries you home to camp at once, with everything you carry.",
+    blurb: "Press R anywhere in the mine to return straight to camp with your haul.",
   },
   firebolt: {
     name: "Scroll of Firebolt",
     blurb:
-      "Learn it once, keep it forever. F or right-click hurls a bolt at the cursor for 3× your pick's damage. It lights the dark as it flies, leaves rock alone, and it's the only thing that hurts a mimic.",
+      "Learn Firebolt permanently. Press F or right-click to fire at the cursor for 3× your pick's damage. The bolt lights its path without damaging rock. Mimics can only be hurt by fire.",
   },
   fireball: {
     name: "Scroll of Fireball",
     blurb:
-      "Moss's rarest page, only offered in the Flamewell. Turns your Firebolt into a Fireball for good: 5× your pick's damage, and it bursts on whatever it hits, burning every monster within 2 tiles.",
+      "Moss only sells this in the Flamewell. It permanently replaces Firebolt with Fireball. A hit bursts for 5× your pick's damage and burns monsters within 2 tiles.",
   },
   potion: {
     name: "Healing draught",
-    blurb: "Q drinks one and heals 60% of your health. A grander home makes room for more on your belt.",
+    blurb: "Press Q to drink it and heal 60% of your health. Upgrading your home can add room on your belt.",
   },
   chart: {
     name: "Prospector's Chart",
-    blurb: "Moss's own survey of this level. Every chest, geode, diamond and ledger page gets an X, even in the dark, and so does the motherlode if there is one.",
+    blurb: "Moss drew this survey himself. It marks chests, geodes, diamonds and ledger pages with an X, even in the dark. It marks the motherlode too, if there is one.",
   },
   oil: {
     name: "Lamp Oil",
-    blurb: "Thick, smoky and strong. Your lantern reaches half again as far until you leave this level.",
+    blurb: "Moss's oil burns smoky. Your lantern reaches 50% farther until you leave this level.",
   },
   magmaCore: {
     name: "Magma Core",
-    blurb: "One he pried out of a salamander himself, and he only ever has the one.",
+    blurb: "Moss pried this out of a salamander himself. He's only got one to sell.",
   },
   torch: {
     name: "Torch",

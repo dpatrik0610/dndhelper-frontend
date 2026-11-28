@@ -246,8 +246,8 @@ export function ShipMenu({ config, state, onState }: { config: MiningConfig; sta
       <div className={styles.marketHead}>
         <Sprite grid={captainSprite()} scale={2} label="Captain Morg" />
         <p className={styles.quote}>
-          "The Obsidian Gale sails when her hold is full. Bring me ore, bars and a quieter mine, and I pay in coin and
-          the deep stuff. Miss the deadline and the job goes to someone else."
+          "I've got room in the hold for ore and bars. Clear out the beasts while you're down there and I'll pay you in
+          coin and deep ore. If you miss the deadline, I'll give the job to someone else."
         </p>
         <span className={styles.purse}>
           <b className={styles.pixel}>

@@ -185,7 +185,7 @@ export function TripSummary({ config, state, onState, report, onClose }: MenuPro
         <h2 className={styles.h2}>
           {haul.length ? `Banked ${compact(haul.reduce((a, [, n]) => a + n, 0))} ore` : "Empty-handed, but alive"}
         </h2>
-        {report.fainted && <span className={styles.dim}>You woke up sore and lighter. Half the satchel is gone.</span>}
+        {report.fainted && <span className={styles.dim}>You woke up at camp with half your haul.</span>}
         {haul.length > 0 && (
           <div className={styles.satchelList}>
             {haul.map(([key, n]) => {
@@ -414,9 +414,8 @@ export function ForgeMenu({ config, state, onState }: MenuProps) {
       </div>
       <span className={styles.eyebrow}>Alloys</span>
       <span className={styles.dim}>
-        From tier 4 on, Thora won't work raw ore alone: every piece also needs bars of its tier's alloy, and from tier 5 most
-        want a share of an older alloy too. Each alloy marries a deep metal to an old one from the shallows, so plan a shallow
-        trip now and then.
+        From tier 4, every gear recipe uses bars from its own tier alongside raw ore. Many higher tiers also use an earlier alloy.
+        Keep some ore from the shallow levels for smelting.
       </span>
       <div className={styles.slots}>
         {(config.alloys ?? []).map((a) => {
@@ -507,8 +506,7 @@ export function SmithMenu({ config, state, onState }: MenuProps) {
         <div className={styles.forgeInfo}>
           <b className={styles.pixel}>Thora Anvilsong</b>
           <span className={styles.dim}>
-            "Bring me ore and I'll bring you steel. Past tier 3 I want proper alloy bars from the forge, not rubble from your sack.
-            And I only work metal as hot as your forge burns."
+            "Bring me the ore on the list. From tier 4 I'll need bars as well. If the forge can't get hot enough, we'll have to rebuild it first."
           </span>
         </div>
       </div>
@@ -646,8 +644,8 @@ export function PetMenu({ config, state, onState }: MenuProps) {
   return (
     <>
       <p className={styles.quote}>
-        "Every delver needs a friend down there. Mind the dragon, it bites." Pets fight beside you, but only finish a
-        monster alone when they're at least 3 tiers above the depth.
+        "Mind your fingers near the little dragon." Pets fight alongside you. A pet can finish a monster when its tier is at
+        least 3 above the depth.
       </p>
       {current && (
         <button
@@ -833,7 +831,7 @@ export function MarketMenu({ config, state, onState }: MenuProps) {
     <>
       <div className={styles.marketHead}>
         <Sprite grid={merchantSprite()} scale={2} label="Hesk Saltpenny" />
-        <p className={styles.quote}>"Copper's copper and starmetal's a fortune. I pay fair either way. Fair-ish."</p>
+        <p className={styles.quote}>"I'll weigh the copper here. If you've got starmetal in that bag, put it on the small scale."</p>
         <Purse coins={state.coins} />
       </div>
       <span className={styles.eyebrow}>Sell ore</span>
@@ -1010,7 +1008,7 @@ export function ChurchMenu({ config, state, onState }: MenuProps) {
     <>
       <div className={styles.marketHead}>
         <Sprite grid={priestSprite()} scale={2} label="Sister Maren" />
-        <p className={styles.quote}>"The tide gives back what the deep takes. Usually. A blessing helps it remember."</p>
+        <p className={styles.quote}>"I light a candle for each of you at the lift bell. Come see me for a blessing before you go down."</p>
         <Purse coins={state.coins} />
       </div>
       <span className={styles.eyebrow}>Blessings</span>

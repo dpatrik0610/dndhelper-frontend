@@ -18,7 +18,7 @@ export const ENEMIES: Enemy[] = [
     name: "Giant Rat",
     depth: 1,
     threat: "Pest",
-    does: "Darts in from the dark far faster than you, zig-zagging so it is hard to pin down. Weak, though: one or two good hits.",
+    does: "It runs faster than you and zigzags on the way in. One or two good hits will usually kill it.",
     pal: { x: "#1c1410", b: "#6e5e50", B: "#93806c", p: "#d98c9a", e: "#ff3b3b" },
     rows: pad([
       "....xx..........",
@@ -35,7 +35,7 @@ export const ENEMIES: Enemy[] = [
     name: "Kobold Digger",
     depth: 2,
     threat: "Thief",
-    does: "Tunnels toward you through the rock. Hit and run: after it lands a blow it hops back out of reach, so step in after it.",
+    does: "It can tunnel right through the rock. After it hits, it hops back out of pick range. Step in after it.",
     pal: { x: "#1c1410", R: "#b5482e", c: "#e8d8b0", y: "#ffd23f", m: "#9aa0a8", w: "#7a5030" },
     rows: pad([
       "..........xxxx..",
@@ -78,7 +78,7 @@ export const ENEMIES: Enemy[] = [
     name: "Skeleton Miner",
     depth: 4,
     threat: "Stubborn",
-    does: "Falls apart, then pulls itself back together. Finish it with a critical strike to keep it down. When it can see you from a few tiles off, it lobs a small bomb at your feet every so often: it hurts a little and chips the rock around it.",
+    does: "It pulls itself back together unless the last hit is a crit. If it spots you a few tiles away, it sometimes throws a small bomb. The blast chips the rock and hurts anyone nearby.",
     pal: { x: "#1c1410", b: "#e8e0cc", B: "#b8ac90", k: "#6a4a2c", y: "#ffd77a", r: "#ff5a3c" },
     rows: pad([
       "......xxxx......",
@@ -102,7 +102,7 @@ export const ENEMIES: Enemy[] = [
     name: "Magma Mephit",
     depth: 5,
     threat: "Volatile",
-    does: "Flits around and bursts when it dies. The blast hurts you up close, but it also cracks nearby ore loose.",
+    does: "It flits around the tunnel and explodes when killed. Back away before the blast, then pick up any ore it knocked loose.",
     pal: { x: "#1a0a06", s: "#3a2a2a", d: "#6a1a0a", m: "#d2451e", l: "#ff8a2a", h: "#ffd166", y: "#fff3a0" },
     rows: pad([
       "..x..........x..",
@@ -125,14 +125,14 @@ export const ENEMIES: Enemy[] = [
     name: "Duergar Raider",
     depth: 6,
     threat: "Bruiser",
-    does: "A grey dwarf who fades from sight, then steps out swinging hard. A psionic ward turns steel until two firebolts shatter it.",
+    does: "A grey dwarf that vanishes and reappears to swing. Its psionic ward blocks steel. Two firebolts break it.",
     duergar: true,
   },
   {
     name: "Salamander",
     depth: 7,
     threat: "Scorcher",
-    does: "Leaves a trail of embers wherever it crawls, and stepping on one sets you burning. Its bite burns too. Half of them drop a Magma Core, which Flametouched gear needs.",
+    does: "Both its bite and the embers it leaves behind can set you on fire. About half drop a Magma Core for Flametouched gear.",
     pal: { x: "#1a0806", d: "#7a1c10", m: "#c8381c", l: "#f26b2a", h: "#ffb347", f: "#ffd23f", y: "#fff3a0" },
     rows: pad([
       "..xxx...........",
@@ -152,7 +152,7 @@ export const ENEMIES: Enemy[] = [
     name: "Gelatinous Cube",
     depth: 8,
     threat: "Engulfer",
-    does: "Slow and heavy. Its hit engulfs you, holding you in place for a second. Cut it down and it splits in two, then in two again. The tiny cubelets can't hurt you, but they love to shove you around.",
+    does: "It moves slowly. If it hits you, it holds you inside for a second. A dead cube splits into two smaller cubes, which split again. The smallest ones can shove you without dealing damage.",
     pal: { Q: "#7fe6a0cc", q: "#4fc77a66", b: "#efe6d0", x: "#24402e", y: "#ffd23f" },
     rows: pad([
       ".QQQQQQQQQQQQQQ.",
@@ -174,7 +174,7 @@ export const ENEMIES: Enemy[] = [
     name: "Xorn",
     depth: 9,
     threat: "Ore-eater",
-    does: "Swims through solid stone to reach you. Its stone hide turns half of every plain blow; crits and Firebolt bite in full.",
+    does: "Watch the rock around you. A Xorn can move right through it. Its hide blocks half of a normal hit, while crits and fire deal full damage.",
     pal: { x: "#14100c", s: "#6b5a4a", S: "#8f7a63", d: "#3f342b", e: "#ffd23f", t: "#e8e0cc", m: "#2a1010" },
     rows: pad([
       ".....xxxxxx.....",
@@ -197,7 +197,7 @@ export const ENEMIES: Enemy[] = [
     name: "Star Golem",
     depth: 10,
     threat: "Guardian",
-    does: "Grown from the fallen star itself. Every few seconds it raises its fists and slams the floor, hitting everything within three tiles. Jump over the shockwave, or stagger it to break the slam.",
+    does: "The golem grew from the fallen star. Every few seconds it raises its fists for a floor slam that reaches three tiles. Jump over the shockwave or stagger the golem before the blow.",
     pal: { x: "#0c1030", c: "#3d5bd6", C: "#7f9cff", h: "#d8e4ff", y: "#fff7d0" },
     rows: pad([
       "......xxxx......",
@@ -221,7 +221,7 @@ export const ENEMIES: Enemy[] = [
     name: "Chest Mimic",
     depth: 4,
     threat: "Mini-boss",
-    does: "Waits as a treasure chest. Steel bounces off its hide; only fire hurts it. Spills a fortune when it dies.",
+    does: "It looks like a treasure chest until it moves. Only fire hurts it, and it drops plenty of treasure when killed.",
     pal: {
       x: "#1c1410",
       W: "#a8784a",
@@ -308,7 +308,7 @@ export const ELEMENTAL: Enemy = {
   name: "Fire Elemental",
   depth: 7,
   threat: "Firestorm",
-  does: "A whirlwind of living flame that drifts on the hot drafts. It breathes a jet of fire three tiles long that burns you and blows you back, and leaves embers where it lands. Fire only feeds it.",
+  does: "This column of fire drifts on hot drafts. It breathes a jet three tiles long that knocks you back, sets you alight and leaves embers where it lands. Your fire attacks can't hurt it.",
   pal: { x: "#2a0804", r: "#b8301a", o: "#f26b2a", y: "#ffb347", w: "#fff3a0", e: "#3a0a04", s: "#c8a890", S: "#8a6a5a" },
   rows: [
     ".......y........",
@@ -334,7 +334,7 @@ export const WYRM: Enemy = {
   name: "Ashen Wyrm",
   depth: 9,
   threat: "Mini-boss",
-  does: "A rare dragon laired in a great cavern of the Deep Forge and below. Bites hard, spits fire, can't be knocked back and shrugs off fire.",
+  does: "This rare dragon lives in a large cavern in the Deep Forge or below. Watch for its bite and fire breath. It's immune to fire and knockback.",
 };
 
 export const wyrmSprite = (flap: boolean): Grid => {
@@ -495,7 +495,7 @@ export const RARE: Record<number, Enemy> = {
     name: "Venom Spider",
     depth: 3,
     threat: "Rare · Poisoner",
-    does: "A rare green cousin of the cave spider. Its bite poisons you: you keep losing health for 5 s and your wounds won't mend until it wears off.",
+    does: "A rare green cave spider. Its bite poisons you for 5 seconds. You lose health and can't heal until it wears off.",
     pal: { x: "#0c160c", b: "#2f5a2a", B: "#4f8a3a", h: "#9ae05a", e: "#e8ff4a" },
     rows: ENEMIES[2].rows,
   },
@@ -503,7 +503,7 @@ export const RARE: Record<number, Enemy> = {
     name: "Zombie Miner",
     depth: 4,
     threat: "Rare · Necrotic",
-    does: "A rare rotting miner. Its blow is a burst of necrotic rot that reaches you anywhere within 2 tiles, so stepping back won't save you. Like a skeleton, only a crit keeps it down.",
+    does: "This rare miner's attack spreads rot up to 2 tiles away. Back up farther than you would for a bite. Like a skeleton, it gets back up unless you finish it with a crit.",
     pal: { x: "#141a10", b: "#8aa86a", B: "#5e7a48", k: "#4a3a2a", y: "#9a8a5a", r: "#c86aff" },
     rows: ENEMIES[3].rows,
   },

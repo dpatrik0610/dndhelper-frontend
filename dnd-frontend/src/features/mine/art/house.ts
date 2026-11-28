@@ -18,15 +18,15 @@ const LEVELS: Level[] = [
   {
     level: 1,
     name: "Driftwood Shed",
-    perk: "A roof, mostly. Ore sells at the plain price.",
-    blurb: "Washed-up planks and a sheet of tin the reeve didn't want. Home, for now.",
+    perk: "Ore sells at the usual price.",
+    blurb: "The reeve gave you a sheet of tin. You built the rest of the shed from whatever washed up.",
     spots: { door: 41, top: G - 31, smoke: null, lights: [[49, G - 13, 8]] },
   },
   {
     level: 2,
     name: "Timber Cabin",
-    perk: "A peg by the door for one more potion on your belt.",
-    blurb: "Real logs, a real chimney and a door that locks. The Bent Nail regulars are impressed.",
+    perk: "Your belt holds one extra potion.",
+    blurb: "A log cabin with a chimney and a door that locks. The regulars at the Bent Nail asked who built it.",
     spots: {
       door: 44,
       top: G - 46,
@@ -40,8 +40,8 @@ const LEVELS: Level[] = [
   {
     level: 3,
     name: "Stone Cottage",
-    perk: "Hesk takes you seriously now: ore sells for 10% more.",
-    blurb: "Fieldstone walls, a fat thatch roof and flowers nobody asked you to grow.",
+    perk: "Hesk pays 10% more for ore.",
+    blurb: "You put flowers in front of the fieldstone walls. From the road you can just see them under the thatch.",
     spots: {
       door: 44,
       top: G - 56,
@@ -57,7 +57,7 @@ const LEVELS: Level[] = [
     level: 4,
     name: "Dwarven Longhouse",
     perk: "Ore sells for 20% more, and the belt holds two extra potions.",
-    blurb: "Dressed stone, a slate roof, a walled garden and a rune-door your grandfather would have wept at.",
+    blurb: "The longhouse has cut stone walls and a slate roof. The garden has a wall of its own, and there are runes on the front door.",
     grounds: [
       [10, G - 16, 8],
       [165, G - 16, 8],
@@ -79,7 +79,7 @@ const LEVELS: Level[] = [
     level: 5,
     name: "Anvilhold Hall",
     perk: "Ore sells for 35% more, and the belt holds three extra potions.",
-    blurb: "A hall fit for a thane: a fountain, clipped hedges and a gold anvil on a plinth. Gullrock seems very far away.",
+    blurb: "There's a gold anvil beside the fountain, high enough to see over the clipped hedges. Hard to picture that cell on Gullrock from here.",
     grounds: [
       [5, G - 25, 10],
       [171, G - 25, 10],

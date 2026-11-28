@@ -57,7 +57,7 @@ export const PET_ART: PetArt[] = (
       tier: 2,
       fly: true,
       light: "#fff3a0",
-      does: "Glows softly. A little extra light around you.",
+      does: "Its glow gives you a little more light underground.",
       pal: {
         x: "#2a2014",
         w: "#f7ecc0",
@@ -127,7 +127,7 @@ export const PET_ART: PetArt[] = (
     {
       name: "Pocket Ferret",
       tier: 4,
-      does: "Grabs loose ore. A few extra from every block.",
+      does: "Picks up a little extra ore from every block you mine.",
       pal: { x: "#1c1410", d: "#5a3a22", m: "#a87a4a", l: "#d0a46a", h: "#efd6a8", n: "#d98c9a" },
       rows: [
         "................",
@@ -175,7 +175,7 @@ export const PET_ART: PetArt[] = (
     {
       name: "Owlbear Cub",
       tier: 6,
-      does: "Big and sturdy. Monsters often go for it instead of you.",
+      does: "Sturdy enough to take a hit. Monsters will often go for the cub.",
       pal: {
         x: "#1c1410",
         d: "#5a3a20",
@@ -210,7 +210,7 @@ export const PET_ART: PetArt[] = (
     {
       name: "Blink Dog Pup",
       tier: 7,
-      does: "Blinks behind monsters. Your crits hit harder while it flanks.",
+      does: "Teleports behind monsters, making your crits hit harder.",
       pal: {
         x: "#1c1410",
         d: "#8a6a30",
@@ -307,7 +307,7 @@ export const PET_ART: PetArt[] = (
       name: "Baby Dragon",
       tier: 10,
       fly: true,
-      does: "Breathes fire on everything in front of it. Still a baby, but the bravest thing down here.",
+      does: "Small enough to follow you down the shaft. It breathes fire at whatever's in front of it.",
       pal: {
         x: "#1c0c08",
         d: "#7a1c12",
@@ -349,7 +349,7 @@ export const PET_ART: PetArt[] = (
       price: "A hoard of Khyber Dragonshard and Starmetal",
       unlock:
         "Only appears in the shop once you have reached Where the Star Fell (depth 10) and mined 25 Khyber Dragonshard and 25 Starmetal.",
-      does: "Fell from the sky with the Starmetal. Every crit rains stardust, and the stars in its fur light the way.",
+      does: "The fox came down with the starmetal. Its fur lights the tunnel, and your crits scatter stardust.",
       pal: {
         x: "#0c0a1e",
         d: "#1e1a4a",
