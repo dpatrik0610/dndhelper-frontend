@@ -1,4 +1,5 @@
 import type { Break, DepthInfo, MiningStats, MiningTrip } from "@services/miningService";
+import { mix } from "@features/mine/art/pixel";
 import { itemName, SETS, type Tiers } from "./art/gear";
 import { canSolo, type PetArt } from "./art/pets";
 import { ELEMENTAL, ENEMIES, type Enemy, RARE, WYRM } from "./art/world";
@@ -205,6 +206,7 @@ export interface Particle {
   vy: number;
   life: number;
   color: string;
+  pickup?: { x: number; y: number; duration: number };
 }
 
 export interface Bolt {
@@ -593,6 +595,25 @@ const burst = (g: Game, x: number, y: number, color: string, n: number, spread =
     });
 };
 
+function scatterOre(g: Game, x: number, y: number, color: string) {
+  const highlight = mix(color, "#ffffff", 0.32);
+  const rotation = rand() * Math.PI * 2;
+  for (let i = 0; i < 8; i++) {
+    const angle = rotation + (i * Math.PI) / 4;
+    const speed = 0.8 + rand() * 0.9;
+    const duration = 360 + rand() * 140;
+    g.parts.push({
+      x,
+      y,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed - 0.45,
+      life: duration,
+      color: i % 3 === 0 ? highlight : color,
+      pickup: { x, y, duration },
+    });
+  }
+}
+
 export function createGame(setup: GameSetup, trip: MiningTrip | null, now: number, home = false): Game {
   const g = {
     ...setup,
@@ -684,6 +705,7 @@ function loadCamp(g: Game, now: number, home: boolean) {
 }
 
 function place(g: Game, x: number) {
+  g.parts = g.parts.filter((q) => !q.pickup);
   g.player = {
     x,
     y: g.liftY,
@@ -1061,7 +1083,9 @@ function breakCell(g: Game, i: number, c: number, e: { s: number; c: number } | 
     burst(g, cx, cy, "#f4e2b8", 18, 2.2);
     g.found = g.depth;
   } else if (ore >= 0) {
-    burst(g, cx, cy, g.oreColors[ore], 14, 2);
+    const color = g.oreColors[ore];
+    const hasRoom = g.carried < hardCap(g);
+    burst(g, cx, cy, color, hasRoom ? 5 : 14, 2);
     if (e && ore === g.shockOre) {
       g.charges.push({ i, at: g.now + SHOCK_FUSE_MS });
       burst(g, cx, cy, "#bfe6ff", 10, 2.6);
@@ -1073,17 +1097,18 @@ function breakCell(g: Game, i: number, c: number, e: { s: number; c: number } | 
       g.richFound = true;
       g.sfx.push("motherlode");
       feat(g, "motherlode");
-      tell(g, "Motherlode!", g.oreColors[ore]);
-      burst(g, cx, cy, g.oreColors[ore], 50, 3.4);
+      tell(g, "Motherlode!", color);
+      burst(g, cx, cy, color, 50, 3.4);
     }
-    if (g.carried >= hardCap(g)) {
+    if (!hasRoom) {
       if (!g.warned.has("full")) {
         g.sfx.push("full");
         feat(g, "fullBag");
       }
       sayOnce(g, "full", "You can't carry another crumb. Head back to the lift.", "#ff8a6a");
     } else {
-      if (e) say(g, cx, cy - 6, `+ ${g.oreNames[ore]}`, g.oreColors[ore]);
+      scatterOre(g, cx, cy, color);
+      if (e) say(g, cx, cy - 6, `+ ${g.oreNames[ore]}`, color);
       const was = encumbered(g);
       g.carried += Math.floor(g.stats.yield) + (g.pet?.key === "ferret" ? 1 : 0);
       if (!was && encumbered(g)) {
@@ -2458,9 +2483,20 @@ function stepPet(g: Game, dt: number) {
 
 function stepEffects(g: Game, dt: number) {
   const f = dt / 16.67;
+  const pos = playerPos(g);
+  const pickupX = (pos.x + 0.5) * T;
+  const pickupY = pos.y * T;
   for (const q of g.parts) q.life -= dt;
   g.parts = g.parts.filter((q) => q.life > 0);
   for (const q of g.parts) {
+    if (q.pickup) {
+      const t = 1 - q.life / q.pickup.duration;
+      const pull = t ** 3 * (4 - 3 * t);
+      const scatter = 8 * (1 - (1 - t) ** 6) * (1 - pull);
+      q.x = q.pickup.x + q.vx * scatter + (pickupX - q.pickup.x) * pull;
+      q.y = q.pickup.y + q.vy * scatter + (pickupY - q.pickup.y) * pull;
+      continue;
+    }
     q.x += q.vx * f;
     q.y += q.vy * f;
     q.vy += 0.35 * f;

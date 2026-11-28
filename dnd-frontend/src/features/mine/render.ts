@@ -397,7 +397,11 @@ function drawHazards(ctx: CanvasRenderingContext2D, g: Game, ox: number, oy: num
   }
 }
 
-export function createRenderer(canvas: HTMLCanvasElement, overlay?: HTMLCanvasElement) {
+export function createRenderer(
+  canvas: HTMLCanvasElement,
+  overlay?: HTMLCanvasElement,
+  calm = matchMedia("(prefers-reduced-motion: reduce)").matches,
+) {
   const ctx = canvas.getContext("2d") as CanvasRenderingContext2D;
   const octx = overlay?.getContext("2d") ?? null;
   const words: { text: string; x: number; y: number; color: string; alpha: number; size: number }[] = [];
@@ -1323,9 +1327,13 @@ export function createRenderer(canvas: HTMLCanvasElement, overlay?: HTMLCanvasEl
         z.y + oy,
       );
     for (const q of g.parts) {
+      if (q.pickup && calm) continue;
       ctx.fillStyle = q.color;
-      ctx.fillRect(Math.round(q.x + ox), Math.round(q.y + oy), 1, 1);
+      ctx.globalAlpha = q.pickup ? Math.min(1, q.life / 60) : 1;
+      const size = q.pickup ? 2 : 1;
+      ctx.fillRect(Math.round(q.x + ox), Math.round(q.y + oy), size, size);
     }
+    ctx.globalAlpha = 1;
 
     const headX = px + 8;
     const headY = feet - 24;

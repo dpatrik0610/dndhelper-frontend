@@ -4,7 +4,7 @@ import type { DepthInfo, MiningStats } from "@services/miningService";
 import { FORGE_H, FORGE_LEVELS, FORGE_W, forgeSprite } from "./art/forge";
 import { alloyIcon } from "./art/materials";
 import { PET_ART } from "./art/pets";
-import { ENEMIES } from "./art/world";
+import { ENEMIES, ORE_ART } from "./art/world";
 import {
   castBolt,
   createGame,
@@ -12,6 +12,7 @@ import {
   type Game,
   type Keys,
   GRAB_MS,
+  hardCap,
   playerPos,
   effects,
   bombKey,
@@ -45,6 +46,7 @@ import {
   TORCH_LIGHT,
   stationAt,
   STONE,
+  T,
   step,
   takePending,
   loadTrip,
@@ -162,6 +164,35 @@ assert.ok(p && p.breaks.length >= 2, "both blocks of the tunnel face were dug");
 for (const b of p.breaks) {
   const hp = rows.join("")[b.i] === "A" ? 10 : 5;
   assert.ok((b.s - b.c) * 3 + b.c * 6 >= hp && b.c <= b.s, "every break carries enough swings for the server");
+}
+
+{
+  const breakOre = (ore: number, full = false) => {
+    const game = newGame(-1);
+    const cell = at(4, 2);
+    game.map[cell] = ORE0 + ore;
+    game.oreHp[ore] = 1;
+    game.oreNames[ore] = ORE_ART[ore].name;
+    game.oreColors[ore] = ORE_ART[ore].color;
+    if (full) game.carried = hardCap(game);
+    step(game, 16, none, { x: 4.5, y: 2.5 });
+    assert.equal(game.map[cell], OPEN);
+    return game;
+  };
+
+  const copper = breakOre(0);
+  const platinum = breakOre(7);
+  const chips = copper.parts.filter((q) => q.pickup);
+  assert.ok(chips.some((q) => q.color === ORE_ART[0].color), "copper chips use their ore color");
+  assert.ok(platinum.parts.some((q) => q.pickup && q.color === ORE_ART[7].color), "platinum chips use their ore color");
+  assert.ok(breakOre(0, true).parts.every((q) => !q.pickup), "a full satchel only shows debris");
+  const chip = chips[0];
+  run(copper, chip.life - 35, { left: true });
+  const pos = playerPos(copper);
+  assert.ok(pos.x < 3 && chip.life > 0 && Math.hypot(chip.x - (pos.x + 0.5) * T, chip.y - pos.y * T) < 6,
+    "the chip closes in on the player after they move");
+  run(copper, 200);
+  assert.ok(copper.parts.every((q) => !q.pickup), "the chips disappear on arrival");
 }
 
 const reload = newGame(-1);
