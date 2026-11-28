@@ -134,11 +134,14 @@ export function Effects({ gameRef }: { gameRef: RefObject<Game | null> }) {
           >
             <div
               className={styles.effect}
+              data-effect={key}
               style={{ "--fx": a.color } as CSSProperties}
+              role="img"
               aria-label={`${a.name}, ${clock(left)}${left >= 60_000 ? "" : "s"} left`}
             >
               <div className={styles.effectLeft} style={{ width: `${(1 - left / total) * 100}%` }} />
               <Sprite grid={a.grid} scale={2} />
+              {key === "burn" && <span className={styles.effectName}>{a.name}</span>}
               <span className={styles.effectTime}>{clock(left)}</span>
             </div>
           </Tooltip>

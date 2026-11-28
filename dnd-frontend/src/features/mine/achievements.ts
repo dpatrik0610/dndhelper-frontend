@@ -1,5 +1,5 @@
 import type { MiningConfig, MiningState } from "@services/miningService";
-import { forgedOf } from "./mine";
+import { forgedOf, ownsHolding } from "./mine";
 
 export interface AchCtx {
   config: MiningConfig;
@@ -77,14 +77,19 @@ const FIXED: Achievement[] = [
   ]),
   ...tiers("ladder", "Digging", "🪜", feat("ladder"), [
     [50, "Rung by Rung", "Place 50 ladders."],
+    [250, "The Long Way Up", "Place 250 ladders."],
   ]),
   ...tiers("torch", "Digging", "🕯️", feat("torch"), [
     [25, "Light the Way", "Place 25 torches."],
+    [150, "Keep the Lights On", "Place 150 torches."],
   ]),
+  one("ore-collection", "Digging", "🧺", "A Vein of Everything", "Bank at least one of every ore.", (c) =>
+    +c.config.ores.every((o) => (c.state.mined[o.key] ?? 0) > 0)),
 
   ...tiers("trip", "Delving", "🛗", feat("trip"), [
     [1, "Back in One Piece", "Ride the lift home with your haul."],
     [25, "Commuter", "Return safely 25 times."],
+    [100, "Season Ticket", "Return safely 100 times."],
   ]),
   ...tiers("full", "Delving", "🎒", feat("fullBag"), [
     [1, "Can't Carry Any More", "Fill your satchel to the brim."],
@@ -92,7 +97,15 @@ const FIXED: Achievement[] = [
   one("faint-1", "Delving", "😵", "Lights Out", "Faint in the mine. It happens to the best.", feat("faint")),
   ...tiers("motherlode", "Delving", "🌋", feat("motherlode"), [
     [1, "MOTHERLODE!", "Strike a motherlode vein."],
+    [5, "Motherlode Hunter", "Strike five motherlode veins."],
   ]),
+  one("all-pages", "Delving", "📚", "Wick's Full Ledger", "Recover every ledger page.", (c) =>
+    +c.config.depths.every((d) => c.state.pages.includes(d.number))),
+  ...tiers("recall", "Delving", "🌀", feat("recall"), [
+    [1, "A Shortcut Home", "Use a teleport scroll to return to camp."],
+    [10, "Frequent Flyer", "Return to camp with teleport scrolls 10 times."],
+  ]),
+  one("revived", "Delving", "📜", "Second Wind", "Get back up using a revive scroll.", feat("revive")),
   ...tiers("pages", "Delving", "📜", (c) => c.state.pages.length, [
     [1, "Dead Dwarf's Diary", "Find a ledger page."],
     [5, "Bookworm", "Find 5 ledger pages."],
@@ -111,6 +124,11 @@ const FIXED: Achievement[] = [
   ...tiers("jump", "Combat", "🦘", feat("jumpStrike"), [
     [1, "Death From Above", "Land a jump strike."],
   ]),
+  one("jump-kill", "Combat", "🦅", "Drop In", "Finish a monster with a jump strike.", feat("jumpKill")),
+  ...tiers("dash-kill", "Combat", "🥾", feat("dashKill"), [
+    [1, "Hit and Run", "Defeat a monster with a dash."],
+    [25, "Boots First", "Defeat 25 monsters with dashes."],
+  ]),
   ...tiers("dodge", "Combat", "💨", feat("dodge"), [
     [1, "Not Even Close", "Dash through a bite."],
     [50, "Untouchable", "Dash through 50 bites."],
@@ -121,10 +139,17 @@ const FIXED: Achievement[] = [
   ]),
   ...tiers("ward", "Combat", "🛡️", feat("wardBreak"), [
     [1, "Wardbreaker", "Shatter a duergar's psionic ward."],
+    [15, "No Shelter Below", "Shatter 15 duergar wards."],
   ]),
   ...tiers("potion", "Combat", "🧪", feat("potion"), [
     [1, "Bottoms Up", "Drink a healing draught."],
   ]),
+  one("greater-draught", "Combat", "🧪", "The Strong Stuff", "Drink a Greater Healing Draught.", feat("greaterDrink")),
+  ...tiers("bomb-blast", "Combat", "💣", feat("bombBlast"), [
+    [1, "Light the Fuse", "Detonate a mining bomb."],
+    [25, "Demolition Crew", "Detonate 25 mining bombs."],
+  ]),
+  one("wyrm-slayer", "Combat", "🐉", "Ashen Wyrm Slayer", "Defeat the Ashen Wyrm.", (c) => c.state.wyrmKills ?? 0),
   ...tiers("pet", "Combat", "🐾", feat("petKill"), [
     [10, "Good Boy", "Let your pet finish 10 monsters."],
   ]),
@@ -138,6 +163,7 @@ const FIXED: Achievement[] = [
   ]),
   ...tiers("iron", "Treasure", "🗝️", feat("iron"), [
     [1, "Iron Bound", "Crack an iron-bound chest."],
+    [15, "Iron Collector", "Open 15 iron-bound chests."],
   ]),
   ...tiers("gilded", "Treasure", "👑", feat("gilded"), [
     [1, "Jackpot", "Break open a gilded chest."],
@@ -154,14 +180,40 @@ const FIXED: Achievement[] = [
   ]),
   ...tiers("diamondkept", "Treasure", "💍", (c) => c.state.ores.diamond ?? 0, [[5, "Not for Sale", "Keep 5 diamonds at once."]]),
   one("mimicwake-1", "Treasure", "😬", "It Has Teeth", "Wake a chest mimic.", feat("mimicWake")),
+  one("holding-bag", "Treasure", "🎒", "Bigger on the Inside", "Obtain the Bag of Holding.", (c) =>
+    +(ownsHolding(c.state) || (c.state.ores.bagOfHolding ?? 0) > 0)),
 
   one("firebolt", "Camp", "📕", "Spark of Genius", "Learn Firebolt from the trader.", (c) => +c.state.firebolt),
+  one("fireball", "Camp", "☄️", "Bigger Spark", "Learn Fireball from Moss.", (c) => Number(!!c.state.fireball)),
+  ...tiers("jobs", "Camp", "⚓", (c) => c.state.questsDone ?? 0, [
+    [1, "On the Crew", "Finish a job for Captain Morg."],
+    [10, "Reliable Hand", "Finish 10 jobs for Captain Morg."],
+    [30, "The Captain's Favorite", "Finish 30 jobs for Captain Morg."],
+  ]),
+  one("job-first-hard", "Camp", "⚓", "The Big Commission", "Finish a hard job for Captain Morg.", feat("job-hard")),
+  ...tiers("smelt", "Camp", "🔥", feat("smelted"), [
+    [1, "Fresh from the Crucible", "Smelt your first alloy bar."],
+    [25, "Foundry Regular", "Smelt 25 alloy bars."],
+    [100, "The Smelter's Trade", "Smelt 100 alloy bars."],
+  ]),
   ...tiers("gear", "Camp", "⚒️", (c) => Math.max(0, ...Object.values(forgedOf(c.state))), [
     [3, "Apprentice Smith", "Forge any gear to tier 3."],
     [6, "Journeyman Smith", "Forge any gear to tier 6."],
+    [9, "Master Smith", "Forge any gear to tier 9."],
   ]),
   ...tiers("forge", "Camp", "🏭", (c) => c.state.forgeLevel, [
+    [4, "New Bellows", "Build the Iron-Banded Forge."],
+    [7, "Magma Works", "Build the Magma Forge."],
     [10, "Starheart Smith", "Raise the forge to its final form."],
+  ]),
+  ...tiers("outfit", "Camp", "⚒️", (c) => Math.min(...Object.values(forgedOf(c.state))), [
+    [7, "Flame-Forged", "Own tier 7 or better in all six gear slots."],
+    [9, "Adamantine Delver", "Own tier 9 or better in all six gear slots."],
+    [10, "Dressed in Starlight", "Own tier 10 or better in all six gear slots."],
+  ]),
+  ...tiers("chapel", "Camp", "🕯️", feat("chapel"), [
+    [1, "A Candle for the Deep", "Buy a blessing from Sister Maren."],
+    [10, "Chapel Regular", "Buy 10 blessings."],
   ]),
   ...tiers("home", "Camp", "🏠", (c) => c.state.houseLevel ?? 1, [
     [2, "Four Walls", "Trade the shed for a timber cabin."],
@@ -177,6 +229,7 @@ const FIXED: Achievement[] = [
     [1, "Best Friend", "Adopt a pet."],
     [10, "Zookeeper", "Adopt 10 pets."],
   ]),
+  one("pet-dragon", "Camp", "🐲", "A Little Dragon", "Adopt a Baby Dragon.", (c) => +c.state.pets.includes("dragon")),
 
   secret("closeshave", "🩸", "Close Shave", "Win a fight with 10% health or less.", feat("closeShave")),
   secret("nottoday", "🙅", "Not Today", "Dash through a bite while badly hurt.", feat("notToday")),
@@ -188,6 +241,16 @@ const FIXED: Achievement[] = [
   secret("night", "🌙", "Night Shift", "Come up from the mine between midnight and 5 AM.", feat("nightShift")),
   secret("fox", "🦊", "Starfell Sighting", "Catch sight of the Starfell Fox.", (c) => +c.state.foxRevealed),
   secret("clang", "🔔", "Ding Ding Ding", "Hit a mimic with your pickaxe 20 times. It still won't work.", feat("clang"), 20),
+  secret("wyrm-awake", "👁️", "Let Sleeping Dragons Lie", "Wake the Ashen Wyrm.", feat("wyrmWake")),
+  secret("wyrm-deep", "🌠", "Where the Dragon Fell", "Defeat the Ashen Wyrm on depth 10.", feat("wyrmDeep")),
+  secret("dragon-breath", "🔥", "Singed Eyebrows", "Take a hit from the Wyrm's fire breath and stay standing.", feat("dragonBreath")),
+  secret("fireball-trio", "☄️", "Three's a Crowd", "Catch three monsters in one Fireball blast.", feat("fireballTrio")),
+  secret("mimic-escape", "🧰", "Chew on This", "Break free after a mimic engulfs you.", feat("mimicEscape")),
+  secret("lightning-rod", "⚡", "Lightning Rod", "Get shocked by a broken Hizagkuur vein.", feat("shocked")),
+  secret("own-blast", "💣", "Mind the Fuse", "Get hurt by your own mining bomb and stay standing.", feat("ownBlast")),
+  secret("full-recall", "🎒", "Packed in a Hurry", "Use a teleport scroll with a full satchel.", feat("fullRecall")),
+  secret("all-job-ranks", "⚓", "Any Job, Captain", "Finish at least one job of each difficulty.", (c) =>
+    +["easy", "medium", "hard"].every((rank) => (c.feats[`job-${rank}`] ?? 0) > 0)),
 ];
 
 export function achievementsFor(config: MiningConfig): Achievement[] {

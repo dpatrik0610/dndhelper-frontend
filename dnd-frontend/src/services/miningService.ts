@@ -56,6 +56,7 @@ export interface ForgeInfo {
   maxTier: number;
   discount: number;
   cost: OreCounts | null;
+  coinCost?: number;
 }
 
 export interface AlloyInfo {
@@ -184,6 +185,7 @@ export interface MiningState {
   crits: number;
   nodesBroken: number;
   kills: number;
+  wyrmKills?: number;
   trip: MiningTrip | null;
   feats: Record<string, number>;
   achievements: string[];
@@ -231,6 +233,8 @@ export interface DigResult {
   wyrmCoins?: number;
   bag?: boolean;
   quests?: MiningQuest[];
+  feats?: Record<string, number> | null;
+  wyrmKills?: number | null;
 }
 
 export interface MiningScore {

@@ -5,6 +5,7 @@ import { canSolo, type PetArt } from "./art/pets";
 import { ELEMENTAL, ENEMIES, type Enemy, RARE, WYRM } from "./art/world";
 import { boltHit, compact, critHit, dashHit } from "./mine";
 import type { Sfx } from "./sound";
+import { type Impact, type ImpactStyle, impactDuration } from "@features/mine/vfx";
 
 export const T = 16;
 export const OPEN = 46;
@@ -300,6 +301,7 @@ export interface Game extends GameSetup {
   startedAt: number;
   now: number;
   parts: Particle[];
+  impacts: Impact[];
   texts: FloatText[];
   notes: Note[];
   zs: { x: number; y: number; big: boolean; life: number }[];
@@ -388,6 +390,7 @@ const WYRM_SPIT_SHARE = 0.6;
 const WYRM_BITE_EVERY = 1500;
 
 export const isWyrm = (m: Monster) => m.kind === WYRM_KIND;
+const hasLivingWyrm = (g: Game) => g.monsters.some((m) => isWyrm(m) && m.hp > 0);
 
 export const MONSTER_SCALE: Partial<Record<number, number>> = { 8: 2, 9: 2, 10: 3 };
 
@@ -615,12 +618,18 @@ function scatterOre(g: Game, x: number, y: number, color: string) {
   }
 }
 
+export function impact(g: Game, x: number, y: number, style: ImpactStyle, radius: number, color?: string) {
+  if (g.impacts.length >= 48) g.impacts.shift();
+  g.impacts.push({ x, y, at: g.now, style, radius, color });
+}
+
 export function createGame(setup: GameSetup, trip: MiningTrip | null, now: number, home = false): Game {
   const g = {
     ...setup,
     dmg: new Map(),
     monsters: [],
     parts: [],
+    impacts: [],
     texts: [],
     notes: [],
     zs: [],
@@ -706,6 +715,7 @@ function loadCamp(g: Game, now: number, home: boolean) {
 }
 
 function place(g: Game, x: number) {
+  g.impacts.length = 0;
   g.parts = g.parts.filter((q) => !q.pickup);
   g.player = {
     x,
@@ -1003,6 +1013,7 @@ function crack(g: Game, i: number, crit: boolean, splash: boolean) {
   burst(g, cx, cy, crit ? "#ffe066" : "#d6d0c4", splash ? 2 : crit ? 8 : 3);
   if (!splash) g.sfx.push(crit ? "crit" : "dig");
   if (crit && !splash) say(g, cx, cy - 6, "CRIT", "#ffe066", 600);
+  if (crit && !splash) impact(g, cx, cy, "strike", 13);
 }
 
 function settle(g: Game) {
@@ -1065,21 +1076,27 @@ function breakCell(g: Game, i: number, c: number, e: { s: number; c: number } | 
   if (c === SEAL) {
     tell(g, "The seal cracks open…", "#ffd77a");
     burst(g, cx, cy, "#ffd77a", 24, 2.4);
+    impact(g, cx, cy, "forge", 20, "#ffd77a");
   } else if (c === GILDED_CHEST) {
     tell(g, "A gilded chest!", "#fff0a0");
     burst(g, cx, cy, "#fff0a0", 40, 3.2);
     burst(g, cx, cy, "#ffd77a", 30, 2.4);
+    impact(g, cx, cy, "treasure", 26);
   } else if (c === IRON_CHEST) {
     tell(g, "An iron-bound chest!", "#dfe3ea");
     burst(g, cx, cy, "#dfe3ea", 28, 2.6);
+    impact(g, cx, cy, "treasure", 18, "#b4c7ed");
   } else if (c === CHEST) {
     tell(g, "Treasure!", "#ffd77a");
     burst(g, cx, cy, "#ffd77a", 22, 2.4);
+    impact(g, cx, cy, "treasure", 14);
   } else if (c === GEODE) {
     tell(g, "The geode shatters!", "#c9a6ff");
     for (const color of ["#c9a6ff", "#7fe3ff", "#ff9ad5", "#ffffff"]) burst(g, cx, cy, color, 12, 2.8);
+    impact(g, cx, cy, "treasure", 22, "#ca9cff");
   } else if (c === DIAMOND_CELL) {
     for (const color of ["#ffffff", "#c4f4ff", "#6cc6ea"]) burst(g, cx, cy, color, 20, 3);
+    impact(g, cx, cy, "treasure", 26, "#89e2ff");
   } else if (c === LEDGER) {
     tell(g, "A ledger page!", "#f4e2b8");
     burst(g, cx, cy, "#f4e2b8", 18, 2.2);
@@ -1101,6 +1118,7 @@ function breakCell(g: Game, i: number, c: number, e: { s: number; c: number } | 
       feat(g, "motherlode");
       tell(g, "Motherlode!", color);
       burst(g, cx, cy, color, 50, 3.4);
+      impact(g, cx, cy, "treasure", 28, color);
     }
     if (!hasRoom) {
       if (!g.warned.has("full")) {
@@ -1131,7 +1149,9 @@ export const nearMotherlode = (g: Game) =>
 
 export function addMonster(g: Game, kind: number, x: number, y: number, gen = 0) {
   const spec = KINDS[kind];
-  const hp = Math.max(1, Math.round(g.info.monsterHp * spec.hp * 0.5 ** gen));
+  const cubelet = gen >= CUBE_GENS;
+  const hpShare = cubelet ? 1 / 16 : 0.5 ** gen;
+  const hp = Math.max(1, Math.round(g.info.monsterHp * spec.hp * hpShare));
   const m: Monster = {
     id: ++g.seq,
     def: kind === ELEMENTAL_KIND ? ELEMENTAL : ENEMIES[kind - 1],
@@ -1144,7 +1164,7 @@ export function addMonster(g: Game, kind: number, x: number, y: number, gen = 0)
     dur: 0,
     hp,
     maxHp: hp,
-    dmg: gen >= CUBE_GENS ? 0 : Math.round(g.info.monsterDamage * spec.dmg * 0.5 ** gen),
+    dmg: cubelet ? 0 : Math.round(g.info.monsterDamage * spec.dmg * 0.5 ** gen),
     moveMs: spec.move * 0.75 ** gen,
     nextMove: g.now + 600,
     nextHit: 0,
@@ -1178,6 +1198,7 @@ export function addMonster(g: Game, kind: number, x: number, y: number, gen = 0)
 }
 
 function wakeMimic(g: Game, x: number, y: number) {
+  if (hasLivingWyrm(g)) return void sayOnce(g, "wyrmChest", "This chest won't open while the Ashen Wyrm lives.", "#ffb347");
   swing(g);
   g.map[y * g.W + x] = OPEN;
   const m = addMonster(g, MIMIC_KIND, x, y);
@@ -1237,14 +1258,14 @@ function explode(g: Game, at: number) {
     if (cellsOf(m).some(([x, y]) => inBlast(x - cx, y - cy)))
       damageMonster(g, m, Math.round(g.stats.power * BOMB_HIT), false, null, !isWyrm(m) && m.kind !== ELEMENTAL_KIND);
   const p = g.player;
-  if (inBlast(p.x - cx, p.y - cy) || inBlast(p.x - cx, p.y - 1 - cy)) hurt(g, BOMB_SELF_DMG, "#ff8a2a");
+  if (inBlast(p.x - cx, p.y - cy) || inBlast(p.x - cx, p.y - 1 - cy)) {
+    const hp = p.hp;
+    hurt(g, BOMB_SELF_DMG, "#ff8a2a");
+    if (p.hp > 0 && p.hp < hp) feat(g, "ownBlast");
+  }
   const px = (cx + 0.5) * T;
   const py = (cy + 0.5) * T;
-  for (let k = 0; k < 64; k++) {
-    const a = (k / 64) * Math.PI * 2;
-    const v = (BOMB_RADIUS * T) / 420;
-    g.parts.push({ x: px, y: py, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 420, color: k % 3 ? "#ff8a2a" : "#fff3a0" });
-  }
+  impact(g, px, py, "blast", BOMB_RADIUS * T);
   for (const color of ["#fff3a0", "#ff8a2a", "#c22a1a", "#5a5060"]) burst(g, px, py, color, 30, 3.2);
   say(g, px, py - 12, "BOOM!", "#ffb347", 1200);
   shake(g, 7, 450);
@@ -1272,6 +1293,7 @@ function discharge(g: Game, at: number) {
     g.parts.push({ x: px, y: py, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 260, color: k % 2 ? "#bfe6ff" : "#ffffff" });
   }
   for (const color of ["#ffffff", "#bfe6ff", "#c07a3a"]) burst(g, px, py, color, 16, 2.6);
+  impact(g, px, py, "ward", SHOCK_RADIUS * T);
   say(g, px, py - 10, "CRACK!", "#bfe6ff", 900);
   shake(g, 4, 260);
   g.sfx.push("smash");
@@ -1352,6 +1374,7 @@ export function castBolt(g: Game, aim: Aim) {
   if (Math.abs(tx - ox) >= 0.3) p.face = tx < ox ? -1 : 1;
   g.sfx.push("bolt");
   feat(g, "bolt");
+  impact(g, ox * T, oy * T, "fire", g.fireball ? 16 : 9);
   g.bolts.push({ x: ox, y: oy, vx: ((tx - ox) / len) * v, vy: ((ty - oy) / len) * v, life: 1400, big: !!g.fireball });
   return true;
 }
@@ -1367,6 +1390,7 @@ export function revive(g: Game) {
   shake(g, 3, 220);
   burst(g, (p.x + 0.5) * T, (p.y - 0.5) * T, "#ffe066", 24, 2.4);
   burst(g, (p.x + 0.5) * T, (p.y - 0.5) * T, "#ffffff", 12, 1.6);
+  impact(g, (p.x + 0.5) * T, (p.y + 1) * T - 1, "forge", 25, "#ffe066");
   say(g, (p.x + 0.5) * T, (p.y - 2.5) * T, "Revived!", "#ffe066", 1400);
   g.sfx.push("potion");
 }
@@ -1379,6 +1403,7 @@ export function drinkPotion(g: Game) {
   if (greater) {
     g.greater = have - 1;
     g.pending.drankGreater++;
+    feat(g, "greaterDrink");
   } else {
     g.potions--;
     g.pending.drank++;
@@ -1390,6 +1415,7 @@ export function drinkPotion(g: Game) {
   feat(g, "potion");
   say(g, (p.x + 0.5) * T, (p.y - 1.5) * T, `+${heal}`, "#7ee08a", 900);
   burst(g, (p.x + 0.5) * T, p.y * T, greater ? "#ff9ad5" : "#ff6a8a", greater ? 18 : 10, greater ? 2 : 1.4);
+  impact(g, (p.x + 0.5) * T, (p.y + 1) * T - 1, "heal", greater ? 22 : 14);
   return true;
 }
 
@@ -1421,6 +1447,7 @@ function boltImpact(g: Game, b: Bolt, foe: Monster | null) {
     return Math.hypot(mp.x + 0.5 - b.x, mp.y + 0.5 - b.y) <= FIREBALL_RADIUS;
   };
   const targets = b.big ? liveMonsters(g).filter(near) : foe ? [foe] : [];
+  impact(g, b.x * T, b.y * T, b.big ? "blast" : "fire", b.big ? FIREBALL_RADIUS * T : 13);
   if (b.big) {
     burst(g, b.x * T, b.y * T, "#ff5a2a", 36, 4);
     burst(g, b.x * T, b.y * T, "#ffe066", 18, 2.4);
@@ -1470,6 +1497,7 @@ function killMonster(g: Game, m: Monster, by: string | null) {
     const cx = (m.x + WYRM_W / 2) * T;
     const cy = (m.y - 1) * T;
     for (const color of ["#ffe066", "#ff8a2a", "#c22a1a", "#fff3a0"]) burst(g, cx, cy, color, 40, 3.6);
+    impact(g, cx, cy, "wyrm", 57);
     tell(g, "The Ashen Wyrm falls!", "#ffd77a");
     shake(g, 8, 700);
     g.sfx.push("jackpot");
@@ -1479,6 +1507,7 @@ function killMonster(g: Game, m: Monster, by: string | null) {
   if (m.kind === MIMIC_KIND) {
     g.pending.mimics.push(m.cell);
     burst(g, (m.x + 0.5) * T, (m.y + 0.5) * T, "#ffd77a", 30, 3);
+    impact(g, (m.x + 0.5) * T, (m.y + 0.5) * T, "treasure", 18);
   } else if (!m.gen) {
     g.pending.kills++;
     if (m.kind === SALAMANDER_KIND) g.pending.salamanders++;
@@ -1553,6 +1582,7 @@ function damageMonster(g: Game, m: Monster, dmg: number, crit: boolean, byPet: s
     if (fire) {
       m.ward--;
       burst(g, cx, cy + 8, "#9fe6ff", m.ward ? 12 : 30, m.ward ? 1.8 : 3);
+      impact(g, cx, cy + 8, "ward", m.ward ? 12 : 25);
       if (m.ward) say(g, cx, cy - 4, "The ward cracks!", "#9fe6ff", 900);
       else {
         say(g, cx, cy - 6, "Ward shattered!", "#9fe6ff", 1300);
@@ -1569,7 +1599,7 @@ function damageMonster(g: Game, m: Monster, dmg: number, crit: boolean, byPet: s
     return;
   }
   const hide = m.kind === XORN_KIND && !crit && !fire;
-  const dealt = hide ? Math.max(1, Math.round(dmg / 2)) : dmg;
+  const dealt = hide ? Math.max(1, Math.round(dmg * 0.75)) : dmg;
   if (byPet && !canSolo(g.pet?.art.tier ?? 0, g.depth) && m.hp - dealt <= 0) {
     if (m.hp > 1) m.hp = 1;
     else if (!m.petBlocked) {
@@ -1578,11 +1608,12 @@ function damageMonster(g: Game, m: Monster, dmg: number, crit: boolean, byPet: s
     }
     return;
   }
-  if (hide && !byPet) sayOnce(g, "stonehide", "Its stone hide turns half the blow. Crits and fire bite in full.", "#c9b8a0");
+  if (hide && !byPet) sayOnce(g, "stonehide", "Its stone hide blocks a quarter of the blow. Crits and fire bite in full.", "#c9b8a0");
   m.hp -= dealt;
   g.sfx.push(crit ? "crit" : hide ? "clang" : "hit");
-  say(g, cx, cy, String(Math.round(dealt)), crit ? "#ffe066" : hide ? "#a59c8e" : "#ffffff", 600);
+  say(g, cx, cy, String(Math.round(dealt)), crit ? "#ffe066" : fire ? "#ffab65" : hide ? "#a59c8e" : "#ffffff", 600);
   burst(g, cx, cy + 8, "#ffffff", crit ? 6 : 3);
+  if (crit) impact(g, cx, cy + 8, "strike", 16);
   if (m.hp > 0) return;
   if (m.kind === 4 && !crit && !m.revived && !byPet) {
     m.revived = true;
@@ -1634,6 +1665,7 @@ function attack(g: Game, m: Monster) {
     dmg *= 1.5;
     say(g, cx, cy - 22, "SMASH!", "#ffb347", 900);
     burst(g, cx, cy + 8, "#ffb347", 14, 2.6);
+    impact(g, cx, cy + 8, "strike", airborne ? 25 : 20, airborne ? "#9fe6ff" : undefined);
     g.sfx.push("smash");
     feat(g, "smash");
   } else if (p.combo === 2) say(g, cx + 10, cy - 12, "x2", "#ffe066", 600);
@@ -2031,7 +2063,7 @@ function spawn(g: Game, alarm = false) {
   const cap = 2 + Math.floor(g.depth / 3) + (alarm ? 2 : 0);
   const dark = inTorchlight(g, p.x, p.y - 1) ? 1 : 0.55;
   g.nextSpawn = g.now + Math.max(10_000, 26_000 - g.depth * 1500) * (0.7 + rand() * 0.6) * dark;
-  if (liveMonsters(g).length >= cap) return;
+  if (hasLivingWyrm(g) || liveMonsters(g).length >= cap) return;
   const base = g.depth > 1 && rand() < 0.3 ? g.depth - 1 : g.depth;
   const kind = base === SALAMANDER_KIND && rand() < ELEMENTAL_SHARE ? ELEMENTAL_KIND : base;
   const spec = KINDS[kind];
@@ -2358,6 +2390,7 @@ function stepWyrm(g: Game, m: Monster) {
     m.nextSlam = g.now + 1600;
     m.nextHit = g.now + 1200;
     tell(g, "The Ashen Wyrm wakes!", "#ff6a3a");
+    impact(g, cx * T, cy * T, "wyrm", 40);
     sayOnce(g, "wyrm", "A dragon! It bites hard, spits fire and shrugs off fire. Only steel and bombs hurt it.", "#ff8a6a");
     shake(g, 6, 600);
     g.sfx.push("seal");
@@ -2438,13 +2471,18 @@ function stepSpits(g: Game, dt: number) {
       s.life = 0;
       const before = p.hp;
       hurt(g, s.dmg, "#ff8a2a");
-      if (p.hp < before) p.burnUntil = g.now + 3000;
+      if (p.hp < before) {
+        p.burnUntil = g.now + 3000;
+        if (p.hp > 0) feat(g, "dragonBreath");
+      }
       burst(g, s.x * T, s.y * T, "#ff8a2a", 16, 2.2);
+      impact(g, s.x * T, s.y * T, "fire", 18);
       continue;
     }
     if (!isOpen(g, Math.floor(s.x), Math.floor(s.y))) {
       s.life = 0;
       burst(g, s.x * T, s.y * T, "#ff8a2a", 12, 1.8);
+      impact(g, s.x * T, s.y * T, "fire", 13);
     }
   }
   g.spits = g.spits.filter((s) => s.life > 0);
@@ -2489,6 +2527,7 @@ function stepEffects(g: Game, dt: number) {
   const pos = playerPos(g);
   const pickupX = (pos.x + 0.5) * T;
   const pickupY = pos.y * T;
+  if (g.impacts.length) g.impacts = g.impacts.filter((fx) => g.now - fx.at < impactDuration(fx.style));
   for (const q of g.parts) q.life -= dt;
   g.parts = g.parts.filter((q) => q.life > 0);
   for (const q of g.parts) {
@@ -2780,6 +2819,7 @@ function springLater(g: Game, t: Trap, tx: number, ty: number) {
   } else {
     burst(g, (tx + 0.5) * T, (ty + 0.5) * T, "#ff6a3a", 30, 3);
     burst(g, (tx + 0.5) * T, (ty + 0.5) * T, "#ffd23f", 16, 2.4);
+    impact(g, (tx + 0.5) * T, (ty + 0.5) * T, "blast", 2 * T, "#d78aff");
     if (Math.abs(p.x - tx) <= 2 && Math.abs(p.y - ty) <= 2) hurt(g, hit * 1.2);
   }
 }
@@ -2800,6 +2840,7 @@ function stepShards(g: Game, t: Trap, tx: number, ty: number) {
   const sx = t.target % g.W;
   const sy = Math.floor(t.target / g.W);
   burst(g, (sx + 0.5) * T, (sy + 0.5) * T, "#c9d6ff", 14, 2.2);
+  impact(g, (sx + 0.5) * T, (sy + 0.5) * T, "ward", 14);
   if (p.x === sx && Math.abs(p.y - sy) <= 1) {
     hurt(g, g.info.monsterDamage * 0.6, "#9db6ff");
     sayOnce(g, "trap-shards", "Star-shard field!", "#ff8a6a");
@@ -2840,6 +2881,7 @@ function stepTraps(g: Game) {
       say(g, cx, cy - 10, t.key === "rune" ? "The glyph flares!" : "*snap*", "#ffb347", 900);
       g.sfx.push("break");
     } else if (t.key === "bones" && Math.abs(p.x - tx) <= 1 && Math.abs(p.y - ty) <= 1 && !t.sprung) {
+      if (hasLivingWyrm(g)) continue;
       t.sprung = true;
       t.firedAt = g.now;
       tell(g, "The bones rattle. Something heard that.", "#e8dcc0");

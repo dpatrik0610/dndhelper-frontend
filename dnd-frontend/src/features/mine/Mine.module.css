@@ -306,8 +306,8 @@
   top: 10px;
   left: 50%;
   transform: translateX(-50%);
-  width: clamp(420px, calc(100% - 640px), 900px);
-  max-height: calc(50% - 48px);
+  width: clamp(min(560px, calc(100% - 24px)), calc(100% - 600px), 1080px);
+  max-height: min(72%, calc(100% - 112px));
   overflow-y: auto;
   padding: 14px 16px;
   border-radius: 8px;
@@ -398,7 +398,7 @@
 
 .depths {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(250px, 100%), 1fr));
   gap: 6px;
 }
 
@@ -479,7 +479,7 @@
 
 .forgeInfo {
   flex: 1;
-  min-width: 220px;
+  min-width: min(220px, 100%);
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -489,7 +489,7 @@
 
 .slots {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr));
   gap: 10px;
 }
 
@@ -665,7 +665,7 @@
 
 .pets {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(250px, 100%), 1fr));
   gap: 8px;
   margin-top: 8px;
 }
@@ -851,7 +851,9 @@
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
-  width: min(520px, calc(100% - 20px));
+  width: min(640px, calc(100% - 24px));
+  max-height: calc(100% - 24px);
+  overflow-y: auto;
   display: flex;
   flex-direction: column;
   align-items: flex-end;
@@ -1101,7 +1103,7 @@
   position: absolute;
   top: 10px;
   left: 12px;
-  width: 260px;
+  width: min(300px, calc(100% - 24px));
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -1146,7 +1148,7 @@
   position: absolute;
   top: 10px;
   right: 12px;
-  width: 290px;
+  width: min(320px, calc(100% - 24px));
   max-height: calc(100% - 110px);
   display: flex;
   flex-direction: column;
@@ -1272,8 +1274,27 @@
   box-shadow: inset 0 0 90px 24px rgba(220, 30, 20, 0.75);
 }
 
+.stage::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+  pointer-events: none;
+  box-shadow: inset 0 0 clamp(28px, 7vmin, 100px) rgba(230, 59, 19, 0.62);
+  opacity: 0;
+  transition: opacity 160ms ease-out;
+}
+
+.stage[data-burning]::after {
+  opacity: 1;
+}
+
+.stage[data-burning] .hurtFlash {
+  box-shadow: inset 0 0 64px 12px rgba(255, 100, 21, 0.72);
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .hpLag {
+  .hpLag,
+  .stage::after {
     transition: none;
   }
 
@@ -1374,7 +1395,7 @@
 }
 
 .trophyPanel {
-  max-height: min(70vh, 560px);
+  max-height: min(75dvh, 680px);
 }
 
 .trophyMeter,
@@ -1476,7 +1497,7 @@
 
 .sellList {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(330px, 100%), 1fr));
   gap: 4px 12px;
   margin: 6px 0 10px;
 }
@@ -1650,7 +1671,7 @@
   padding: 0 9px 0 5px;
   border: 1px solid var(--fx);
   border-radius: 999px;
-  background: var(--hud);
+  background: radial-gradient(ellipse at 22% 110%, color-mix(in srgb, var(--fx) 35%, transparent), transparent 76%), var(--hud);
   box-shadow:
     0 4px 14px rgba(0, 0, 0, 0.55),
     0 0 8px -3px var(--fx);
@@ -1658,7 +1679,13 @@
   animation: effectIn 180ms ease-out;
 }
 
+.effect[data-effect="burn"] {
+  background: linear-gradient(110deg, #641e15, #331016 77%);
+  box-shadow: 0 4px 14px #190a07, 0 0 11px -2px #ef4e25, inset 0 -2px #be3724;
+}
+
 .effect canvas,
+.effectName,
 .effectTime {
   position: relative;
 }
@@ -1672,6 +1699,7 @@
   pointer-events: none;
 }
 
+.effectName,
 .effectTime {
   font-family: var(--pixel);
   font-size: 0.6875rem;
@@ -1679,6 +1707,10 @@
   color: #f1e6cf;
   text-shadow: 1px 1px 0 #000;
   font-variant-numeric: tabular-nums;
+}
+
+.effectName {
+  color: #ffd3a0;
 }
 
 @keyframes effectIn {

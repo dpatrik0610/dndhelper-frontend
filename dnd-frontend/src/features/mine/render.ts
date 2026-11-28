@@ -8,6 +8,7 @@ import { petSprite, zGlyph } from "./art/pets";
 import { bombSprite, chestSprite, cracks, enemySprite, oreTile, stoneTile, wyrmSprite } from "./art/world";
 import {
   BEDROCK,
+  blessed,
   BOLT_MS,
   CAMP,
   CHEST,
@@ -66,9 +67,10 @@ import {
   SEAL,
   stationAt,
   T,
-} from "./engine";
+} from "@features/mine/engine";
 import { compact, hpColor } from "./mine";
 import { HARBOR_LIGHTS, harbor, islandBack, islandGround, islandLights, islandNear, islandSky, LANDMARKS } from "./scenery";
+import { drawBurn, drawConstellation, drawDash, drawFireTail, drawImpact, drawStatus, glow, spark } from "@features/mine/vfx";
 
 const CRACK_ALL = cracks(4);
 const CRACK = CRACK_ALL.map((_, n) => CRACK_ALL[(n % 4) * 7 + Math.floor(n / 4)]);
@@ -99,6 +101,7 @@ const GEAR_ANCHORS: [GearSlot, number, number][] = [
   ["gauntlets", 1, 14],
   ["gauntlets", 14, 14],
   ["satchel", 11, 16],
+  ["boots", 8, 19],
 ];
 
 const AURA: Record<number, { rgb: number[]; color: string; alt: string }> = {
@@ -115,7 +118,7 @@ function gearAura(ctx: CanvasRenderingContext2D, x: number, y: number, tier: num
   const a = AURA[tier];
   const flick = tier === 7 ? 0.75 + 0.25 * Math.sin(now / 70 + seed) * Math.sin(now / 23 + seed) : 1;
   const pulse = tier === 9 ? 0.55 + 0.45 * Math.sin(now / 260 + seed) : 1;
-  glow(ctx, x, y, tier === 7 ? 11 : 9, a.rgb, (tier === 7 ? 0.2 : 0.13) * flick * pulse);
+  glow(ctx, x, y, tier === 7 ? 11 : 9, a.rgb, (tier === 7 ? 0.16 : 0.08) * flick * pulse);
 }
 
 function gearSparks(ctx: CanvasRenderingContext2D, x: number, y: number, tier: number, now: number, seed: number) {
@@ -135,6 +138,13 @@ function gearSparks(ctx: CanvasRenderingContext2D, x: number, y: number, tier: n
       ctx.fillRect(Math.round(x) - 2, Math.round(y), 5, 1);
       ctx.fillRect(Math.round(x), Math.round(y) - 2, 1, 5);
     }
+  } else if (tier === 9) {
+    const t = wave(now, seed, 1850);
+    ctx.globalAlpha = Math.sin(t * Math.PI) * 0.82;
+    ctx.fillStyle = a.alt;
+    ctx.fillRect(Math.round(x + (t - 0.5) * 9), Math.round(y + 2 - t * 8), 3, 1);
+    ctx.fillStyle = a.color;
+    ctx.fillRect(Math.round(x - (t - 0.5) * 7), Math.round(y + 3 - t * 6), 1, 1);
   } else if (tier === 10) {
     for (let k = 0; k < 2; k++) {
       const t = wave(now, seed * 5 + k * 3, 1300 + k * 400);
@@ -285,18 +295,8 @@ const diamondTile = (depth: number): Grid => {
 
 const FLAME = [".a.", ".a.", "aba", "aba", "abcba", "abcba", ".aba."];
 
-const glow = (ctx: CanvasRenderingContext2D, x: number, y: number, r: number, rgb: number[], a: number) => {
-  const g = ctx.createRadialGradient(x, y, 0, x, y, r);
-  g.addColorStop(0, `rgba(${rgb.join(",")},${a})`);
-  g.addColorStop(0.55, `rgba(${rgb.join(",")},${a * 0.85})`);
-  g.addColorStop(1, `rgba(${rgb.join(",")},0)`);
-  ctx.fillStyle = g;
-  ctx.fillRect(x - r, y - r, r * 2, r * 2);
-};
-
 const GRATE: Record<string, string> = { frost: "#6f90ab", geyser: "#a0402a", draft: "#4a4060" };
 const PLUME: Record<string, string> = { frost: "200,240,255", geyser: "255,120,40", draft: "40,30,70" };
-
 const FROST_PUFF = raster([
   ".......ooo.....",
   "...ooooomoo....",
@@ -333,13 +333,14 @@ function drawFrostBreeze(ctx: CanvasRenderingContext2D, g: Game, vent: number, o
 }
 
 function drawTraps(ctx: CanvasRenderingContext2D, g: Game, ox: number, oy: number, calm: boolean) {
+  const now = calm ? 0 : g.now;
   for (const t of g.traps) {
     if (!g.seen[t.i]) continue;
     const X = (t.i % g.W) * T + ox;
     const Y = Math.floor(t.i / g.W) * T + oy;
     const floor = Y + T;
     const since = g.now - t.firedAt;
-    const blink = Math.floor(g.now / 120) % 2 === 0;
+    const blink = Math.floor(now / 240) % 2 === 0;
     if (t.key === "spikes") {
       ctx.fillStyle = "rgba(120,110,100,0.55)";
       ctx.fillRect(X + 2, floor - 2, 12, 2);
@@ -363,10 +364,17 @@ function drawTraps(ctx: CanvasRenderingContext2D, g: Game, ox: number, oy: numbe
       ctx.fillRect(X + 7, floor - 3, 1, 1);
       ctx.fillRect(X + 9, floor - 3, 1, 1);
     } else if (t.key === "magma") {
-      ctx.fillStyle = Math.floor(g.now / 400 + t.i) % 2 ? "#ff6a2a" : "#ff8a3a";
+      ctx.fillStyle = Math.floor(now / 400 + t.i) % 2 ? "#ff6a2a" : "#ff8a3a";
       ctx.fillRect(X + 1, floor - 3, 14, 3);
       ctx.fillStyle = "#3a1a12";
       for (const k of [3, 7, 12]) ctx.fillRect(X + k, floor - 3, 1, 2);
+      ctx.fillStyle = "#ffc065";
+      for (let k = 0; k < 3; k++) {
+        const rise = wave(now, t.i + k, 950 + k * 140);
+        ctx.globalAlpha = 1 - rise;
+        ctx.fillRect(X + 3 + k * 4, floor - 4 - Math.round(rise * 9), 1, 2);
+      }
+      ctx.globalAlpha = 1;
     } else if (t.key === "rune") {
       const armed = t.fireAt > 0;
       if (t.sprung && !armed) continue;
@@ -398,18 +406,33 @@ function drawTraps(ctx: CanvasRenderingContext2D, g: Game, ox: number, oy: numbe
       if (cyc?.active && t.key === "frost") {
         drawFrostBreeze(ctx, g, t.i, ox, oy, cyc.progress, calm);
       } else if (cyc?.active) {
-        const flick = 0.45 + 0.15 * Math.sin(g.now / 40 + t.i);
+        const flick = 0.45 + 0.15 * Math.sin(now / 120 + t.i);
         ctx.fillStyle = `rgba(${PLUME[t.key]},${flick})`;
         if (t.key === "draft") {
           for (let k = 0; k < 10; k++) {
-            const a = g.now / 150 + k * 0.63;
+            const a = now / 150 + k * 0.63;
             ctx.fillRect(Math.round(X + 8 + Math.cos(a) * (6 + k * 3)), Math.round(floor - 8 - Math.sin(a) * (4 + k)), 2, 2);
           }
-        } else ctx.fillRect(X + 4, floor - 3 * T, 8, 3 * T - 2);
-      } else if (cyc?.warn && (blink || (calm && t.key === "frost"))) {
-        ctx.fillStyle = `rgba(${PLUME[t.key]},0.5)`;
-        ctx.fillRect(X + 6, floor - 5, 1, 2);
-        ctx.fillRect(X + 9, floor - 7, 1, 2);
+        } else {
+          const plume = ctx.createLinearGradient(0, floor - 3 * T, 0, floor);
+          plume.addColorStop(0, "transparent");
+          plume.addColorStop(0.25, `rgba(${PLUME[t.key]},${flick})`);
+          plume.addColorStop(1, "#d83b19");
+          ctx.fillStyle = plume;
+          ctx.fillRect(X + 3, floor - 3 * T, 10, 3 * T - 2);
+          ctx.fillStyle = "#ffe595";
+          for (let k = 0; k < 8; k++) {
+            const rise = wave(now, t.i + k, 475 + k * 58);
+            ctx.globalAlpha = 0.92 - rise * 0.65;
+            ctx.fillRect(X + 5 + (k % 4) * 2, floor - 7 - Math.round(rise * 39), 1, 3 + (k % 3));
+          }
+          ctx.globalAlpha = 1;
+        }
+      } else if (cyc?.warn) {
+        ctx.fillStyle = `rgba(${PLUME[t.key]},${blink ? 0.88 : 0.46})`;
+        spark(ctx, X + 8, floor - 5, 2);
+        ctx.fillRect(X + 4, floor - 9, 1, 2);
+        ctx.fillRect(X + 11, floor - 11, 1, 2);
       }
     }
   }
@@ -435,11 +458,7 @@ function drawHazards(ctx: CanvasRenderingContext2D, g: Game, ox: number, oy: num
   }
 }
 
-export function createRenderer(
-  canvas: HTMLCanvasElement,
-  overlay?: HTMLCanvasElement,
-  calm = matchMedia("(prefers-reduced-motion: reduce)").matches,
-) {
+export function createRenderer(canvas: HTMLCanvasElement, overlay?: HTMLCanvasElement, calm = false) {
   const ctx = canvas.getContext("2d") as CanvasRenderingContext2D;
   const octx = overlay?.getContext("2d") ?? null;
   const words: { text: string; x: number; y: number; color: string; alpha: number; size: number }[] = [];
@@ -788,10 +807,11 @@ export function createRenderer(
     ctx.fillRect(0, 0, VW, VH);
 
     const p = g.player;
+    const fxNow = calm ? 0 : g.now;
     const pos = playerPos(g);
     const camX = (pos.x + 0.5) * T - VW / 2;
     const camY = pos.y * T - VH / 2;
-    const quake = g.now < g.shakeUntil ? g.shakeMag : 0;
+    const quake = !calm && g.now < g.shakeUntil ? g.shakeMag : 0;
     const ox = -Math.round(camX) + Math.round((Math.random() - 0.5) * 2 * quake);
     const oy = -Math.round(camY) + Math.round((Math.random() - 0.5) * 2 * quake);
     const c0 = Math.max(0, Math.floor(camX / T));
@@ -953,31 +973,38 @@ export function createRenderer(
     for (const m of g.monsters) {
       const mp = drawPos(m);
       if (isWyrm(m)) {
-        const flap = m.awake && Math.floor(g.now / 260) % 2 === 0;
+        const flap = m.awake && Math.floor(fxNow / 260) % 2 === 0;
         const base = cached(`wyrm${flap ? 1 : 0}`, () => wyrmSprite(flap));
         const flash = g.now < m.flashUntil;
         const winding = m.windupUntil > g.now;
         const spitting = m.slamAt > g.now;
         const shown = flash
           ? cached(`wyrmf${flap ? 1 : 0}`, () => tint(base, "#ffffff"))
-          : winding && Math.floor(g.now / 70) % 2
+          : winding && (calm || Math.floor(fxNow / 180) % 2)
             ? cached(`wyrmw${flap ? 1 : 0}`, () => tint(base, "#ff8a6a"))
             : base;
         const left = p.x + 0.5 < mp.x + WYRM_W / 2;
         const w = shown[0].length;
         const h = shown.length;
         const bx = mp.x * T + ox + (WYRM_W * T - w) / 2 + (g.now < m.lungeUntil ? (left ? -4 : 4) : 0);
-        const bob = m.awake ? Math.round(Math.sin(g.now / 300) * 2) : 0;
+        const bob = m.awake ? Math.round(Math.sin(fxNow / 300) * 2) : 0;
         const by = (mp.y + 1) * T - h + oy + bob;
         draw(shown, bx, by, left);
         if (spitting) {
-          const charge = 1 - (m.slamAt - g.now) / WYRM_SPIT_WINDUP;
+          const charge = Math.max(0, 1 - (m.slamAt - g.now) / WYRM_SPIT_WINDUP);
           const mx = left ? bx + 3 : bx + w - 3;
-          ctx.globalAlpha = 0.4 + 0.5 * charge;
-          ctx.fillStyle = Math.floor(g.now / 80) % 2 ? "#ffb347" : "#ff5a2a";
-          const r = 2 + Math.round(charge * 4);
-          ctx.fillRect(Math.round(mx - r), Math.round(by + 17 - r), r * 2, r * 2);
-          ctx.globalAlpha = 1;
+          const my = by + 17;
+          glow(ctx, mx, my, 10 + charge * 13, [255, 70, 22], 0.18 + charge * 0.36);
+          ctx.fillStyle = "#a72518";
+          spark(ctx, mx, my, 3 + Math.round(charge * 4));
+          ctx.fillStyle = "#fff0a8";
+          spark(ctx, mx, my, 1 + Math.round(charge * 2));
+          for (let k = 0; k < 6; k++) {
+            const angle = fxNow / 360 + k * Math.PI / 3;
+            const r = 12 - charge * 6;
+            ctx.fillStyle = k % 2 ? "#ff6632" : "#ffc76b";
+            ctx.fillRect(Math.round(mx + Math.cos(angle) * r), Math.round(my + Math.sin(angle) * r), 2, 1);
+          }
         }
         if (winding || spitting) write("!", bx + w / 2, by - 6, "#ff5a4a", 1, 11);
         if (m.awake) {
@@ -1012,8 +1039,14 @@ export function createRenderer(
       const winding = m.windupUntil > g.now;
       const fade = m.leaving ? Math.max(0, 1 - (g.now - m.leaving) / 900) : 1;
       const coil = winding ? (p.x < m.x ? 2 : -2) : 0;
-      const shownBody = winding && Math.floor(g.now / 70) % 2 ? cached(`ew${ek}`, () => tint(sprite, "#ff8a6a")) : body;
-      draw(shownBody, mp.x * T + (T - w) / 2 + ox + lunge + coil, (mp.y + 1) * T - h + oy + bob, p.x > m.x, hidden * fade);
+      const shownBody = winding && (calm || Math.floor(fxNow / 180) % 2) ? cached(`ew${ek}`, () => tint(sprite, "#ff8a6a")) : body;
+      const feet = (mp.y + 1) * T + oy + bob;
+      const center = (mp.x + 0.5) * T + ox + lunge + coil;
+      draw(shownBody, center - w / 2, feet - h, p.x > m.x, hidden * fade);
+      if (hidden * fade > 0.5) {
+        if (g.now < m.burnUntil && m.kind !== ELEMENTAL_KIND) drawBurn(ctx, center, feet, w, h, fxNow + m.cell, calm);
+        if (g.now < m.slowUntil) drawStatus(ctx, "slow", center, feet, fxNow);
+      }
       if (throws(m) && m.throwAt > g.now && hidden * fade > 0.5) {
         const k = 1 - (m.throwAt - g.now) / LOB_WINDUP_MS;
         const side = p.x > m.x ? -1 : 1;
@@ -1126,6 +1159,7 @@ export function createRenderer(
     for (const b of g.bolts) {
       const bx = Math.round(b.x * T + ox);
       const by = Math.round(b.y * T + oy);
+      drawFireTail(ctx, bx, by, b.vx, b.vy, b.big ? 27 : 14, fxNow);
       if (b.big) {
         ctx.fillStyle = "#c22a1a";
         ctx.fillRect(bx - 4, by - 2, 9, 5);
@@ -1157,6 +1191,7 @@ export function createRenderer(
     for (const s of g.spits) {
       const sx = Math.round(s.x * T + ox);
       const sy = Math.round(s.y * T + oy);
+      drawFireTail(ctx, sx, sy, s.vx, s.vy, 33, fxNow);
       ctx.fillStyle = "#8a1a10";
       ctx.fillRect(sx - 5, sy - 3, 11, 7);
       ctx.fillRect(sx - 3, sy - 5, 7, 11);
@@ -1266,8 +1301,10 @@ export function createRenderer(
         ctx.fillRect(cx - 27, by + 3, Math.round(54 * Math.max(0, (grab.until - g.now) / GRAB_MS)), 1);
         write("BREAK FREE!", cx, cy - 4, "#ff6a5a", 0.8 + 0.2 * Math.sin(g.now / 120), 7);
       }
-      if (pose.dashing) {
-        const trail = dashColor(g.stats.setBonus);
+      if (pose.dashing && !calm) {
+        const setTier = g.stats.setBonus;
+        const trail = setTier === 10 ? "#9daeff" : setTier === 9 ? "#f05745" : dashColor(setTier);
+        drawDash(ctx, (p.fromX + 0.5) * T + ox, px + 8, feet - 8, trail, setTier, 1 - Math.min(1, p.t / p.dur) * 0.55);
         const ghost = cached(`${key}ghost${trail}`, () => tint(parts.body, trail));
         for (const k of [0.66, 0.33]) {
           const gx = (p.fromX + (pos.x - p.fromX) * k) * T + ox;
@@ -1303,7 +1340,7 @@ export function createRenderer(
       ctx.translate(Math.round(pivotX), Math.round(pivotY));
       ctx.scale(face, 1);
       if (swing.trail) {
-        const blur = cached(`pick${tiers.pickaxe}blur`, () => tint(pick, "#fff3d0"));
+        const blur = cached(`pick${tiers.pickaxe}blur`, () => tint(pick, AURA[tiers.pickaxe]?.color ?? "#fff3d0"));
         for (const [back, a] of [
           [0.28, 0.35],
           [0.56, 0.16],
@@ -1367,9 +1404,9 @@ export function createRenderer(
     for (const q of g.parts) {
       if (q.pickup && calm) continue;
       ctx.fillStyle = q.color;
-      ctx.globalAlpha = q.pickup ? Math.min(1, q.life / 60) : 1;
-      const size = q.pickup ? 2 : 1;
-      ctx.fillRect(Math.round(q.x + ox), Math.round(q.y + oy), size, size);
+      ctx.globalAlpha = Math.min(1, q.life / (q.pickup ? 60 : 120));
+      const width = q.pickup || (!calm && q.life > 210 && Math.abs(q.vx) + Math.abs(q.vy) > 2.6) ? 2 : 1;
+      ctx.fillRect(Math.round(q.x + ox), Math.round(q.y + oy), width, q.pickup ? 2 : 1);
     }
     ctx.globalAlpha = 1;
 
@@ -1517,7 +1554,7 @@ export function createRenderer(
     for (const b of g.bolts) glow(ctx, b.x * T + ox, b.y * T + oy, b.big ? 22 : 14, b.big ? [255, 90, 40] : [255, 140, 50], b.big ? 0.6 : 0.45);
     if (pet?.art.light) glow(ctx, pet.px * T + ox + 8, (pet.py + 0.5) * T + oy, 14, hex(pet.art.light), 0.3);
     if (pet?.key === "dragon") glow(ctx, pet.px * T + ox + 9, (pet.py + 0.5) * T + oy, 12, [255, 120, 40], 0.18);
-    for (const a of auras) gearAura(ctx, a.x, a.y, a.tier, g.now, a.seed);
+    for (const a of auras) gearAura(ctx, a.x, a.y, a.tier, fxNow, a.seed);
     if (!g.camp && g.hotOre >= 0)
       for (let r = r0; r <= r1; r++)
         for (let c = c0; c <= c1; c++) {
@@ -1536,16 +1573,11 @@ export function createRenderer(
     for (const ch of g.charges)
       glow(ctx, (ch.i % g.W) * T + ox + 8, Math.floor(ch.i / g.W) * T + oy + 8, 18, [191, 230, 255], Math.floor(g.now / 60) % 2 ? 0.5 : 0.25);
     const set = SETS[tiers.helm];
-    if (tiers.helm >= 8 && set.gem) glow(ctx, headX, headY + 4, 20, hex(set.gem), 0.26);
+    if (tiers.helm >= 8 && set.gem) glow(ctx, headX, headY + 4, 20, hex(set.gem), 0.18);
     ctx.globalCompositeOperation = "source-over";
 
-    for (const a of auras) gearSparks(ctx, a.x, a.y, a.tier, g.now, a.seed);
-    if (tiers.helm === 10 && !g.asleep)
-      for (let k = 0; k < 4; k++) {
-        const a = (g.now / 50) * 0.35 * 0.3 + k * 1.6;
-        ctx.fillStyle = k % 2 ? "#ffffff" : "#bcd0ff";
-        ctx.fillRect(Math.round(headX + Math.cos(a) * 13), Math.round(headY + 2 + Math.sin(a) * 10), 1, 1);
-      }
+    for (const a of auras) gearSparks(ctx, a.x, a.y, a.tier, fxNow, a.seed);
+    if (tiers.helm === 10 && !g.asleep) drawConstellation(ctx, headX, headY + 1, fxNow, g.stats.setBonus === 10);
 
     if (warded(g)) {
       const pos2 = playerPos(g);
@@ -1560,7 +1592,7 @@ export function createRenderer(
       const n = Math.round(2 * Math.PI * R);
       for (let k = 0; k < n; k++) {
         const a = (k / n) * Math.PI * 2;
-        const wave = Math.sin(a * 6 + g.now / 300);
+        const wave = Math.sin(a * 6 + fxNow / 300);
         ctx.globalAlpha = (0.18 + 0.14 * wave + 0.5 * flash) * (k % 3 === 0 ? 1.4 : 1);
         ctx.fillStyle = wave > 0.7 ? "#f0d8ff" : "#c27aff";
         ctx.fillRect(Math.round(cx + Math.cos(a) * R), Math.round(cy + Math.sin(a) * R * 0.92), 1, 1);
@@ -1577,10 +1609,25 @@ export function createRenderer(
       ctx.globalAlpha = 0.5;
       ctx.fillStyle = "#f0d8ff";
       for (let k = 0; k < 3; k++) {
-        const a = g.now / 900 + (k * Math.PI * 2) / 3;
-        ctx.fillRect(Math.round(cx + Math.cos(a) * (R - 3)), Math.round(cy + Math.sin(a) * (R - 3) * 0.92), 1, 1);
+        const a = fxNow / 900 + (k * Math.PI * 2) / 3;
+        spark(ctx, cx + Math.cos(a) * (R - 3), cy + Math.sin(a) * (R - 3) * 0.92, 2);
       }
       ctx.globalAlpha = 1;
+    }
+    for (const fx of g.impacts) {
+      const x = fx.x + ox;
+      const y = fx.y + oy;
+      const margin = fx.radius * 1.5 + 30;
+      if (x >= -margin && y >= -margin && x <= VW + margin && y <= VH + margin) drawImpact(ctx, fx, x, y, g.now, calm);
+    }
+    for (const status of ["shield", "regen", "glow"] as const)
+      if (blessed(g, status)) drawStatus(ctx, status, headX, feet, fxNow);
+    if (!g.camp && !g.fainted) {
+      if (g.now < p.rootUntil) drawStatus(ctx, "root", headX, feet, fxNow);
+      if (g.now < p.slowUntil) drawStatus(ctx, "slow", headX, feet, fxNow);
+      if (g.now < p.poisonUntil) drawStatus(ctx, "poison", headX, feet, fxNow);
+      if (g.now < g.dimUntil) drawStatus(ctx, "dim", headX, feet, fxNow);
+      if (g.now < p.burnUntil) drawBurn(ctx, headX, feet, 20, 24, fxNow, calm);
     }
     for (const t of g.texts) write(t.text, t.x + ox, t.y + oy, t.color, Math.min(1, t.life / 300));
     flushWords();

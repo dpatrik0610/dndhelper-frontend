@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react";
-import type { MiningConfig, MiningState, OreCounts } from "@services/miningService";
+import type { ForgeInfo, MiningConfig, MiningState, OreCounts } from "@services/miningService";
 import { itemName } from "./art/gear";
 import { canAfford, discounted, forgedOf } from "./mine";
 
@@ -11,6 +11,11 @@ export interface Goal {
   name: string;
   cost: OreCounts;
 }
+
+export const forgeUpgradeCost = (forge: ForgeInfo): OreCounts => ({
+  ...forge.cost,
+  ...(forge.coinCost ? { coins: forge.coinCost } : {}),
+});
 
 export function goalsFor(config: MiningConfig, state: MiningState): Goal[] {
   const forge = config.forges[state.forgeLevel - 1];
@@ -27,7 +32,9 @@ export function goalsFor(config: MiningConfig, state: MiningState): Goal[] {
       });
   }
   const nextForge = config.forges[state.forgeLevel];
-  if (nextForge?.cost) out.push({ id: "forge", kind: "forge", key: "forge", name: nextForge.name, cost: nextForge.cost });
+  if (nextForge) {
+    out.push({ id: "forge", kind: "forge", key: "forge", name: nextForge.name, cost: forgeUpgradeCost(nextForge) });
+  }
   for (const p of config.pets)
     if (!state.pets.includes(p.key) && (!p.mythic || state.foxRevealed))
       out.push({ id: `pet:${p.key}`, kind: "pet", key: p.key, name: p.name, cost: p.cost });
@@ -44,6 +51,11 @@ export const withSatchel = (ores: OreCounts, satchel: OreCounts): OreCounts => {
   for (const [k, n] of Object.entries(satchel)) out[k] = (out[k] ?? 0) + n;
   return out;
 };
+
+export const goalResources = (state: Pick<MiningState, "ores" | "coins">, satchel?: OreCounts): OreCounts => ({
+  ...(satchel ? withSatchel(state.ores, satchel) : state.ores),
+  coins: state.coins,
+});
 
 export function pickGoal(goals: Goal[], ores: OreCounts, pinned: string | null): Goal | null {
   const pin = goals.find((g) => g.id === pinned);

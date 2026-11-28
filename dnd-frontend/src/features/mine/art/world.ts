@@ -174,7 +174,7 @@ export const ENEMIES: Enemy[] = [
     name: "Xorn",
     depth: 9,
     threat: "Ore-eater",
-    does: "Watch the rock around you. A Xorn can move right through it. Its hide blocks half of a normal hit, while crits and fire deal full damage.",
+    does: "Watch the rock around you. A Xorn can move right through it. Its hide blocks a quarter of a normal hit, while crits and fire deal full damage.",
     pal: { x: "#14100c", s: "#6b5a4a", S: "#8f7a63", d: "#3f342b", e: "#ffd23f", t: "#e8e0cc", m: "#2a1010" },
     rows: pad([
       ".....xxxxxx.....",

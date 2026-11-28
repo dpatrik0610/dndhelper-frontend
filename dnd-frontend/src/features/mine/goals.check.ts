@@ -1,6 +1,6 @@
 // Self-check: bunx esbuild src/features/mine/goals.check.ts --bundle --platform=node --tsconfig=tsconfig.app.json | node
 import assert from "node:assert/strict";
-import { type Goal, newlyAffordable, pickGoal, progress, withSatchel } from "./goals";
+import { forgeUpgradeCost, type Goal, goalResources, newlyAffordable, pickGoal, progress, withSatchel } from "./goals";
 
 const goal = (id: string, cost: Record<string, number>): Goal => ({ id, kind: "gear", key: id, name: id, cost });
 const pick = goal("pick", { copper: 100, tin: 50 });
@@ -21,4 +21,13 @@ assert.deepEqual(
   newlyAffordable([boots, pick, pet], { copper: 5 }, { copper: 100, tin: 50 }).map((g) => g.id),
   ["boots", "pick"],
 );
+
+const nextForge = { level: 5, maxTier: 5, name: "Dwarven Bellows Forge", discount: 0.1, cost: { platinum: 120 }, coinCost: 3000 };
+const rebuild: Goal = { id: "forge", kind: "forge", key: "forge", name: nextForge.name, cost: forgeUpgradeCost(nextForge) };
+const stores = { ores: { platinum: 110 }, coins: 2999 };
+const haul = { platinum: 10 };
+assert.deepEqual(rebuild.cost, { platinum: 120, coins: 3000 });
+assert.ok(progress(rebuild.cost, goalResources(stores, haul)) < 1, "enough ore still requires the full coin cost");
+assert.deepEqual(newlyAffordable([rebuild], goalResources(stores), goalResources(stores, haul)), []);
+assert.deepEqual(newlyAffordable([rebuild], goalResources(stores), goalResources({ ...stores, coins: 3000 }, haul)), [rebuild]);
 console.log("goals checks passed");

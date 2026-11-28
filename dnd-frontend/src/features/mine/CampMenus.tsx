@@ -9,8 +9,10 @@ import {
   craftGear,
   descend,
   followPet,
+  type ForgeInfo,
   type MiningConfig,
   type MiningState,
+  type MiningTier,
   type OreCounts,
   sellOre,
   type SlotKey,
@@ -18,7 +20,7 @@ import {
   upgradeForge,
   upgradeHouse,
 } from "@services/miningService";
-import { FORGE_LEVELS, forgeSprite } from "./art/forge";
+import { forgeSprite } from "./art/forge";
 import { HOUSE_LEVELS, houseIcon } from "./art/house";
 import type { Grid } from "./art/pixel";
 import { alloyIcon, COIN, DIAMOND, MAGMA_CORE, MATERIALS } from "./art/materials";
@@ -36,7 +38,7 @@ import {
   reviveScroll,
   scrollSprite,
 } from "./art/world";
-import { type Goal, goalsFor, pickGoal, progress, setPinnedGoal, usePinnedGoal, withSatchel } from "./goals";
+import { forgeUpgradeCost, type Goal, goalResources, goalsFor, pickGoal, progress, setPinnedGoal, usePinnedGoal } from "./goals";
 import { canAfford, compact, discounted, forgedOf, HOLDING_TIER, ownsHolding, statRows } from "./mine";
 import { oreIcon, TORCH } from "./render";
 import { play, type Sfx } from "./sound";
@@ -48,19 +50,26 @@ import styles from "./Mine.module.css";
 
 type MenuProps = { config: MiningConfig; state: MiningState; onState: (s: MiningState) => void };
 
+function nextGearCost(config: MiningConfig, forge: ForgeInfo, next?: MiningTier) {
+  if (!next?.cost) return null;
+  const required = next.tier <= forge.maxTier ? forge : config.forges.find((f) => next.tier <= f.maxTier);
+  return discounted(next.cost, required?.discount ?? forge.discount);
+}
+
 function Cost({ cost, ores, config }: { cost: OreCounts; ores: OreCounts; config: MiningConfig }) {
   return (
     <div className={styles.costs}>
       {Object.entries(cost).map(([key, need]) => {
         const r = resourceOf(config, key);
         const have = ores[key] ?? 0;
+        const format = key === "coins" ? (n: number) => n.toLocaleString("en") : compact;
         return (
           <span
             key={key}
             className={`${styles.cost} ${have >= need ? styles.costOk : ""} ${r.special ? styles.costSpecial : ""}`}
           >
             <Sprite grid={r.grid} scale={1} />
-            {compact(Math.min(have, need))} / {compact(need)} {r.name}
+            {format(Math.min(have, need))} / {format(need)} {r.name}
           </span>
         );
       })}
@@ -126,25 +135,25 @@ export function NextGoal({
   onClose: () => void;
 }) {
   const pinned = usePinnedGoal();
-  const ores = withSatchel(state.ores, satchel);
-  const goal = pickGoal(goalsFor(config, state), ores, pinned);
+  const resources = goalResources(state, satchel);
+  const goal = pickGoal(goalsFor(config, state), resources, pinned);
   if (!goal) return null;
-  const ready = canAfford(goal.cost, ores);
-  const banked = canAfford(goal.cost, state.ores);
+  const ready = canAfford(goal.cost, resources);
+  const banked = canAfford(goal.cost, goalResources(state));
   return (
     <div className={`${styles.block} ${styles.hudPanel} ${styles.goalCard}`}>
       <PanelHead title={goal.id === pinned ? "Tracking" : "Next goal"} onClose={onClose} />
       <div className={styles.barHead}>
         <b className={styles.pixel}>{goal.name}</b>
-        <span className={styles.barText}>{Math.floor(progress(goal.cost, ores) * 100)}%</span>
+        <span className={styles.barText}>{Math.floor(progress(goal.cost, resources) * 100)}%</span>
       </div>
       <div className={styles.bar}>
         <div
           className={`${styles.satchelFill} ${ready ? styles.goalReady : ""}`}
-          style={{ width: `${progress(goal.cost, ores) * 100}%` }}
+          style={{ width: `${progress(goal.cost, resources) * 100}%` }}
         />
       </div>
-      <Cost cost={goal.cost} ores={ores} config={config} />
+      <Cost cost={goal.cost} ores={resources} config={config} />
       {ready && (
         <span className={styles.goalNote}>
           {banked ? `Ready! Visit ${GOAL_PLACE[goal.kind]}.` : `Ready! Bank your satchel, then visit ${GOAL_PLACE[goal.kind]}.`}
@@ -177,6 +186,7 @@ export function TripSummary({ config, state, onState, report, onClose }: MenuPro
   const [confirming, setConfirming] = useState<string | null>(null);
   const live = new Map(goalsFor(config, state).map((g) => [g.id, g]));
   const ready = report.ready.filter((g) => live.get(g.id)?.name === g.name);
+  const resources = goalResources(state);
   const haul = Object.entries(report.haul).filter(([, n]) => n > 0);
   return (
     <section className={styles.found} aria-label="Trip summary">
@@ -210,13 +220,13 @@ export function TripSummary({ config, state, onState, report, onClose }: MenuPro
             </span>
             {ready.map((g) => {
               const [label, ask, act] = GOAL_ACTIONS[g.kind];
-              const affordable = canAfford(g.cost, state.ores);
+              const affordable = canAfford(g.cost, resources);
               if (confirming === g.id && affordable)
                 return (
                   <div key={g.id} className={`${styles.readyRow} ${styles.readyConfirm}`}>
                     <div className={styles.readyAsk}>
                       <span className={styles.pixel}>{ask(g.name)}</span>
-                      <Cost cost={g.cost} ores={state.ores} config={config} />
+                      <Cost cost={g.cost} ores={resources} config={config} />
                     </div>
                     <div className={styles.btnRow}>
                       <button type="button" className={`glass-btn-secondary ${styles.actBtn}`} onClick={() => setConfirming(null)}>
@@ -374,11 +384,14 @@ export function ForgeMenu({ config, state, onState }: MenuProps) {
   const { busy, run } = useRun(onState);
   const forge = config.forges[state.forgeLevel - 1];
   const nextForge = config.forges[state.forgeLevel];
+  const upgradeCost = nextForge ? forgeUpgradeCost(nextForge) : null;
+  const resources = goalResources(state);
+  const nextAlloy = config.alloys?.find((a) => a.tier === nextForge?.maxTier);
   const tiers = forgedOf(state);
   const wanted = (key: string) =>
     config.slots.reduce((n, slot) => {
       const next = slot.tiers[(tiers[slot.key] ?? 0) + 1];
-      return n + (next?.cost?.[key] ? discounted(next.cost, forge.discount)[key] : 0);
+      return n + (nextGearCost(config, forge, next)?.[key] ?? 0);
     }, 0);
   return (
     <>
@@ -388,18 +401,23 @@ export function ForgeMenu({ config, state, onState }: MenuProps) {
           <b className={styles.pixel}>
             Level {forge.level} · {forge.name}
           </b>
-          <span className={styles.dim}>{FORGE_LEVELS[state.forgeLevel - 1].perk}</span>
-          {nextForge ? (
+          <span className={styles.dim}>
+            Gear up to tier {forge.maxTier}{forge.discount > 0 && ` · ${Math.round(forge.discount * 100)}% off gear recipes`}
+          </span>
+          {nextForge && upgradeCost ? (
             <>
               <span className={styles.dim}>
-                Next: {nextForge.name}. {FORGE_LEVELS[state.forgeLevel].perk}
+                Level {nextForge.level} · {nextForge.name}
               </span>
-              <Cost cost={nextForge.cost ?? {}} ores={state.ores} config={config} />
+              <span className={styles.dim}>
+                Unlocks tier {nextForge.maxTier} gear{nextAlloy && ` and ${nextAlloy.name} smelting`}.
+              </span>
+              <Cost cost={upgradeCost} ores={resources} config={config} />
               <div className={styles.btnRow}>
                 <button
                   type="button"
                   className={`glass-btn-primary ${styles.actBtn}`}
-                  disabled={busy || !canAfford(nextForge.cost, state.ores)}
+                  disabled={busy || !canAfford(upgradeCost, resources)}
                   onClick={() => void run(upgradeForge, (s) => `The ${config.forges[s.forgeLevel - 1].name} is lit`)}
                 >
                   Rebuild the forge
@@ -439,7 +457,7 @@ export function ForgeMenu({ config, state, onState }: MenuProps) {
                   <span className={styles.dim}>{a.lore}</span>
                   {need > 0 && (
                     <span className={styles.dim}>
-                      Your next tier {a.tier} gear needs {compact(need)}
+                      Your next gear upgrades need {compact(need)}
                       {short > 0 ? `, ${compact(short)} short.` : ". You have enough."}
                     </span>
                   )}
@@ -447,8 +465,7 @@ export function ForgeMenu({ config, state, onState }: MenuProps) {
               </div>
               {locked ? (
                 <div className={styles.dim}>
-                  <IconLock size={12} /> Needs a hotter forge:{" "}
-                  {config.forges.find((f) => f.maxTier >= a.tier)?.name ?? "a better one"}.
+                  <IconLock size={12} /> Requires forge level {a.tier}.
                 </div>
               ) : (
                 <>
@@ -516,7 +533,7 @@ export function SmithMenu({ config, state, onState }: MenuProps) {
           if (!slot) return null;
           const tier = tiers[key];
           const next = slot.tiers[tier + 1];
-          const cost = next?.cost ? discounted(next.cost, forge.discount) : null;
+          const cost = nextGearCost(config, forge, next);
           const capped = !!next && next.tier > forge.maxTier;
           const change = next ? statRows(key, slot.tiers[tier].stats, next.stats) : null;
           const glow = next ? (SETS[next.tier].accent ?? SETS[next.tier].gem ?? SETS[next.tier].base) : undefined;
@@ -602,14 +619,13 @@ export function SmithMenu({ config, state, onState }: MenuProps) {
                 </table>
               )}
               {next && cost && (
-                capped ? (
-                  <div className={styles.dim}>
-                    <IconLock size={12} /> Thora needs a hotter forge first:{" "}
-                    {config.forges.find((f) => f.maxTier >= next.tier)?.name ?? "a better one"}.
-                  </div>
-                ) : (
-                  <>
-                    <Cost cost={cost} ores={state.ores} config={config} />
+                <>
+                  <Cost cost={cost} ores={state.ores} config={config} />
+                  {capped ? (
+                    <div className={styles.dim}>
+                      <IconLock size={12} /> Requires forge level {next.tier}.
+                    </div>
+                  ) : (
                     <div className={styles.btnRow}>
                       <button
                         type="button"
@@ -626,8 +642,8 @@ export function SmithMenu({ config, state, onState }: MenuProps) {
                       </button>
                       <PinButton id={`gear:${key}`} />
                     </div>
-                  </>
-                )
+                  )}
+                </>
               )}
             </div>
           );

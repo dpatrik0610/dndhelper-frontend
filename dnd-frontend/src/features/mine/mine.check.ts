@@ -20,6 +20,7 @@ import {
   occupies,
   SKELETON_KIND,
   WYRM_KIND,
+  CUBE_KIND,
   XORN_KIND,
   ELEMENTAL_KIND,
   revive,
@@ -32,6 +33,7 @@ import {
   rarify,
   ROT_RANGE,
   GRAB_NEED,
+  MIMIC,
   MIMIC_KIND,
   minSwings,
   ORE0,
@@ -492,6 +494,7 @@ sip.player.hp = 2;
 sip.greater = 1;
 sip.nextPotion = 0;
 assert.ok(drinkPotion(sip) && sip.player.hp === sip.stats.maxHp && sip.greater === 0 && sip.pending.drankGreater === 1, "with no draughts left, Q falls back to a greater potion, which heals fully");
+assert.equal(sip.pending.feats.greaterDrink, 1, "drinking a greater draught records the feat");
 const pick = newGame(-1);
 pick.player.hp = 2;
 pick.potions = 1;
@@ -715,6 +718,9 @@ assert.equal(dull.dmg.size, 1, "a plain crit stays on its block");
   fallen.fainted = true;
   revive(fallen);
   assert.ok(!fallen.fainted && fallen.player.hp === fallen.stats.maxHp, "a revive scroll stands you back up at full health");
+  assert.ok(fallen.impacts.some((fx) => fx.style === "forge"), "reviving leaves a visible burst");
+  loadTrip(fallen, saved, fallen.now);
+  assert.equal(fallen.impacts.length, 0, "effects from the previous floor are cleared");
 }
 {
   const field = ["############", "#......0000#", "#......0000#", ...Array.from({ length: 15 }, (_, y) => (y === 6 ? "#.000000000#" : "#0000000000#")), "############"];
@@ -736,6 +742,10 @@ assert.equal(dull.dmg.size, 1, "a plain crit stays on its block");
   assert.ok(at(6, 14) !== OPEN && at(2, 16) !== OPEN, "the blast is round, not square");
   assert.deepEqual(boom.pending.bombs, [{ i: 9 * W + 1, after: 0 }], "the blast is queued for the server in order");
   assert.equal(boom.player.hp, hp, "standing outside the ring keeps you safe");
+  assert.equal(boom.feats.ownBlast, undefined, "an explosion outside reach gives no self-blast credit");
+  assert.ok(boom.impacts.some((fx) => fx.style === "blast" && fx.x === 24 && fx.y === 152), "the shockwave starts at the fuse");
+  run(boom, 650);
+  assert.ok(!boom.impacts.some((fx) => fx.style === "blast"), "the shockwave expires during normal play");
   const close = newGame(-1, field);
   close.monsters = [];
   close.nextSpawn = 1e12;
@@ -748,6 +758,7 @@ assert.equal(dull.dmg.size, 1, "a plain crit stays on its block");
   bombKey(close);
   run(close, 2100);
   assert.equal(1000 - close.player.hp, BOMB_SELF_DMG * 0.75, "your own bomb hits you for 200, less armor");
+  assert.equal(close.pending.feats.ownBlast, 1, "staying upright after a self-blast records the feat");
 }
 {
   const quiet = (gm: Game) => {
@@ -826,6 +837,49 @@ assert.equal(dull.dmg.size, 1, "a plain crit stays on its block");
   step(lair, 16, { ...none, attack: true }, { x: 6.5, y: 4.5 });
   run(lair, 300);
   assert.ok(!lair.monsters.includes(w) && lair.pending.wyrm, "slaying the wyrm tells the server");
+  assert.ok(lair.impacts.some((fx) => fx.style === "wyrm" && fx.radius === 57), "the Wyrm defeat has a distinct burst");
+}
+{
+  const breath = newGame(-1);
+  breath.monsters = [];
+  breath.nextSpawn = 1e12;
+  const spit = { x: breath.player.x + 0.5, y: breath.player.y - 0.5, vx: 0, vy: 0, life: 100, dmg: 3 };
+  breath.spits.push({ ...spit });
+  run(breath, 20);
+  assert.equal(breath.pending.feats.dragonBreath, 1, "a nonlethal Wyrm breath hit records survival");
+  breath.spits.push({ ...spit, dmg: 100 });
+  run(breath, 20);
+  assert.equal(breath.player.hp, 0, "the next breath is lethal");
+  assert.equal(breath.pending.feats.dragonBreath, 1, "a lethal Wyrm breath hit gives no survival credit");
+}
+{
+  const width = 32;
+  const map = ["#".repeat(width), `#${".".repeat(width - 2)}#`, `#...&${".".repeat(width - 6)}#`, "#".repeat(width)].join("");
+  const den = newGame(-1);
+  loadTrip(den, { depth: 1, w: width, map, ladders: [], torches: [], satchel: {}, wyrm: 2 * width + 24 }, 0);
+  den.traps = [{ i: 2 * width + 3, key: "bones", phase: 0, armedAt: 0, sprung: false, fireAt: 0, firedAt: 0, hitCycle: -1, target: -1 }];
+  den.startedAt = -20_000;
+  den.nextSpawn = 0;
+  const [wyrm] = den.monsters;
+  run(den, 20, {}, { x: 4.5, y: 2.5 });
+  assert.ok(!wyrm.awake, "the spawn lock starts before the wyrm wakes");
+  assert.deepEqual(den.monsters.map((m) => m.kind), [WYRM_KIND], "a live wyrm keeps regular enemies off the floor");
+  assert.equal(den.map[2 * width + 4], MIMIC, "the mimic stays in its chest");
+  assert.equal(den.traps[0].sprung, false, "the bone rattle stays armed");
+
+  den.player.x = den.player.fromX = 23;
+  wyrm.hp = 1;
+  run(den, 20, {}, { x: 24.5, y: 2.5 });
+  assert.ok(den.pending.wyrm, "the wyrm was defeated");
+  den.nextSpawn = 0;
+  run(den, 20);
+  assert.ok(den.monsters.some((m) => m.kind === 1), "regular spawns resume once the wyrm falls");
+
+  den.player.x = den.player.fromX = 3;
+  den.player.nextSwing = 0;
+  run(den, 20, {}, { x: 4.5, y: 2.5 });
+  assert.ok(den.monsters.some((m) => m.kind === MIMIC_KIND), "the mimic can wake after the wyrm falls");
+  assert.equal(den.traps[0].sprung, true, "the bone rattle can trigger after the wyrm falls");
 }
 {
   const hall = newGame(-1, ["############", ...Array.from({ length: 4 }, () => "#..........#"), "############"]);
@@ -1012,15 +1066,25 @@ console.log("ward ok");
 const goo = newGame(-1);
 goo.monsters = [];
 goo.player.x = goo.player.fromX = 4;
-goo.stats = { ...goo.stats, critZone: 0, swingMs: 100 };
-const cube = foe(goo, 8, 5, 2);
-Object.assign(cube, { gen: 0, hp: 1, stunUntil: 0, nextHit: 1e12, nextMove: 1e12, ward: 0, poise: 3 });
+goo.info = { ...goo.info, monsterHp: 11741 };
+goo.stats = { ...goo.stats, power: 1376, critZone: 0, swingMs: 100 };
+const cube = addMonster(goo, CUBE_KIND, 5, 2);
+assert.equal(cube.hp, 18786, "the parent keeps its full depth-8 health");
+cube.hp = 1;
 run(goo, 20, { attack: true });
-const halves = goo.monsters.filter((m) => m.kind === 8);
+const halves = goo.monsters.filter((m) => m.kind === CUBE_KIND);
 assert.equal(halves.length, 2, "a slain cube splits in two");
-assert.ok(halves.every((m) => m.gen === 1 && m.hp > 0 && m.dmg > 0), "into weaker halves that still bite");
+assert.ok(halves.every((m) => m.gen === 1 && m.hp === 9393 && m.dmg > 0), "into halves that still bite");
 assert.equal(goo.pending.kills, 1, "only the parent cube pays out loot");
 assert.ok(!halves.some((m) => m.x === goo.player.x), "the halves never land on the dwarf");
+const half = halves.find((m) => m.x === 5);
+assert.ok(half);
+half.hp = 1;
+goo.player.nextSwing = 0;
+run(goo, 20, { attack: true });
+const cubelets = goo.monsters.filter((m) => m.gen === 2);
+assert.equal(cubelets.length, 2, "a half splits into two tiny cubelets");
+assert.ok(cubelets.every((m) => m.hp === 1174 && m.dmg === 0), "a Flametouched pick can clear each harmless cubelet in one swing");
 
 const boop = newGame(-1);
 boop.monsters = [];
@@ -1033,6 +1097,27 @@ assert.equal(boop.player.hp, boopHp, "a tiny cubelet deals no damage");
 assert.equal(boop.player.x, 3, "but boops the dwarf back a tile");
 assert.equal(boop.feats.bounced, 1, "which counts toward Bouncy Castle");
 console.log("cube ok");
+
+const xornHall = newGame(-1);
+xornHall.monsters = [];
+xornHall.nextSpawn = 1e12;
+xornHall.player.x = xornHall.player.fromX = 4;
+xornHall.info = { ...xornHall.info, monsterHp: 100 };
+xornHall.stats = { ...xornHall.stats, power: 20, critZone: 0, critMult: 2 };
+const xorn = addMonster(xornHall, XORN_KIND, 5, 2);
+xorn.nextMove = xorn.nextHit = 1e12;
+const xornHp = xorn.hp;
+run(xornHall, 20, { attack: true });
+assert.equal(xorn.hp, xornHp - 15, "stone hide blocks 25 percent of a plain hit");
+xornHall.firebolt = true;
+assert.ok(castBolt(xornHall, { x: 5.5, y: 1.6 }));
+run(xornHall, 200);
+assert.equal(xorn.hp, xornHp - 15 - 60, "Firebolt bypasses stone hide");
+xornHall.stats.critZone = 1;
+xornHall.player.nextSwing = 0;
+run(xornHall, 20, { attack: true });
+assert.equal(xorn.hp, xornHp - 15 - 60 - 40, "a crit bypasses stone hide");
+console.log("xorn ok");
 
 const tough = newGame(-1);
 tough.monsters = [];

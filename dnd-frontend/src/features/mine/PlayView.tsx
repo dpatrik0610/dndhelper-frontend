@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { IconSettings, IconTrophy, IconUserShield } from "@tabler/icons-react";
 import { play, preloadSounds, startMusic, stopMusic } from "@features/mine/sound";
 import { SoundSettings } from "@features/mine/SoundSettings";
+import { GEAR_SLOTS, SETS } from "@features/mine/art/gear";
 import {
   ascend,
   descend,
@@ -42,12 +43,14 @@ import {
 } from "./CampMenus";
 import {
   type Aim,
+  blessed,
   BOLT_MS,
   castBolt,
   createGame,
   showLoot,
   drinkPotion,
   type Game,
+  impact,
   type Keys,
   loadTrip,
   OVERLOADED,
@@ -65,9 +68,9 @@ import {
   takePending,
   resetPending,
   feat,
-} from "./engine";
+} from "@features/mine/engine";
 import { achievementsFor, mergeFeats, unlockedNow } from "./achievements";
-import { goalsFor, newlyAffordable, withSatchel } from "./goals";
+import { goalResources, goalsFor, newlyAffordable, withSatchel } from "./goals";
 import { compact, tiersOf, total, viewOf } from "./mine";
 import { createRenderer, FINE, oreIcon } from "./render";
 import { CharacterPanel } from "./CharacterPanel";
@@ -267,8 +270,10 @@ export function PlayView({
   const achievements = useMemo(() => achievementsFor(config), [config]);
   const [unlocked, setUnlocked] = useState<ReadonlySet<string>>(() => new Set(state.achievements));
   const unlockedRef = useRef(unlocked);
+  const pendingUnlocks = useRef<string[]>([]);
+  const savingCampUnlocks = useRef(false);
   const readAch = useCallback(
-    () => ({ config, state: stateRef.current, feats: mergeFeats(stateRef.current.feats, gameRef.current?.feats) }),
+    () => ({ config, state: stateRef.current, feats: stateRef.current.feats }),
     [config],
   );
 
@@ -284,17 +289,26 @@ export function PlayView({
       const g = gameRef.current;
       if (!g || leaving.current) return;
       const fresh = unlockedNow(achievements, readAch(), unlockedRef.current);
-      if (!fresh.length) return;
-      const ids = fresh.map((a) => a.id);
-      unlockedRef.current = new Set([...unlockedRef.current, ...ids]);
-      setUnlocked(unlockedRef.current);
-      if (g.camp) void recordFeats({ unlocked: ids }).catch(() => undefined);
-      else g.pending.unlocked.push(...ids);
-      play("achievement");
-      for (const a of fresh.slice(0, MAX_TOASTS))
-        pushNote({ icon: a.icon, title: a.name, text: "Achievement unlocked", color: "#f5c542" });
-      if (fresh.length > MAX_TOASTS)
-        pushNote({ icon: "🏆", title: `and ${fresh.length - MAX_TOASTS} more`, text: "Achievements unlocked", color: "#f5c542" });
+      if (fresh.length) {
+        const ids = fresh.map((a) => a.id);
+        unlockedRef.current = new Set([...unlockedRef.current, ...ids]);
+        setUnlocked(unlockedRef.current);
+        pendingUnlocks.current.push(...ids);
+        play("achievement");
+        for (const a of fresh.slice(0, MAX_TOASTS))
+          pushNote({ icon: a.icon, title: a.name, text: "Achievement unlocked", color: "#f5c542" });
+        if (fresh.length > MAX_TOASTS)
+          pushNote({ icon: "🏆", title: `and ${fresh.length - MAX_TOASTS} more`, text: "Achievements unlocked", color: "#f5c542" });
+      }
+      if (g.camp && pendingUnlocks.current.length && !savingCampUnlocks.current) {
+        const ids = pendingUnlocks.current.splice(0);
+        savingCampUnlocks.current = true;
+        void recordFeats({ unlocked: ids })
+          .catch(() => pendingUnlocks.current.push(...ids))
+          .finally(() => {
+            savingCampUnlocks.current = false;
+          });
+      }
     }, 700);
     return () => clearInterval(id);
   }, [achievements, readAch]);
@@ -312,13 +326,29 @@ export function PlayView({
 
   useEffect(() => {
     const g = gameRef.current;
-    if (g) setBlessings(g, state.blessings);
+    if (!g) return;
+    const blessings = ["shield", "regen", "glow"] as const;
+    const fresh = blessings.find((key) => !!state.blessings?.[key] && !blessed(g, key));
+    setBlessings(g, state.blessings);
+    if (fresh) {
+      const colors = { shield: "#9ad8ff", regen: "#ff9fc6", glow: "#ffe795" };
+      const { x, y } = g.player;
+      impact(g, (x + 0.5) * T, (y + 1) * T - 1, "forge", 18, colors[fresh]);
+    }
   }, [state.blessings]);
 
   useEffect(() => {
     const g = gameRef.current;
     if (!g?.camp) return;
-    g.tiers = tiersOf(state);
+    const tiers = tiersOf(state);
+    const improved = Math.max(0, ...GEAR_SLOTS.map((slot) => tiers[slot] > g.tiers[slot] ? tiers[slot] : 0));
+    const complete = state.stats.setBonus > 0 && state.stats.setBonus !== g.stats.setBonus;
+    if (improved || complete || state.forgeLevel > g.forgeLevel) {
+      const set = SETS[complete ? state.stats.setBonus : improved];
+      const { x, y } = g.player;
+      impact(g, (x + 0.5) * T, (y + 1) * T - 1, "forge", complete ? 29 : 14 + improved, set.accent ?? set.gem ?? set.base);
+    }
+    g.tiers = tiers;
     g.stats = state.stats;
     g.forgeLevel = state.forgeLevel;
     g.houseLevel = state.houseLevel;
@@ -348,19 +378,24 @@ export function PlayView({
       setSatchel(s.trip.satchel);
       notePile(s.trip.pile ?? {});
       setDepth(s.trip.depth);
+      onState({ ...s, trip: stateRef.current.trip });
     } else onState(s);
   }, [onState, notePile]);
 
   const flush = useCallback(async () => {
     if (inflight.current) return inflight.current;
     const g = gameRef.current;
-    const req = g && !g.camp ? takePending(g) : null;
-    if (!g || !req) return;
+    if (!g || g.camp) return;
+    g.pending.unlocked.push(...pendingUnlocks.current.splice(0));
+    const req = takePending(g);
+    if (!req) return;
     const run = (async () => {
       try {
         const res = await dig(req);
         const before = stateRef.current;
         const next = { ...before, deepestDepth: res.deepestDepth };
+        if (res.feats) next.feats = res.feats;
+        else if (Object.keys(req.feats).length) next.feats = mergeFeats(before.feats, req.feats);
         setSatchel(res.satchel);
         g.carried = total(res.satchel);
         if (res.pile) notePile(res.pile);
@@ -397,6 +432,7 @@ export function PlayView({
         }
         if (res.wyrmCoins) {
           next.coins += res.wyrmCoins;
+          next.wyrmKills = res.wyrmKills ?? (before.wyrmKills ?? 0) + 1;
           if (res.bag) next.ores = { ...next.ores, bagOfHolding: 1 };
           play("jackpot");
           pushNote({
@@ -424,7 +460,7 @@ export function PlayView({
             pushNote({ title: `Job done: ${q.title}`, text: "Bank your haul and hand it in to Captain Morg at the docks.", color: "#9fe09a" });
           }
         }
-        if (res.quests || res.cores || res.diamonds || res.wyrmCoins || next.deepestDepth !== before.deepestDepth)
+        if (res.quests || res.cores || res.diamonds || res.wyrmCoins || next.deepestDepth !== before.deepestDepth || next.feats !== before.feats)
           onState(next);
         if (res.trip) {
           const broke = res.trip.depth !== g.depth;
@@ -442,6 +478,7 @@ export function PlayView({
         if ((e as { status?: number }).status !== 409)
           pushNote({ title: "The mine rumbles", text: "Couldn't save your last swings.", color: "#ff8a6a" });
         await resync();
+        pendingUnlocks.current.push(...req.unlocked);
       } finally {
         inflight.current = null;
       }
@@ -477,7 +514,7 @@ export function PlayView({
           fainted,
           haul,
           fresh: Object.keys(s.mined).filter((k) => !before.mined[k]),
-          ready: newlyAffordable(goalsFor(config, s), before.ores, s.ores),
+          ready: newlyAffordable(goalsFor(config, s), goalResources(before), goalResources(s)),
         });
         if (g) g.feats = {};
         onState(s);
@@ -586,7 +623,8 @@ export function PlayView({
     if (!trip && s.nodesBroken === 0) sayOnce(g, "arrival", ARRIVAL, "#e8dcc0");
     setTorchCap(g.maxTorches);
     gameRef.current = g;
-    const draw = createRenderer(canvas, text);
+    const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const draw = createRenderer(canvas, text, calm);
 
     const resize = () => {
       const w = stage.clientWidth;
@@ -622,7 +660,7 @@ export function PlayView({
     let wasTorches = -1;
     let seenHurt = g.player.lastHurt;
     let wasLow = false;
-    const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let wasBurning = false;
     const frame = (now: number) => {
       acc += Math.min(100, now - last);
       last = now;
@@ -642,10 +680,15 @@ export function PlayView({
       const frac = Math.max(0, g.player.hp / g.stats.maxHp);
       if (hpRef.current) hpRef.current.style.width = `${frac * 100}%`;
       if (hpLag.current) hpLag.current.style.width = `${frac * 100}%`;
+      const burning = !g.camp && !g.fainted && g.now < g.player.burnUntil;
+      if (burning !== wasBurning) {
+        wasBurning = burning;
+        stage.toggleAttribute("data-burning", burning);
+      }
       if (g.player.lastHurt !== seenHurt) {
         seenHurt = g.player.lastHurt;
-        flashRef.current?.animate([{ opacity: 0.9 }, { opacity: 0 }], { duration: 450, easing: "ease-out" });
-        if (!calm)
+        if (seenHurt && !calm) {
+          flashRef.current?.animate([{ opacity: burning ? 0.65 : 0.8 }, { opacity: 0 }], { duration: 360, easing: "ease-out" });
           hpBar.current?.animate(
             [
               { transform: "translateX(-4px)" },
@@ -655,6 +698,7 @@ export function PlayView({
             ],
             { duration: 260 },
           );
+        }
       }
       const low = frac > 0 && frac < LOW_HP;
       if (low !== wasLow) {
@@ -763,7 +807,9 @@ export function PlayView({
       startMusic();
     };
     const bye = () => {
-      const rest = g.camp || leaving.current ? null : takePending(g);
+      if (g.camp || leaving.current) return;
+      g.pending.unlocked.push(...pendingUnlocks.current.splice(0));
+      const rest = takePending(g);
       if (rest) void dig(rest, true).catch(() => undefined);
     };
     const release = () => {
@@ -780,6 +826,7 @@ export function PlayView({
 
     return () => {
       cancelAnimationFrame(raf);
+      stage.removeAttribute("data-burning");
       ro.disconnect();
       resizeRef.current = null;
       clearInterval(id);

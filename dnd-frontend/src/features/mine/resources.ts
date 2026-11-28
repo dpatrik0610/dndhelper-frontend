@@ -1,8 +1,9 @@
 import type { MiningConfig } from "@services/miningService";
-import { alloyIcon, MATERIALS } from "./art/materials";
+import { alloyIcon, COIN, MATERIALS } from "./art/materials";
 import { oreIcon } from "./render";
 
 export const resourceOf = (config: MiningConfig, key: string) => {
+  if (key === "coins") return { name: "coins", grid: COIN, special: false };
   const i = config.ores.findIndex((o) => o.key === key);
   if (i >= 0) return { name: config.ores[i].name, grid: oreIcon(i), special: false };
   const a = config.alloys?.find((x) => x.key === key);
