@@ -20,6 +20,7 @@ import {
   occupies,
   SKELETON_KIND,
   WYRM_KIND,
+  XORN_KIND,
   ELEMENTAL_KIND,
   revive,
   setBlessings,
@@ -249,12 +250,23 @@ g.monsters.push({
   lost: 0,
 });
 g.nextSpawn = 1e12;
+run(g, 1000);
+assert.equal(g.monsters[0].hp, 9, "the Cave Bat deals three damage on its first hit");
 run(g, 30000);
 assert.equal(g.monsters.length, 1, "a tier-1 pet never takes the last blow at depth 1");
 assert.equal(g.monsters[0].hp, 1);
 run(g, 2000, { right: true });
 assert.equal(g.monsters.length, 0, "your pickaxe finishes it");
 assert.equal(takePending(g)?.kills, 1);
+
+{
+  const game = newGame(2);
+  const xorn = addMonster(game, XORN_KIND, 5, 2);
+  xorn.hp = 16;
+  xorn.nextMove = xorn.nextHit = 1e12;
+  run(game, 1000);
+  assert.ok(xorn.hp > 1 && xorn.hp < 16, "stone hide reduces the Rock Toad's hit before the finishing-blow check");
+}
 
 const ledge = [
   "############",

@@ -1568,7 +1568,9 @@ function damageMonster(g: Game, m: Monster, dmg: number, crit: boolean, byPet: s
     sayOnce(g, "ward", g.firebolt ? "Its ward turns steel. Break it with firebolt (F)!" : "Its ward turns steel. Only fire breaks it. Run!", "#9fe6ff");
     return;
   }
-  if (byPet && !canSolo(g.pet?.art.tier ?? 0, g.depth) && m.hp - dmg <= 0) {
+  const hide = m.kind === XORN_KIND && !crit && !fire;
+  const dealt = hide ? Math.max(1, Math.round(dmg / 2)) : dmg;
+  if (byPet && !canSolo(g.pet?.art.tier ?? 0, g.depth) && m.hp - dealt <= 0) {
     if (m.hp > 1) m.hp = 1;
     else if (!m.petBlocked) {
       m.petBlocked = true;
@@ -1576,8 +1578,6 @@ function damageMonster(g: Game, m: Monster, dmg: number, crit: boolean, byPet: s
     }
     return;
   }
-  const hide = m.kind === XORN_KIND && !crit && !fire;
-  const dealt = hide ? Math.max(1, Math.round(dmg / 2)) : dmg;
   if (hide && !byPet) sayOnce(g, "stonehide", "Its stone hide turns half the blow. Crits and fire bite in full.", "#c9b8a0");
   m.hp -= dealt;
   g.sfx.push(crit ? "crit" : hide ? "clang" : "hit");
@@ -2471,7 +2471,7 @@ function stepPet(g: Game, dt: number) {
     return;
   pet.nextHit = g.now + 1000;
   pet.hopUntil = g.now + 160;
-  const dmg = Math.round(2 * 2.4 ** (pet.art.tier - 1));
+  const dmg = Math.round(3 * 2.4 ** (pet.art.tier - 1));
   const name = pet.art.name;
   if (pet.key === "dragon") {
     burst(g, (pet.px + 0.5 + pet.face * 0.6) * T, (pet.py + 0.4) * T, "#ff8a2a", 10, 1.6);
