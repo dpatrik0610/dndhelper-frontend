@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { IconSettings, IconTrophy, IconUserShield } from "@tabler/icons-react";
 import { play, preloadSounds, startMusic, stopMusic } from "@features/mine/sound";
 import { SoundSettings } from "@features/mine/SoundSettings";
+import { FallScreen } from "@features/mine/FallScreen";
 import { GEAR_SLOTS, SETS } from "@features/mine/art/gear";
 import {
   ascend,
@@ -212,7 +213,7 @@ export function PlayView({
   const [reading, setReading] = useState(0);
   const [sealNear, setSealNear] = useState(false);
   const [potions, setPotions] = useState(state.potions);
-  const [downed, setDowned] = useState(false);
+  const [fall, setFall] = useState<"choice" | "reviving" | "returning" | "retry" | null>(null);
   const [bombs, setBombs] = useState(state.bombs ?? 0);
   const [greater, setGreater] = useState(state.greaterPotions ?? 0);
   const [drink, setDrink] = useState<Drink>(() => (localStorage.getItem(DRINK_KEY) === "greater" ? "greater" : "potion"));
@@ -341,6 +342,10 @@ export function PlayView({
     setDepth(trip?.depth ?? 0);
     setMossWares(null);
     if (trip) setReport(null);
+    else {
+      downedRef.current = false;
+      setFall(null);
+    }
     leaving.current = false;
   }, [trip]);
 
@@ -516,6 +521,7 @@ export function PlayView({
       if (leaving.current) return;
       leaving.current = true;
       setBusy(true);
+      if (fainted) setFall("returning");
       const g = gameRef.current;
       if (g && !fainted) {
         g.riding = true;
@@ -523,7 +529,7 @@ export function PlayView({
       }
       try {
         await inflight.current;
-        if (g) {
+        if (g && (!fainted || !g.feats.faint)) {
           feat(g, fainted ? "faint" : "trip");
           if (new Date().getHours() < 5) feat(g, "nightShift");
         }
@@ -546,6 +552,7 @@ export function PlayView({
       } catch (e) {
         leaving.current = false;
         if (g) g.riding = false;
+        if (fainted) setFall("retry");
         pushNote({ title: "The lift is stuck", text: (e as Error).message, color: "#ff8a6a" });
       } finally {
         setBusy(false);
@@ -560,14 +567,15 @@ export function PlayView({
   const standUp = async (use: boolean) => {
     if (!downedRef.current) return;
     downedRef.current = false;
-    setDowned(false);
     const g = gameRef.current;
     if (!use || !g) return void finish(true);
+    setFall("reviving");
     try {
       await inflight.current;
       await flush();
       const s = await reviveDelver();
       revive(g);
+      setFall(null);
       onState({ ...s, trip: stateRef.current.trip });
     } catch (e) {
       pushNote({ title: "The scroll crumbles", text: (e as Error).message, color: "#ff8a6a" });
@@ -776,9 +784,11 @@ export function PlayView({
       }
       if (g.fainted && !fainted) {
         fainted = true;
+        keys.current = { ...NO_KEYS };
+        aim.current = null;
         if (!g.camp && (stateRef.current.revives ?? 0) > 0) {
           downedRef.current = true;
-          setDowned(true);
+          setFall("choice");
         } else void finishRef.current(true);
       } else if (!g.fainted && fainted) fainted = false;
       raf = requestAnimationFrame(frame);
@@ -803,6 +813,7 @@ export function PlayView({
         if (down && !e.repeat && (e.code === "KeyE" || e.code === "Escape")) void standRef.current(false);
         return;
       }
+      if (g.fainted) return;
       const k = KEYMAP[e.code];
       if (k) {
         e.preventDefault();
@@ -1291,22 +1302,29 @@ export function PlayView({
           </section>
         )}
 
-        {downed && trip && (
-          <section className={styles.found} aria-label="You're going down">
-            <span className={styles.eyebrow}>You're going down</span>
-            <span>
-              The dark closes in. A Scroll of Second Breath would put you back on your feet at full health, right here, satchel and all.
-              You carry {state.revives ?? 0}.
-            </span>
-            <div className={styles.btnRow}>
-              <button type="button" className={`glass-btn-primary ${styles.actBtn}`} onClick={() => void standUp(true)}>
-                Read the scroll (R)
+        {fall && trip && (
+          <FallScreen>
+            {fall === "choice" && (
+              <>
+                <p>Read a Scroll of Second Breath to get back up at full health with your satchel intact. You carry {state.revives ?? 0}.</p>
+                <div className={styles.btnRow}>
+                  <button type="button" className={`glass-btn-primary ${styles.actBtn}`} onClick={() => void standUp(true)}>
+                    Read the scroll (R)
+                  </button>
+                  <button type="button" className={`glass-btn-secondary ${styles.actBtn}`} onClick={() => void standUp(false)}>
+                    Let go and faint (E)
+                  </button>
+                </div>
+              </>
+            )}
+            {fall === "reviving" && <p role="status">Reading the Scroll of Second Breath…</p>}
+            {fall === "returning" && <p role="status">Returning to camp…</p>}
+            {fall === "retry" && (
+              <button type="button" className={`glass-btn-primary ${styles.actBtn}`} onClick={() => void finish(true)}>
+                Retry returning to camp
               </button>
-              <button type="button" className={`glass-btn-secondary ${styles.actBtn}`} onClick={() => void standUp(false)}>
-                Let go and faint (E)
-              </button>
-            </div>
-          </section>
+            )}
+          </FallScreen>
         )}
 
         {reading > 0 && trip && (

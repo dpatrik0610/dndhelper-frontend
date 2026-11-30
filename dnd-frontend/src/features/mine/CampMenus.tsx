@@ -1,5 +1,6 @@
 import { type CSSProperties, useState } from "react";
 import { Tooltip } from "@mantine/core";
+import { FallScreen } from "@features/mine/FallScreen";
 import { IconArrowRight, IconLock, IconPin, IconPinFilled, IconX } from "@tabler/icons-react";
 import { pushNote } from "./notes";
 import {
@@ -188,13 +189,14 @@ export function TripSummary({ config, state, onState, report, onClose }: MenuPro
   const ready = report.ready.filter((g) => live.get(g.id)?.name === g.name);
   const resources = goalResources(state);
   const haul = Object.entries(report.haul).filter(([, n]) => n > 0);
-  return (
-    <section className={styles.found} aria-label="Trip summary">
+  const HaulHeading = report.fainted ? "h3" : "h2";
+  const summary = (
+    <>
       <div className={styles.summary}>
-        <span className={styles.eyebrow}>{report.fainted ? "You fainted" : "Back at camp"}</span>
-        <h2 className={styles.h2}>
+        {!report.fainted && <span className={styles.eyebrow}>Back at camp</span>}
+        <HaulHeading className={styles.h2}>
           {haul.length ? `Banked ${compact(haul.reduce((a, [, n]) => a + n, 0))} ore` : "Empty-handed, but alive"}
-        </h2>
+        </HaulHeading>
         {report.fainted && <span className={styles.dim}>You woke up at camp with half your haul.</span>}
         {haul.length > 0 && (
           <div className={styles.satchelList}>
@@ -266,6 +268,13 @@ export function TripSummary({ config, state, onState, report, onClose }: MenuPro
       <button type="button" className={`glass-btn-secondary ${styles.actBtn}`} onClick={onClose}>
         Back to camp (Esc)
       </button>
+    </>
+  );
+  return report.fainted ? (
+    <FallScreen>{summary}</FallScreen>
+  ) : (
+    <section className={styles.found} aria-label="Trip summary">
+      {summary}
     </section>
   );
 }
