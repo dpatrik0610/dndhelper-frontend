@@ -3,6 +3,8 @@ import { IconSettings, IconTrophy, IconUserShield } from "@tabler/icons-react";
 import { play, preloadSounds, startMusic, stopMusic } from "@features/mine/sound";
 import { SoundSettings } from "@features/mine/SoundSettings";
 import { FallScreen } from "@features/mine/FallScreen";
+import { ChristmasCalendar } from "@features/mine/ChristmasCalendar";
+import { useChristmasDay } from "@features/mine/christmas";
 import { GEAR_SLOTS, SETS } from "@features/mine/art/gear";
 import {
   ascend,
@@ -90,7 +92,7 @@ import styles from "./Mine.module.css";
 
 const GOAL_OPEN_KEY = "deepdelve-goal-open";
 const JOBS_OPEN_KEY = "deepdelve-jobs-open";
-type Panel = "pouch" | "controls" | "settings" | "trophies" | "character" | "drop";
+type Panel = "pouch" | "controls" | "settings" | "trophies" | "character" | "drop" | "christmas";
 const MAX_TOASTS = 3;
 const LOW_HP = 0.3;
 const STEP_MS = 1000 / 60;
@@ -174,6 +176,11 @@ export function PlayView({
   onState: (s: MiningState) => void;
 }) {
   const trip = state.trip;
+  const christmasDay = useChristmasDay(state.christmas);
+  const winter = useRef(christmasDay > 0);
+  useEffect(() => {
+    winter.current = christmasDay > 0;
+  }, [christmasDay]);
   const stageRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const textRef = useRef<HTMLCanvasElement>(null);
@@ -709,7 +716,7 @@ export function PlayView({
       g.sfx.length = 0;
       for (const n of g.notes) pushNote(n);
       g.notes.length = 0;
-      cam.current = draw(g);
+      cam.current = draw(g, winter.current);
       const frac = Math.max(0, g.player.hp / g.stats.maxHp);
       if (hpRef.current) hpRef.current.style.width = `${frac * 100}%`;
       if (hpLag.current) hpLag.current.style.width = `${frac * 100}%`;
@@ -976,6 +983,7 @@ export function PlayView({
   const full = carried > state.stats.capacity;
   const maxCarry = Math.floor(state.stats.capacity * config.overload);
   const props = { config, state, onState };
+  const showChristmas = started && !trip && christmasDay > 0;
 
   return (
     <div className={styles.frame}>
@@ -1088,8 +1096,18 @@ export function PlayView({
         </div>
 
         <NoteLog />
-        <div className={styles.hudRight}>
+        <div className={styles.hudRight} data-christmas={showChristmas || undefined}>
           <div className={styles.btnRow}>
+            {showChristmas && (
+              <button
+                type="button"
+                className={`glass-btn-primary ${styles.hudBtn}`}
+                aria-pressed={panel === "christmas"}
+                onClick={() => togglePanel("christmas")}
+              >
+                Christmas calendar
+              </button>
+            )}
             {trip && total(pile) > 0 && !pileOpen && (
               <button type="button" className={`glass-btn-primary ${styles.hudBtn}`} onClick={() => setPileOpen(true)}>
                 Loot pile · {compact(total(pile))}
@@ -1170,6 +1188,10 @@ export function PlayView({
           )}
 
           {panel === "settings" && <SoundSettings onClose={() => setPanel(null)} />}
+
+          {panel === "christmas" && showChristmas && state.christmas && (
+            <ChristmasCalendar calendar={state.christmas} today={christmasDay} onState={onState} onClose={() => setPanel(null)} />
+          )}
 
           {panel === "controls" && (
             <section className={styles.hudPanel} aria-label="Controls">

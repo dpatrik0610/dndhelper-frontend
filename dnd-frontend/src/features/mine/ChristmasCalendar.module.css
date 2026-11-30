@@ -1,0 +1,81 @@
+.calendar {
+  flex: 0 1 auto;
+  border-color: #638377;
+  background: #10251f;
+  color: #e4eee5;
+}
+
+.calendarInfo {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 8px;
+  color: #b6d2c2;
+  font-family: var(--pixel);
+  font-size: 0.8rem;
+}
+
+.instructions,
+.message {
+  margin: 0;
+  font-size: 0.78rem;
+}
+
+.doors {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.door {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-width: 0;
+  min-height: 36px;
+  padding: 3px 6px;
+  border: 1px solid #55786b;
+  border-radius: 3px;
+  background: #203d34;
+  color: #d3e6dc;
+  font-family: var(--pixel);
+  font-size: 0.95rem;
+}
+
+.door svg {
+  flex-shrink: 0;
+}
+
+.door[data-state="locked"] {
+  border-color: #4a655e;
+  background: #182b26;
+  color: #a7bbb4;
+}
+
+.door[data-state="ready"] {
+  border-color: #cc9465;
+  background: #743b39;
+  color: #fff3cc;
+}
+
+.door[data-state="ready"]:not(:disabled) {
+  cursor: pointer;
+}
+
+.door[data-state="ready"]:not(:disabled):hover {
+  background: #8d4847;
+}
+
+.door[data-today],
+.door:focus-visible {
+  outline: 2px solid #ffdc92;
+  outline-offset: -2px;
+}
+
+.message {
+  color: #ffdc92;
+}
+
+.message[role="alert"] {
+  color: #ffb1a6;
+}

@@ -1239,6 +1239,13 @@
   justify-content: flex-end;
 }
 
+@media (max-width: 700px) {
+  .hudRight[data-christmas] {
+    top: 76px;
+    max-height: calc(100% - 176px);
+  }
+}
+
 .hudBtn {
   padding: 4px 10px;
   font-family: var(--pixel);

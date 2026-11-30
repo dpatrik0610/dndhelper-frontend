@@ -163,6 +163,13 @@ export interface MiningQuest {
   opens?: string | null;
 }
 
+export interface MiningChristmasCalendar {
+  startsAt: number;
+  serverNow: number;
+  gifts: number[];
+  claimed: number[];
+}
+
 export interface MiningState {
   ores: OreCounts;
   mined: OreCounts;
@@ -202,6 +209,7 @@ export interface MiningState {
   prices: OreCounts;
   quests?: MiningQuest[];
   questsDone?: number;
+  christmas?: MiningChristmasCalendar;
 }
 
 export interface Break {
@@ -289,4 +297,5 @@ export const followPet = (key: string | null) => post<MiningState>(`/follow/${ke
 export const acceptQuest = (id: string) => post<MiningState>(`/quests/${id}/accept`);
 export const abandonQuest = (id: string) => post<MiningState>(`/quests/${id}/abandon`);
 export const turnInQuest = (id: string) => post<MiningState>(`/quests/${id}/turnin`);
+export const claimChristmasGift = (day: number) => post<MiningState>(`/christmas/${day}`);
 export const getMiningScoreboard = () => apiClient<MiningScore[]>("/mining/scoreboard");

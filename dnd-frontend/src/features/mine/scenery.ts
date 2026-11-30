@@ -63,9 +63,9 @@ const soil = (y: number) => {
   return ["#1d1612", "#19130f", "#221a15"];
 };
 
-let groundTex: HTMLCanvasElement | null = null;
+const groundTextures: Partial<Record<"grass" | "snow", HTMLCanvasElement>> = {};
 
-const buildGround = () => {
+const buildGround = (snow = false) => {
   const c = document.createElement("canvas");
   c.width = GW;
   c.height = GH;
@@ -143,6 +143,15 @@ const buildGround = () => {
     px(bx + 5, LIP + by + 1, "#cfc6a8");
   }
   for (let x = 0; x < GW; x++) {
+    if (snow) {
+      const angle = (2 * Math.PI * x) / GW;
+      const h = Math.round(3.2 + Math.sin(angle * 5) * 1.4 + Math.sin(angle * 11) * 0.9);
+      for (let j = -h; j <= 4; j++) {
+        const n = hash(x, j + 23);
+        px(x, LIP + j, j === -h ? "#f5f8ff" : j < 1 ? (n < 0.13 ? "#b8cae1" : "#dfebf7") : (n < 0.4 ? "#8198b4" : "#a8bcd6"));
+      }
+      continue;
+    }
     px(x, LIP, "#4a6e3a");
     px(x, LIP + 1, hash(x, 20) < 0.3 ? "#3e5e32" : "#2f4a2a");
     px(x, LIP + 2, hash(x, 21) < 0.5 ? "#2f4a2a" : "#263e22");
@@ -154,12 +163,14 @@ const buildGround = () => {
   return c;
 };
 
-export function islandGround(ctx: Ctx, now: number, ox: number, gy: number, VW: number, VH: number) {
-  if (!groundTex) groundTex = buildGround();
+export function islandGround(ctx: Ctx, now: number, ox: number, gy: number, VW: number, VH: number, snow = false) {
+  const ground = snow ? "snow" : "grass";
+  groundTextures[ground] ??= buildGround(snow);
   const top = gy - LIP;
   ctx.fillStyle = "#1d1612";
   ctx.fillRect(0, top + GH, VW, Math.max(0, VH - top - GH));
-  for (let x = (ox % GW) - GW; x < VW; x += GW) ctx.drawImage(groundTex, x, top);
+  for (let x = (ox % GW) - GW; x < VW; x += GW) ctx.drawImage(groundTextures[ground], x, top);
+  if (snow) return;
   const first = Math.floor(-ox / 23) - 1;
   for (let k = first; k * 23 + ox < VW + 4; k++) {
     if (hash(k, 30) < 0.4) continue;
@@ -174,6 +185,59 @@ export function islandGround(ctx: Ctx, now: number, ox: number, gy: number, VW: 
       }
     }
   }
+}
+
+export function christmasTree(ctx: Ctx, ox: number, gy: number, VW: number) {
+  const x = LIFT_X + 74 + ox;
+  if (x < -28 || x > VW + 28) return;
+  ctx.fillStyle = "#795044";
+  ctx.fillRect(x - 2, gy - 11, 5, 11);
+  for (const [top, width] of [[43, 21], [34, 31], [24, 43]] as const) {
+    for (let row = 0; row < 17; row++) {
+      const half = Math.floor((row * width) / 32);
+      ctx.fillStyle = row < 3 ? "#ebf5ff" : row > 13 ? "#183b33" : "#2f6d54";
+      ctx.fillRect(x - half, gy - top + row, half * 2 + 1, 1);
+      if (row > 4 && row < 13) {
+        ctx.fillStyle = "#9bb9bb";
+        ctx.fillRect(x - half, gy - top + row, 2, 1);
+      }
+    }
+  }
+  for (const [dx, dy, color] of [
+    [-5, -31, "#f5c377"], [4, -26, "#df7464"], [-9, -22, "#df7464"],
+    [8, -18, "#f5c377"], [-14, -12, "#d4e5ff"], [3, -12, "#f5c377"], [14, -10, "#df7464"],
+  ] as const) {
+    ctx.fillStyle = color;
+    ctx.fillRect(x + dx, gy + dy, 2, 2);
+  }
+  ctx.fillStyle = "#ffe097";
+  ctx.fillRect(x, gy - 51, 1, 8);
+  ctx.fillRect(x - 3, gy - 48, 7, 2);
+  for (const [dx, width, height, paper] of [[-16, 10, 7, "#b94d4c"], [7, 11, 9, "#3d769e"]] as const) {
+    ctx.fillStyle = paper;
+    ctx.fillRect(x + dx, gy - height - 1, width, height);
+    ctx.fillStyle = "#e9c989";
+    ctx.fillRect(x + dx + 4, gy - height - 1, 2, height);
+    ctx.fillRect(x + dx, gy - height + 1, width, 1);
+  }
+}
+
+export function snowfall(ctx: Ctx, now: number, ox: number, gy: number, VW: number, calm: boolean) {
+  if (gy < 1) return;
+  const time = calm ? 0 : now;
+  const span = VW + 12;
+  const count = Math.min(140, Math.ceil((VW * Math.min(gy, 280)) / (calm ? 2400 : 1100)));
+  ctx.fillStyle = "#edf6ff";
+  for (let i = 0; i < count; i++) {
+    const layer = hash(i, 101);
+    const drift = hash(i, 102) * span + ox * (0.25 + layer * 0.6) + time * (0.004 + layer * 0.01) + 3 * Math.sin(time / 740 + i);
+    const x = Math.floor(((drift % span) + span) % span) - 6;
+    const y = Math.floor((hash(i, 103) * gy + time * (0.014 + layer * 0.026)) % gy);
+    const size = layer > 0.84 ? 2 : 1;
+    ctx.globalAlpha = 0.42 + layer * 0.53;
+    ctx.fillRect(x, y, size, size);
+  }
+  ctx.globalAlpha = 1;
 }
 
 const CLOUDS = Array.from({ length: 6 }, (_, k) => ({

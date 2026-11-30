@@ -75,7 +75,7 @@ import {
   T,
 } from "@features/mine/engine";
 import { compact, hpColor } from "./mine";
-import { HARBOR_LIGHTS, harbor, islandBack, islandGround, islandLights, islandNear, islandSky, LANDMARKS } from "./scenery";
+import { christmasTree, HARBOR_LIGHTS, harbor, islandBack, islandGround, islandLights, islandNear, islandSky, LANDMARKS, snowfall } from "./scenery";
 import { drawBurn, drawConstellation, drawDash, drawFireTail, drawImpact, drawStatus, glow, spark } from "@features/mine/vfx";
 
 const CRACK_ALL = cracks(4);
@@ -731,14 +731,15 @@ export function createRenderer(canvas: HTMLCanvasElement, overlay?: HTMLCanvasEl
     label("Thora's Smithy", cx - 4, gy - 48, on);
   };
 
-  const campBackdrop = (g: Game, ox: number, oy: number, VW: number, VH: number, flick: boolean) => {
+  const campBackdrop = (g: Game, ox: number, oy: number, VW: number, VH: number, flick: boolean, winter: boolean) => {
     const gy = CAMP.ground * T + oy;
     const near = stationAt(g);
     islandSky(ctx, g.now, ox, gy, VW);
     islandBack(ctx, g.now, ox, gy, VW);
-    islandGround(ctx, g.now, ox, gy, VW, VH);
+    islandGround(ctx, g.now, ox, gy, VW, VH, winter);
     islandNear(ctx, g.now, ox, gy, VW);
     harbor(ctx, g.now, ox, gy, VW, VH);
+    if (winter) christmasTree(ctx, ox, gy, VW);
     const mx0 = CAMP.ship * T + 8 + ox;
     const morg = cached("captain", captainSprite);
     drawFine(morg, mx0 - 9, gy - morg.length / FINE - (Math.floor(g.now / 1500) % 6 === 0 ? 1 : 0), g.player.x > CAMP.ship);
@@ -886,7 +887,7 @@ export function createRenderer(canvas: HTMLCanvasElement, overlay?: HTMLCanvasEl
     label("Saltbell Chapel", cx + 4, gy - 80, near === "church");
   };
 
-  return (g: Game) => {
+  return (g: Game, winter = false) => {
     const VW = canvas.width / FINE;
     const VH = canvas.height / FINE;
     ctx.setTransform(FINE, 0, 0, FINE, 0, 0);
@@ -916,7 +917,7 @@ export function createRenderer(canvas: HTMLCanvasElement, overlay?: HTMLCanvasEl
     const ly = (g.liftY + 1) * T + oy;
 
     const glints: number[] = [];
-    if (g.camp) campBackdrop(g, ox, oy, VW, VH, flick);
+    if (g.camp) campBackdrop(g, ox, oy, VW, VH, flick, winter);
     else {
       const targetCenter = geodeCenter(g, g.target);
       for (let r = r0; r <= r1; r++)
@@ -1739,6 +1740,7 @@ export function createRenderer(canvas: HTMLCanvasElement, overlay?: HTMLCanvasEl
       if (g.now < g.dimUntil) drawStatus(ctx, "dim", headX, feet, fxNow);
       if (g.now < p.burnUntil) drawBurn(ctx, headX, feet, 20, 24, fxNow, calm);
     }
+    if (g.camp && winter) snowfall(ctx, fxNow, ox, CAMP.ground * T + oy, VW, calm);
     for (const t of g.texts) write(t.text, t.x + ox, t.y + oy, t.color, Math.min(1, t.life / 300));
     flushWords();
     return { camX: Math.round(camX), camY: Math.round(camY) };
