@@ -380,6 +380,20 @@ export function LiftMenu({ config, state, onState }: MenuProps) {
   );
 }
 
+function ForgeCard({ forge, upgrade = false, alloy }: { forge: ForgeInfo; upgrade?: boolean; alloy?: string }) {
+  return (
+    <div className={`${styles.gearCard} ${upgrade ? styles.gearNext : ""}`}>
+      <span className={styles.gearTag}>{upgrade ? "Upgrade" : "Now"}</span>
+      <Sprite grid={forgeSprite(forge.level)} scale={2} />
+      <b className={styles.gearName}>{forge.name}</b>
+      <span className={styles.tier}>Level {forge.level}</span>
+      <span className={styles.dim}>Gear up to tier {forge.maxTier}</span>
+      {forge.discount > 0 && <span className={styles.dim}>{Math.round(forge.discount * 100)}% off gear recipes</span>}
+      {alloy && <span className={styles.dim}>Unlocks {alloy} smelting</span>}
+    </div>
+  );
+}
+
 export function ForgeMenu({ config, state, onState }: MenuProps) {
   const { busy, run } = useRun(onState);
   const forge = config.forges[state.forgeLevel - 1];
@@ -395,40 +409,34 @@ export function ForgeMenu({ config, state, onState }: MenuProps) {
     }, 0);
   return (
     <>
-      <div className={styles.forgeHead}>
-        <Sprite grid={forgeSprite(state.forgeLevel)} scale={2} label={forge.name} />
-        <div className={styles.forgeInfo}>
-          <b className={styles.pixel}>
-            Level {forge.level} · {forge.name}
-          </b>
-          <span className={styles.dim}>
-            Gear up to tier {forge.maxTier}{forge.discount > 0 && ` · ${Math.round(forge.discount * 100)}% off gear recipes`}
-          </span>
-          {nextForge && upgradeCost ? (
+      <div className={styles.forgeUpgrade}>
+        <div className={styles.compare}>
+          <ForgeCard forge={forge} />
+          {nextForge ? (
             <>
-              <span className={styles.dim}>
-                Level {nextForge.level} · {nextForge.name}
-              </span>
-              <span className={styles.dim}>
-                Unlocks tier {nextForge.maxTier} gear{nextAlloy && ` and ${nextAlloy.name} smelting`}.
-              </span>
-              <Cost cost={upgradeCost} ores={resources} config={config} />
-              <div className={styles.btnRow}>
-                <button
-                  type="button"
-                  className={`glass-btn-primary ${styles.actBtn}`}
-                  disabled={busy || !canAfford(upgradeCost, resources)}
-                  onClick={() => void run(upgradeForge, (s) => `The ${config.forges[s.forgeLevel - 1].name} is lit`)}
-                >
-                  Rebuild the forge
-                </button>
-                <PinButton id="forge" />
-              </div>
+              <IconArrowRight size={22} className={styles.compareArrow} aria-hidden />
+              <ForgeCard forge={nextForge} upgrade alloy={nextAlloy?.name} />
             </>
           ) : (
             <span className={styles.dim}>The hottest fire there is.</span>
           )}
         </div>
+        {upgradeCost && (
+          <>
+            <Cost cost={upgradeCost} ores={resources} config={config} />
+            <div className={styles.btnRow}>
+              <button
+                type="button"
+                className={`glass-btn-primary ${styles.actBtn}`}
+                disabled={busy || !canAfford(upgradeCost, resources)}
+                onClick={() => void run(upgradeForge, (s) => `The ${config.forges[s.forgeLevel - 1].name} is lit`)}
+              >
+                Rebuild the forge
+              </button>
+              <PinButton id="forge" />
+            </div>
+          </>
+        )}
       </div>
       <span className={styles.eyebrow}>Alloys</span>
       <span className={styles.dim}>
