@@ -140,7 +140,7 @@ export const WARES: Record<string, { name: string; blurb: string }> = {
   },
   holyTorch: {
     name: "Holy Torch",
-    blurb: "Its blue light reaches twice as far and heals you twice as fast as a regular torch. Press Y to plant one.",
+    blurb: "Its blue light reaches twice as far and heals you twice as fast as a regular torch. Select it in the torch slot, then press T to plant one.",
   },
   revive: {
     name: "Scroll of Second Breath",

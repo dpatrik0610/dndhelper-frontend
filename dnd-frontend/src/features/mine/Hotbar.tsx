@@ -5,13 +5,14 @@ import { GEAR_SLOTS, type GearSlot, item, itemName, SETS } from "./art/gear";
 import { PET_ART, petSprite } from "./art/pets";
 import { type Grid, tint } from "./art/pixel";
 import { bombSprite, greaterPotionSprite, potionSprite, recallScroll, reviveScroll, scrollSprite } from "./art/world";
-import type { Drink } from "./engine";
+import type { Drink, TorchKind } from "./engine";
 import { DASH_PERKS, forgedOf, HOLDING_TIER, ownsHolding, SET_BONUSES, setDoes, statLine, tiersOf, wearsHolding } from "./mine";
 import { HOLY_TORCH, TORCH } from "./render";
 import { Sprite } from "./Sprite";
 import styles from "./Mine.module.css";
 
 const ghost = (grid: Grid) => tint(grid, "#000000");
+type HotbarPicker = GearSlot | "pet" | "potion" | "torch";
 
 function Square({
   grid,
@@ -73,7 +74,10 @@ export function Hotbar({
   bombs,
   torchesLeft,
   holyTorchesLeft,
-  onHolyTorch,
+  torch,
+  canSwitchTorch,
+  onTorch,
+  onPlaceTorch,
   inMine,
   boltRef,
   top,
@@ -90,7 +94,10 @@ export function Hotbar({
   bombs: number;
   torchesLeft: number;
   holyTorchesLeft: number;
-  onHolyTorch: () => void;
+  torch: TorchKind;
+  canSwitchTorch: boolean;
+  onTorch: (kind: TorchKind) => void;
+  onPlaceTorch: () => void;
   inMine: boolean;
   boltRef: RefObject<HTMLDivElement | null>;
   top?: ReactNode;
@@ -103,10 +110,10 @@ export function Hotbar({
   const holding = wearsHolding(state);
   const set = state.stats.setBonus;
   const petIdx = state.pet ? config.pets.findIndex((p) => p.key === state.pet) : -1;
-  const [picking, setPicking] = useState<GearSlot | "pet" | "potion" | null>(null);
+  const [picking, setPicking] = useState<HotbarPicker | null>(null);
   const [busy, setBusy] = useState(false);
-  const pick = inMine && picking !== "potion" ? null : picking;
-  const toggle = (p: GearSlot | "pet" | "potion") => setPicking((cur) => (cur === p ? null : p));
+  const pick = inMine && picking !== "potion" && picking !== "torch" ? null : picking;
+  const toggle = (p: HotbarPicker) => setPicking((cur) => (cur === p ? null : p));
   const choose = async (work: () => Promise<void>) => {
     setBusy(true);
     try {
@@ -118,10 +125,52 @@ export function Hotbar({
   };
   const swapTip = inMine ? "Swap gear at camp." : "Click to swap to another piece you've forged.";
   const ownedPets = config.pets.map((p, i) => ({ ...p, i })).filter((p) => state.pets.includes(p.key));
+  const torchOptions = [
+    { kind: "regular", name: "Torch", grid: TORCH[1], count: torchesLeft },
+    { kind: "holy", name: "Holy Torch", grid: HOLY_TORCH[1], count: holyTorchesLeft },
+  ] as const;
+  const selectedTorch = torch === "holy" ? torchOptions[1] : torchOptions[0];
 
   return (
     <div className={styles.hotbar}>
       {top}
+      {pick === "torch" && canSwitchTorch && (
+        <div className={styles.hotPicker}>
+          <span className={styles.hotPickLabel}>T places</span>
+          {torchOptions.map(({ kind, name, grid, count }) => (
+            <button
+              key={kind}
+              type="button"
+              className={`${styles.hotSlot} ${count <= 0 ? styles.hotEmpty : ""}`}
+              data-on={torch === kind || undefined}
+              aria-pressed={torch === kind}
+              aria-label={`Select ${name}, ${count} left`}
+              title={`${name}, ${count} left`}
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => {
+                onTorch(kind);
+                setPicking(null);
+              }}
+            >
+              <Sprite grid={grid} scale={2} />
+              <span className={styles.hotCount}>{count}</span>
+            </button>
+          ))}
+          {inMine && (
+            <button
+              type="button"
+              className={`glass-btn-secondary ${styles.hudBtn}`}
+              disabled={selectedTorch.count <= 0}
+              onClick={() => {
+                onPlaceTorch();
+                setPicking(null);
+              }}
+            >
+              Place {selectedTorch.name}
+            </button>
+          )}
+        </div>
+      )}
       {pick === "potion" && (
         <div className={styles.hotPicker}>
           <span className={styles.hotPickLabel}>Q drinks</span>
@@ -150,7 +199,7 @@ export function Hotbar({
           ))}
         </div>
       )}
-      {pick && pick !== "pet" && pick !== "potion" && (
+      {pick && pick !== "pet" && pick !== "potion" && pick !== "torch" && (
         <div className={styles.hotPicker}>
           <span className={styles.hotPickLabel}>Wear</span>
           {[
@@ -246,36 +295,28 @@ export function Hotbar({
 
         <div className={styles.hotGroup}>
           <Square
-            grid={TORCH[1]}
+            grid={selectedTorch.grid}
             hotkey="T"
-            empty={torchesLeft <= 0}
-            count={String(torchesLeft)}
-            label={`Torches, ${torchesLeft} left`}
+            empty={selectedTorch.count <= 0}
+            count={String(selectedTorch.count)}
+            label={`${selectedTorch.name}, ${selectedTorch.count} left`}
+            active={canSwitchTorch ? pick === "torch" : undefined}
+            onClick={canSwitchTorch ? () => toggle("torch") : undefined}
             tip={
               <>
-                <b>Torches</b> · {torchesLeft} left
+                <b>{selectedTorch.name}</b> · {selectedTorch.count} left
                 <br />
-                {inMine ? "T plants one above your head. Wounds only mend in torchlight, and monsters never spawn near one." : `Hesk sells them at camp, ${config.torchPrice} coins each.`}
+                {inMine
+                  ? torch === "holy"
+                    ? "T plants one with twice the light range and healing rate of a regular torch."
+                    : "T plants one above your head. Wounds mend in torchlight, and monsters never spawn near one."
+                  : torch === "holy"
+                    ? "Sister Maren sells holy torches at the chapel."
+                    : `Hesk sells regular torches at camp for ${config.torchPrice} coins each.`}
+                {canSwitchTorch && " Click to switch torch types."}
               </>
             }
           />
-          {((config.holyTorchFrom !== undefined && state.deepestDepth >= config.holyTorchFrom) || holyTorchesLeft > 0) && (
-            <Square
-              grid={HOLY_TORCH[1]}
-              hotkey="Y"
-              empty={holyTorchesLeft <= 0}
-              count={String(holyTorchesLeft)}
-              label={`Holy torches, ${holyTorchesLeft} left`}
-              onClick={inMine && holyTorchesLeft > 0 ? onHolyTorch : undefined}
-              tip={
-                <>
-                  <b>Holy Torch</b> · {holyTorchesLeft} left
-                  <br />
-                  {inMine ? "Press Y or click to plant one. Its blue light reaches twice as far and heals twice as fast." : "Sister Maren sells holy torches at the chapel."}
-                </>
-              }
-            />
-          )}
           <Square
             grid={scrollSprite(!!state.fireball)}
             hotkey="F"

@@ -811,7 +811,6 @@ export function Purse({ coins }: { coins: number }) {
 }
 
 const SELL_STEPS = [1, 10, 100];
-const torchBundleStock = (state: MiningState) => state.torchStock + (state.holyTorchStock ?? 0);
 
 export function MarketMenu({ config, state, onState }: MenuProps) {
   const { busy, run } = useRun(onState);
@@ -820,11 +819,11 @@ export function MarketMenu({ config, state, onState }: MenuProps) {
     {
       key: "torch",
       name: "Torch",
-      blurb: `Pitch and rag on a stick. Your bundle holds ${config.maxTorchStock}.`,
+      blurb: `Pitch and rag on a stick. Carry up to ${config.maxTorchStock} regular torches.`,
       grid: TORCH[1],
       price: config.torchPrice,
-      have: `IN YOUR BUNDLE · ${torchBundleStock(state)} / ${config.maxTorchStock}`,
-      room: config.maxTorchStock - torchBundleStock(state),
+      have: `REGULAR TORCHES · ${state.torchStock} / ${config.maxTorchStock}`,
+      room: config.maxTorchStock - state.torchStock,
       counts: [1, 10],
     },
     {
@@ -1015,8 +1014,8 @@ export function ChurchMenu({ config, state, onState }: MenuProps) {
       key: "holyTorch",
       ...WARES.holyTorch,
       grid: HOLY_TORCH[1],
-      have: `${state.holyTorchStock ?? 0} HOLY · ${torchBundleStock(state)} / ${config.maxTorchStock} IN BUNDLE`,
-      room: config.maxTorchStock - torchBundleStock(state),
+      have: `HOLY TORCHES · ${state.holyTorchStock ?? 0} / ${config.maxTorchStock}`,
+      room: config.maxTorchStock - (state.holyTorchStock ?? 0),
     }] : []),
     ...(prices.bomb !== undefined ? [{
       key: "bomb",
@@ -1246,7 +1245,7 @@ export function TraderMenu({
       <div className={styles.pets}>
         {wares.map(([key, price]) => {
           const full =
-            (key === "potion" && state.potions + (state.greaterPotions ?? 0) >= state.belt) || (key === "torch" && torchBundleStock(state) >= config.maxTorchStock);
+            (key === "potion" && state.potions + (state.greaterPotions ?? 0) >= state.belt) || (key === "torch" && state.torchStock >= config.maxTorchStock);
           const ware = WARES[key];
           return (
             <div key={key} className={`${styles.pet} ${SPELLS.has(key) || MOSS_ONLY.has(key) ? styles.petActive : ""}`}>

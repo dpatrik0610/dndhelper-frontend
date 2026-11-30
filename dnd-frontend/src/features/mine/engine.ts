@@ -73,6 +73,7 @@ export type Aim = { x: number; y: number } | null;
 export const CAMP = { W: 112, H: 10, ground: 8, lift: 5, forge: 19, smith: 25, market: 31, shop: 42, house: 54, church: 67, ship: 91 };
 export type Station = "lift" | "forge" | "smith" | "market" | "shop" | "house" | "church" | "ship" | "trader";
 export type Drink = "potion" | "greater";
+export type TorchKind = "regular" | "holy";
 export const GREATER_HEAL = 1;
 export type Blessing = "shield" | "regen" | "glow";
 export const SHIELD_CUT = 0.3;
@@ -934,11 +935,11 @@ function addLadder(g: Game, x: number, y: number) {
   if (g.feats.ladder === 40) feat(g, "stairway");
 }
 
-export function placeTorch(g: Game, holy = false) {
+export function placeTorch(g: Game, kind: TorchKind = "regular") {
   const p = g.player;
   const i = (p.y - 1) * g.W + p.x;
   if (g.camp || g.torches.has(i) || !isOpen(g, p.x, p.y - 1)) return;
-  if (holy) {
+  if (kind === "holy") {
     if (g.holyTorchStock <= 0) return sayOnce(g, "holyTorches", "Out of holy torches. Sister Maren sells them at the chapel.", "#7dd3fc");
     g.holyTorchStock--;
     g.holyTorches.add(i);

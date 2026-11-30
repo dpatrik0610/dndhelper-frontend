@@ -1249,6 +1249,18 @@
   gap: 14px;
 }
 
+@media (max-width: 480px) {
+  .hotRow {
+    --hot-slot-size: clamp(34px, 9vw, 46px);
+    gap: 4px;
+  }
+
+  .hotRow .hotSlot {
+    width: var(--hot-slot-size);
+    height: var(--hot-slot-size);
+  }
+}
+
 .hpDock {
   display: flex;
   align-items: center;

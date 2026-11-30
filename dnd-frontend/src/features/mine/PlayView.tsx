@@ -65,6 +65,7 @@ import {
   sayOnce,
   step,
   T,
+  type TorchKind,
   takePending,
   resetPending,
   feat,
@@ -104,6 +105,7 @@ const TRADE_NOTES: Record<string, [string, string]> = {
   magmaCore: ["Magma Core", "Sent up to your stores at camp."],
 };
 const DRINK_KEY = "deepdelve.drink";
+const TORCH_KEY = "deepdelve.torch";
 const NO_KEYS: Keys = { left: false, right: false, up: false, down: false, jump: false, attack: false, dash: false };
 
 const KEYMAP: Record<string, keyof Keys> = {
@@ -248,13 +250,24 @@ export function PlayView({
   };
   const [torchesLeft, setTorchesLeft] = useState(state.torchStock);
   const [holyTorchesLeft, setHolyTorchesLeft] = useState(state.holyTorchStock ?? 0);
-  const plantHolyTorch = () => {
-    const g = gameRef.current;
-    if (g && startedRef.current && !g.fainted && !g.riding) {
-      noteInput(g);
-      placeTorch(g, true);
-    }
+  const canSwitchTorch = (state.holyTorchStock ?? 0) > 0 ||
+    (config.holyTorchFrom !== undefined && state.deepestDepth >= config.holyTorchFrom);
+  const [preferredTorch, setPreferredTorch] = useState<TorchKind>(() => localStorage.getItem(TORCH_KEY) === "holy" ? "holy" : "regular");
+  const torch = canSwitchTorch ? preferredTorch : "regular";
+  const torchRef = useRef(torch);
+  torchRef.current = torch;
+  const pickTorch = (kind: TorchKind) => {
+    torchRef.current = kind;
+    setPreferredTorch(kind);
+    localStorage.setItem(TORCH_KEY, kind);
   };
+  const plantTorch = useCallback(() => {
+    const g = gameRef.current;
+    if (g && startedRef.current && !g.camp && !g.fainted && !g.riding) {
+      noteInput(g);
+      placeTorch(g, torchRef.current);
+    }
+  }, []);
   const boltRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -803,9 +816,7 @@ export function PlayView({
         setOpened(null);
         g.bombArmed = false;
       }
-      if (e.code === "KeyT" && !g.camp) placeTorch(g);
-      if (e.code === "KeyY" && !g.fainted && !g.riding && config.holyTorchFrom !== undefined && stateRef.current.deepestDepth >= config.holyTorchFrom)
-        placeTorch(g, true);
+      if (e.code === "KeyT") plantTorch();
       if (e.code === "KeyF") castBolt(g, g.hover);
       if (e.code === "KeyQ") drinkPotion(g);
       if (e.code === "KeyB") bombKey(g);
@@ -857,7 +868,7 @@ export function PlayView({
       if (rest && !leaving.current) void dig(rest).catch(() => undefined);
       gameRef.current = null;
     };
-  }, [config, trip, begin]);
+  }, [config, trip, begin, plantTorch]);
 
   const aimAt = (e: React.PointerEvent<HTMLCanvasElement>): Aim => {
     const c = e.currentTarget;
@@ -1182,8 +1193,7 @@ export function PlayView({
                   <kbd>X</kbd> or <kbd>Shift</kbd> dash, dodges hits and strikes anything you pass through
                 </span>
                 <span>
-                  <kbd>T</kbd> torch
-                  {config.holyTorchFrom !== undefined && state.deepestDepth >= config.holyTorchFrom && <> · <kbd>Y</kbd> holy torch</>}
+                  <kbd>T</kbd> plant the selected torch{canSwitchTorch && ". Click the torch slot to switch."}
                 </span>
                 {state.firebolt && (
                   <span>
@@ -1318,7 +1328,10 @@ export function PlayView({
           bombs={bombs}
           torchesLeft={trip ? torchesLeft : state.torchStock}
           holyTorchesLeft={trip ? holyTorchesLeft : state.holyTorchStock ?? 0}
-          onHolyTorch={plantHolyTorch}
+          torch={torch}
+          canSwitchTorch={canSwitchTorch}
+          onTorch={pickTorch}
+          onPlaceTorch={plantTorch}
           inMine={!!trip}
           boltRef={boltRef}
           onEquip={(slot, tier) => swap(() => equipGear(slot, tier))}
