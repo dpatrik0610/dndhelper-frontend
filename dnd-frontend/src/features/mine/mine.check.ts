@@ -4,7 +4,7 @@ import type { DepthInfo, MiningStats } from "@services/miningService";
 import { FORGE_H, FORGE_LEVELS, FORGE_W, forgeSprite } from "./art/forge";
 import { alloyIcon } from "./art/materials";
 import { PET_ART } from "./art/pets";
-import { ENEMIES, ORE_ART } from "./art/world";
+import { ENEMIES, ORE_ART, oreTile, stoneTile } from "./art/world";
 import {
   castBolt,
   createGame,
@@ -1159,6 +1159,16 @@ cool.player.y = cool.player.fromY = 2;
 run(cool, 1100);
 assert.equal(cool.player.hp, cool.stats.maxHp, "ordinary ore is safe to stand on");
 console.log("hot ore ok");
+
+{
+  const ore = ORE_ART.findIndex(({ name }) => name === "Hizagkuur");
+  const tile = oreTile(ore, 6);
+  assert.ok(tile.length === 16 && tile.every((row) => row.length === 16), "Hizagkuur fits a mine tile");
+  assert.equal(tile[0][0], stoneTile(6, ore + 3)[0][0], "Hizagkuur keeps the surrounding stone");
+  const pixels = tile.flat();
+  assert.ok(pixels.includes(ORE_ART[ore].color) && pixels.includes("#ebfcff"), "Hizagkuur has bronze and a bright fracture");
+  assert.ok(!pixels.includes("#ff00ff"), "Hizagkuur uses a defined palette");
+}
 
 assert.equal(FORGE_LEVELS.length, 10, "one forge level per gear tier");
 for (const L of FORGE_LEVELS)

@@ -1,5 +1,5 @@
 import { BASE } from "./gear";
-import { type Grid, mix, raster, rng } from "./pixel";
+import { blit, type Grid, mix, raster, rng } from "./pixel";
 
 export type Enemy = {
   name: string;
@@ -512,7 +512,39 @@ export const RARE: Record<number, Enemy> = {
 export const enemySprite = (e: Enemy): Grid =>
   e.duergar ? raster(DUERGAR, DUERGAR_PAL) : raster(e.rows ?? [], e.pal ?? {});
 
-type OreHighlights = { highlight: string; midtone: string };
+const HIZAGKUUR_VEIN = raster(
+  [
+    ".............s..",
+    "....s.......ss..",
+    ".....s.....s....",
+    "......s...s..o..",
+    "...oo....ez.oho.",
+    "..ohlodozewolmo.",
+    "..olmmowwzommdo.",
+    "...omdezeomhdo..",
+    "....oewzoddmdo..",
+    "...ezwohmdoo....",
+    "..ezwodmdo...s..",
+    ".swo.ddoo..ss...",
+    "..s...oo..s.....",
+    "...o............",
+    "..odo.......o...",
+    "...o............",
+  ],
+  {
+    o: "#352229",
+    d: "#743d28",
+    m: "#c07a3a",
+    l: "#eda65f",
+    h: "#ffda9c",
+    e: "#4769a7",
+    z: "#87d9ff",
+    w: "#ebfcff",
+    s: "#bfe6ff",
+  },
+);
+
+type OreArtDetails = { highlights?: { highlight: string; midtone: string }; vein?: Grid };
 
 export const ORE_ART = (
   [
@@ -523,10 +555,10 @@ export const ORE_ART = (
     ["Gold", "#f2c14e"],
     ["Electrum", "#e3d27f"],
     ["Cold Iron", "#6f90ab"],
-    ["Platinum", "#5898f2", { highlight: "#ffffff", midtone: "#a4ccff" }],
+    ["Platinum", "#5898f2", { highlights: { highlight: "#ffffff", midtone: "#a4ccff" } }],
     ["Fever Iron", "#e0503a"],
     ["Darksteel", "#7a8296"],
-    ["Hizagkuur", "#c07a3a"],
+    ["Hizagkuur", "#c07a3a", { vein: HIZAGKUUR_VEIN }],
     ["Byeshk", "#a46ad6"],
     ["Flametouched Iron", "#ff8a33"],
     ["Targath", "#c9d6e2"],
@@ -536,8 +568,8 @@ export const ORE_ART = (
     ["Adamantine", "#d4282f"],
     ["Khyber Dragonshard", "#a8359a"],
     ["Starmetal", "#9db6ff"],
-  ] as [name: string, color: string, highlights?: OreHighlights][]
-).map(([name, color, highlights]) => ({ name, color, highlights }));
+  ] as [name: string, color: string, details?: OreArtDetails][]
+).map(([name, color, details]) => ({ name, color, ...details }));
 
 export const STRATA: { name: string; stone: string }[] = [
   { name: "Shallow Seams", stone: "#6f655a" },
@@ -607,7 +639,11 @@ const orient = (rows: string[], k: number) => {
 
 export const oreTile = (oreIdx: number, depth: number): Grid => {
   const g = stoneTile(depth, oreIdx + 3);
-  const { color: c, highlights } = ORE_ART[oreIdx];
+  const { color: c, highlights, vein } = ORE_ART[oreIdx];
+  if (vein) {
+    blit(g, vein, 0, 0);
+    return g;
+  }
   const pal: Record<string, string> = {
     a: highlights?.highlight ?? mix(c, "#ffffff", 0.6),
     b: highlights?.midtone ?? mix(c, "#ffffff", 0.2),
