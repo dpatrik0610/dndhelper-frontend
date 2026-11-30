@@ -521,7 +521,7 @@ export function playerPos(g: Game) {
   return pos;
 }
 
-export type EffectKey = "poison" | "burn" | "slow" | "root" | "dim" | Blessing;
+export type EffectKey = "poison" | "burn" | "slow" | "chill" | "grab" | "root" | "dim" | Blessing;
 
 export function effects(g: Game): { key: EffectKey; left: number }[] {
   const p = g.player;
@@ -535,7 +535,9 @@ export function effects(g: Game): { key: EffectKey; left: number }[] {
       : ([
           ["poison", p.poisonUntil],
           ["burn", p.burnUntil],
-          ["slow", p.slowUntil],
+          ["slow", g.now < p.chilledUntil ? 0 : p.slowUntil],
+          ["chill", p.chilledUntil],
+          ["grab", g.grab?.until ?? 0],
           ["root", p.rootUntil],
           ["dim", g.dimUntil],
         ] as [EffectKey, number][])),
@@ -905,17 +907,21 @@ export const LIFT_LIGHT = 5;
 export const byLiftTorch = (g: Game, x: number, y: number) =>
   !g.camp && (x - g.liftX - 1) ** 2 + (y - g.liftY + 1) ** 2 <= LIFT_LIGHT * LIFT_LIGHT;
 
-const torchRecovery = (g: Game, x: number, y: number) => {
-  if (byLiftTorch(g, x, y)) return TORCH_REGEN * 2;
-  let recovery = 0;
+export type Torchlight = "regular" | "holy" | "lift";
+
+export function torchlightAt(g: Game, x: number, y: number): Torchlight | null {
+  let light: Torchlight | null = byLiftTorch(g, x, y) ? "lift" : null;
   for (const t of g.torches) {
     if (!withinTorchRange(g, t, x, y)) continue;
-    if (g.holyTorches.has(t)) return TORCH_REGEN * 2;
-    recovery = TORCH_REGEN;
+    if (g.holyTorches.has(t)) return "holy";
+    light ??= "regular";
   }
-  return recovery;
-};
-export const inTorchlight = (g: Game, x: number, y: number) => torchRecovery(g, x, y) > 0;
+  return light;
+}
+
+export const inTorchlight = (g: Game, x: number, y: number) => torchlightAt(g, x, y) !== null;
+const torchRestUntil = (g: Game) => g.player.lastHurt + REST_MS;
+export const torchRestLeft = (g: Game) => Math.max(0, torchRestUntil(g) - g.now);
 
 export const atLift = (g: Game) => g.player.y === g.liftY && Math.abs(g.player.x - g.liftX) <= 1;
 
@@ -2627,7 +2633,8 @@ function stepEffects(g: Game, dt: number) {
 function stepPlayer(g: Game, dt: number, keys: Keys, aim: Aim) {
   const p = g.player;
   const max = g.stats.maxHp;
-  const rest = g.now - p.lastHurt > REST_MS ? torchRecovery(g, p.x, p.y - 1) : 0;
+  const light = g.now > torchRestUntil(g) ? torchlightAt(g, p.x, p.y - 1) : null;
+  const rest = light ? TORCH_REGEN * (light === "regular" ? 1 : 2) : 0;
   const poisoned = g.now < p.poisonUntil;
   const regen = poisoned ? 0 : (g.pet?.key === "wisp" ? 0.03 : 0) + rest + (blessed(g, "regen") ? BLESSED_REGEN : 0);
   p.hp = Math.min(max, p.hp + max * regen * (dt / 1000));

@@ -1,7 +1,7 @@
 import { type CSSProperties, type RefObject, useEffect, useRef, useState } from "react";
 import { Tooltip } from "@mantine/core";
-import { type Grid, raster } from "./art/pixel";
-import { type EffectKey, effects, type Game } from "./engine";
+import { type Grid, raster } from "@features/mine/art/pixel";
+import { type EffectKey, effects, type Game, torchlightAt, type Torchlight, torchRestLeft } from "@features/mine/engine";
 import { Sprite } from "./Sprite";
 import { BLESSINGS } from "./story";
 import styles from "./Mine.module.css";
@@ -60,11 +60,31 @@ export const EFFECT_ART: Record<EffectKey, { name: string; does: string; color: 
   },
   slow: {
     name: "Slowed",
-    does: "Your swings are slower. Frost also slows walking and climbing.",
+    does: "Your swings are slower.",
+    color: "#ded3e8",
+    grid: raster(["x..x...x", ".x.x..x.", "..xXxx..", "xxXWXxxx", "..xXxx..", ".x.x..x.", "x..x...x", "........"], {
+      x: "#8a829e",
+      X: "#b7a8cf",
+      W: "#ffffff",
+    }),
+  },
+  chill: {
+    name: "Frost chilled",
+    does: "Frost slows walking, climbing, and swinging.",
     color: "#9fe6ff",
     grid: raster(["...b....", ".b.b.b..", "..bbb...", "bbbWbbb.", "..bbb...", ".b.b.b..", "...b....", "........"], {
       b: "#7cc8e8",
       W: "#ffffff",
+    }),
+  },
+  grab: {
+    name: "Grabbed",
+    does: "Alternate left and right quickly to break free of the mimic.",
+    color: "#ff916f",
+    grid: raster(["........", ".xxxxxx.", "xrRrRrRx", "xRrRrRrx", "xRrRrRrx", "xrRrRrRx", ".xxxxxx.", "........"], {
+      x: "#462018",
+      r: "#ba533c",
+      R: "#ffe3af",
     }),
   },
   root: {
@@ -90,22 +110,71 @@ export const EFFECT_ART: Record<EffectKey, { name: string; does: string; color: 
 };
 
 type Shown = { key: EffectKey; left: number; total: number };
+type Recovery = { light: Torchlight; poisoned: boolean; wait: number };
+
+const RECOVERY_ART = {
+  regular: { name: "Torchlight", color: "#ff7777", glyph: "+" },
+  lift: { name: "Lift torchlight", color: "#ff7777", glyph: "+" },
+  holy: { name: "Holy torchlight", color: "#7dd3fc", glyph: "++" },
+};
 
 const clock = (ms: number) => (ms >= 60_000 ? `${Math.ceil(ms / 60_000)}m` : `${Math.ceil(ms / 1000)}`);
 
+function RecoveryBadge({ light, poisoned, wait }: Recovery) {
+  const { name, color, glyph } = RECOVERY_ART[light];
+  const paused = poisoned || wait > 0;
+  const detail = poisoned
+    ? "Poison blocks healing."
+    : wait > 0
+      ? `Torch healing resumes in ${wait}s if you avoid damage.`
+      : light === "regular"
+        ? "Rest here to restore health."
+        : "Rest here to restore health twice as fast as at a regular torch.";
+  return (
+    <Tooltip
+      multiline
+      w={220}
+      withArrow
+      position="top"
+      label={
+        <>
+          <b>{name}</b> · {detail}
+        </>
+      }
+    >
+      <div
+        className={`${styles.effect} ${styles.recoveryEffect}`}
+        style={{ "--fx": color } as CSSProperties}
+        data-paused={paused || undefined}
+        role="img"
+        aria-label={`${name}. ${detail}`}
+      >
+        <span className={styles.recoveryGlyph} aria-hidden="true">{glyph}</span>
+        {!poisoned && wait > 0 && <span className={styles.effectTime} aria-hidden="true">{wait}s</span>}
+      </div>
+    </Tooltip>
+  );
+}
+
 export function Effects({ gameRef }: { gameRef: RefObject<Game | null> }) {
   const [shown, setShown] = useState<Shown[]>([]);
+  const [recovery, setRecovery] = useState<Recovery | null>(null);
   const totals = useRef(new Map<EffectKey, number>());
 
   useEffect(() => {
     const id = setInterval(() => {
       const g = gameRef.current;
       const now = g ? effects(g) : [];
+      const light = g && !g.camp && !g.fainted && !g.riding ? torchlightAt(g, g.player.x, g.player.y - 1) : null;
+      const field = g && light ? { light, poisoned: g.now < g.player.poisonUntil, wait: Math.ceil(torchRestLeft(g) / 1000) } : null;
+      setRecovery((cur) =>
+        cur?.light === field?.light && cur?.poisoned === field?.poisoned && cur?.wait === field?.wait ? cur : field,
+      );
       const seen = totals.current;
       for (const k of [...seen.keys()]) if (!now.some((e) => e.key === k)) seen.delete(k);
       const next = now.map(({ key, left }) => {
         const prev = seen.get(key) ?? 0;
-        const total = left > prev ? left : prev;
+        const total = Math.max(left, prev);
         seen.set(key, total);
         return { key, left, total };
       });
@@ -114,9 +183,10 @@ export function Effects({ gameRef }: { gameRef: RefObject<Game | null> }) {
     return () => clearInterval(id);
   }, [gameRef]);
 
-  if (!shown.length) return null;
+  if (!shown.length && !recovery) return null;
   return (
     <div className={styles.effects}>
+      {recovery && <RecoveryBadge {...recovery} />}
       {shown.map(({ key, left, total }) => {
         const a = EFFECT_ART[key];
         return (
@@ -141,7 +211,7 @@ export function Effects({ gameRef }: { gameRef: RefObject<Game | null> }) {
             >
               <div className={styles.effectLeft} style={{ width: `${(1 - left / total) * 100}%` }} />
               <Sprite grid={a.grid} scale={2} />
-              {key === "burn" && <span className={styles.effectName}>{a.name}</span>}
+              {(key === "burn" || key === "grab") && <span className={styles.effectName}>{a.name}</span>}
               <span className={styles.effectTime}>{clock(left)}</span>
             </div>
           </Tooltip>

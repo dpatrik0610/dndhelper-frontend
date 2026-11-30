@@ -1734,6 +1734,20 @@
   box-shadow: 0 4px 14px #190a07, 0 0 11px -2px #ef4e25, inset 0 -2px #be3724;
 }
 
+.recoveryEffect {
+  padding-inline: 8px;
+}
+
+.recoveryEffect[data-paused] {
+  background: var(--hud);
+}
+
+.recoveryGlyph {
+  color: var(--fx);
+  font: 700 1rem / 1 var(--pixel);
+  text-shadow: 1px 1px 0 #000;
+}
+
 .effect canvas,
 .effectName,
 .effectTime {

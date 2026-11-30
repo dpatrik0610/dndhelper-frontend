@@ -48,6 +48,8 @@ import {
   strikable,
   showLoot,
   TORCH_LIGHT,
+  torchlightAt,
+  torchRestLeft,
   stationAt,
   STONE,
   T,
@@ -346,6 +348,7 @@ const reachedYou = (gm: Game, m: { x: number; y: number }) =>
   const chest = foe(gr, MIMIC_KIND, gr.player.x + 1, gr.player.y);
   for (let t = 0; t < 4000 && !gr.grab; t += 1000 / 60) step(gr, 1000 / 60, none, null);
   assert.ok(gr.grab?.m === chest, "a mimic grapples you when it bites");
+  assert.ok(effects(gr).some((effect) => effect.key === "grab" && effect.left > 0), "the HUD can show time left to escape");
   const x0 = gr.player.x;
   run(gr, 300, { left: true });
   assert.equal(gr.player.x, x0, "you can't walk away while grappled");
@@ -360,6 +363,7 @@ const reachedYou = (gm: Game, m: { x: number; y: number }) =>
     run(gr, 40);
   }
   assert.equal(gr.grab, null, "mashing A, D breaks you free");
+  assert.ok(!effects(gr).some((effect) => effect.key === "grab"), "the grab indicator clears when you escape");
   assert.ok(gr.now < chest.stunUntil && chest.grappled, "and staggers the mimic");
   run(gr, 6000);
   assert.equal(gr.grab, null, "a mimic only grapples you once");
@@ -1253,7 +1257,9 @@ console.log("torchlight ok");
   p.lastHurt = -1e9;
   step(g, 1000, none, null);
   assert.equal(p.hp, 1, "no healing in the dark");
+  assert.equal(torchlightAt(g, p.x, p.y - 1), null);
   g.torches.add((p.y - 1) * g.W + p.x);
+  assert.equal(torchlightAt(g, p.x, p.y - 1), "regular");
   step(g, 1000, none, null);
   const normalHealing = p.hp - 1;
   assert.ok(normalHealing > 0, "torchlight mends wounds");
@@ -1269,9 +1275,24 @@ console.log("torchlight ok");
   assert.equal(g.torchStock, 2, "planting a holy torch spends no regular torch");
   assert.ok(inTorchlight(g, 9 - TORCH_LIGHT * 2, 5), "holy light reaches twice as far");
   assert.ok(!inTorchlight(g, 0, 5), "holy light stops beyond its range");
+  assert.equal(torchlightAt(g, p.x, p.y - 1), "holy");
+  assert.equal(torchlightAt(g, g.liftX, g.liftY - 1), "holy", "the holy badge wins when the fields overlap");
+  g.holyTorches.delete(torchCell);
+  g.torches.delete(torchCell);
+  assert.equal(torchlightAt(g, g.liftX, g.liftY - 1), "lift");
+  g.holyTorches.add(torchCell);
+  g.torches.add(torchCell);
   p.hp = 1;
   step(g, 1000, none, null);
   assert.ok(Math.abs(p.hp - 1 - normalHealing * 2) < 1e-9, "holy light heals twice as fast");
+  p.lastHurt = g.now;
+  const healingBeforeHit = p.hp;
+  step(g, 2500, none, null);
+  assert.equal(torchRestLeft(g), 500, "the countdown uses the current time since damage");
+  assert.equal(p.hp, healingBeforeHit, "torch healing is paused during the cooldown");
+  step(g, 516, none, null);
+  assert.equal(torchRestLeft(g), 0);
+  assert.ok(p.hp > healingBeforeHit, "healing resumes after the countdown");
 
   const tripMap = rows.map((row, y) => y === 5 ? `${row.slice(0, 9)}.${row.slice(10)}` : row).join("");
   loadTrip(g, { depth: 1, map: tripMap, ladders: [], torches: [], holyTorches: [torchCell], satchel: {}, trader: null, motherlode: null, wares: null }, g.now);
@@ -1421,7 +1442,8 @@ console.log("traps ok");
   g.map[at(5, 1)] = g.map[at(5, 2)] = OPEN;
   step(g, 16, none, null);
   assert.equal(p.hp, 95, "an adjacent tile takes light cold damage");
-  assert.ok(p.chilledUntil > g.now && effects(g).some((effect) => effect.key === "slow"));
+  assert.ok(p.chilledUntil > g.now && effects(g).some((effect) => effect.key === "chill"));
+  assert.ok(!effects(g).some((effect) => effect.key === "slow"), "one badge explains the frost slow");
   run(g, 300);
   assert.equal(p.hp, 95, "the cloud only damages once per gust");
 
