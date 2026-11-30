@@ -490,6 +490,23 @@ const DUERGAR_PAL = {
   h: "#9a9aae",
 };
 
+const MAGMA_WORM_PAL = { x: "#361314", d: "#81251c", m: "#cf4422", l: "#ff7934", h: "#ffba55", w: "#fff1ad" };
+
+export const MAGMA_WORM_SEGMENT = raster([
+  "..................",
+  ".....xxxxxxxx.....",
+  "...xxddmmmmddxx...",
+  ".xxddmmllhmmdddxx.",
+  "xddmmllhwlmmdddmdx",
+  "xdmmllhhlmmddmmmdx",
+  "xdmmlhlmdddmmllmdx",
+  "xddmllmdddmlhllmdx",
+  ".xxdddmdmlllmmxx..",
+  "...xxdddddddxx....",
+  ".....xxxxxxx......",
+  "..................",
+], MAGMA_WORM_PAL);
+
 export const RARE: Record<number, Enemy> = {
   3: {
     name: "Venom Spider",
@@ -514,6 +531,29 @@ export const RARE: Record<number, Enemy> = {
     does: "It fights alone with no psionic ward. Its strikes heal it, and holy torchlight burns it.",
     duergar: true,
     pal: { ...DUERGAR_PAL, s: "#a8bdb0", S: "#536b61", e: "#d188ff", u: "#373243", U: "#625575" },
+  },
+  7: {
+    name: "Magma Worm",
+    depth: 7,
+    threat: "Rare · Burrower",
+    does: "It wanders through solid rock and sets you on fire if its body touches you.",
+    pal: MAGMA_WORM_PAL,
+    rows: [
+      "..................",
+      ".......xxxx.......",
+      ".....xxddllxxx....",
+      "...xxddmllhhhxx...",
+      ".xxddmllhwlmhhx...",
+      "xddmmllhhmwwlhxx..",
+      "xdmmllhlmdllmmmx..",
+      "xdmllhmddmmmlmxxx.",
+      "xddlmddmmmxwxmx...",
+      "xdddmmmmmxxxwx....",
+      ".xxddmmmmdmxx.....",
+      "...xxddddxx.......",
+      ".....xxxxx........",
+      "..................",
+    ],
   },
 };
 

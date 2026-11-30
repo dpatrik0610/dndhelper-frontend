@@ -5,7 +5,7 @@ import { HOUSE_H, HOUSE_LEVELS, houseSprite } from "./art/house";
 import { COIN, DIAMOND_GRID } from "./art/materials";
 import { captainSprite, gnomeSprite, merchantSprite, priestSprite, smithSprite, traderSprite, wickSprite } from "./art/npcs";
 import { petSprite, zGlyph } from "./art/pets";
-import { bombSprite, chestSprite, cracks, enemySprite, oreTile, stoneTile, wyrmSprite } from "./art/world";
+import { bombSprite, chestSprite, cracks, enemySprite, MAGMA_WORM_SEGMENT, oreTile, stoneTile, wyrmSprite } from "./art/world";
 import {
   BEDROCK,
   blessed,
@@ -18,6 +18,9 @@ import {
   bombCell,
   BOMB_RADIUS,
   isWyrm,
+  exposedWormPart,
+  magmaWormParts,
+  type Monster,
   MONSTER_SCALE,
   LOB_WINDUP_MS,
   throws,
@@ -314,6 +317,65 @@ function geodeGrid(g: Game, i: number, center: number) {
   const dx = i % g.W - center % g.W;
   const dy = Math.floor(i / g.W) - Math.floor(center / g.W);
   return cached(`geode${g.depth}:${dx}:${dy}`, () => geodeSection(g.depth, dx, dy));
+}
+
+function drawMagmaWorm(ctx: CanvasRenderingContext2D, g: Game, m: Monster, ox: number, oy: number, now: number) {
+  const parts = magmaWormParts(m);
+  const fade = m.leaving ? Math.max(0, 1 - (g.now - m.leaving) / 900) : 1;
+  const points = parts.map((part) => {
+    const pos = drawPos(part);
+    return {
+      x: Math.round((pos.x + 0.5) * T + ox),
+      y: Math.round((pos.y + 0.5) * T + oy),
+      exposed: exposedWormPart(g, pos),
+    };
+  });
+  ctx.save();
+  ctx.globalAlpha = fade;
+  ctx.beginPath();
+  for (let i = 1; i < points.length; i++) {
+    const a = points[i - 1];
+    const b = points[i];
+    if (!a.exposed || !b.exposed) continue;
+    ctx.moveTo(a.x, a.y);
+    ctx.lineTo(b.x, b.y);
+  }
+  ctx.lineWidth = 8;
+  ctx.strokeStyle = "#361314";
+  ctx.stroke();
+  ctx.lineWidth = 4;
+  ctx.strokeStyle = "#cf4422";
+  ctx.stroke();
+  ctx.restore();
+
+  for (let i = parts.length - 1; i >= 0; i--) {
+    const part = parts[i];
+    const { x, y, exposed } = points[i];
+    if (!exposed) {
+      ctx.globalAlpha = (0.25 + 0.1 * Math.sin(now / 140 + i)) * fade;
+      ctx.fillStyle = "#ff7834";
+      ctx.fillRect(x - 3, y, 4, 1);
+      ctx.fillRect(x + 1, y - 1, 3, 1);
+      ctx.globalAlpha = 1;
+      continue;
+    }
+    const next = parts[i === 0 ? 1 : i - 1];
+    const dx = i === 0 ? part.x - next.x : next.x - part.x;
+    const dy = i === 0 ? part.y - next.y : next.y - part.y;
+    const base = i === 0
+      ? cached("magmaWormHead", () => enemySprite(m.def))
+      : i === parts.length - 1
+        ? cached("magmaWormTail", () => shrink(MAGMA_WORM_SEGMENT, 0.8))
+        : MAGMA_WORM_SEGMENT;
+    const sprite = g.now < m.flashUntil ? cached(`magmaWormFlash${i}`, () => tint(base, "#ffffff")) : base;
+    const frame = toCanvas(sprite);
+    ctx.save();
+    ctx.globalAlpha = fade;
+    ctx.translate(x, y);
+    ctx.rotate(Math.atan2(dy, dx));
+    ctx.drawImage(frame, -Math.floor(frame.width / 2), -Math.floor(frame.height / 2));
+    ctx.restore();
+  }
 }
 
 const diamondTile = (depth: number): Grid => {
@@ -1006,6 +1068,10 @@ export function createRenderer(canvas: HTMLCanvasElement, overlay?: HTMLCanvasEl
     }
 
     for (const m of g.monsters) {
+      if (m.wormBody) {
+        drawMagmaWorm(ctx, g, m, ox, oy, fxNow);
+        continue;
+      }
       const mp = drawPos(m);
       if (isWyrm(m)) {
         const flap = m.awake && Math.floor(fxNow / 260) % 2 === 0;
@@ -1474,6 +1540,14 @@ export function createRenderer(canvas: HTMLCanvasElement, overlay?: HTMLCanvasEl
         if (isWyrm(m) && m.awake) {
           const mp = drawPos(m);
           glow(dctx, (mp.x + WYRM_W / 2) * T + ox, (mp.y + 1 - WYRM_H / 2) * T + oy, 3.5 * T, black, 0.7);
+        }
+      for (const m of g.monsters)
+        if (m.wormBody) {
+          for (const part of magmaWormParts(m)) {
+            const pos = drawPos(part);
+            const lit = exposedWormPart(g, pos);
+            glow(dctx, (pos.x + 0.5) * T + ox, (pos.y + 0.5) * T + oy, T * (lit ? 1.5 : 0.6), black, lit ? 0.8 : 0.3);
+          }
         }
       if (g.trader >= 0) {
         const tx = (g.trader % g.W) * T + ox + 15;

@@ -170,6 +170,7 @@ export interface Monster extends Tween {
   breathUntil: number;
   throwAt: number;
   nextThrow: number;
+  wormBody?: Tween[];
 }
 
 export interface Lob {
@@ -403,6 +404,12 @@ export const isWyrm = (m: Monster) => m.kind === WYRM_KIND;
 const hasLivingWyrm = (g: Game) => g.monsters.some((m) => isWyrm(m) && m.hp > 0);
 
 export const MONSTER_SCALE: Partial<Record<number, number>> = { 8: 2, 9: 2, 10: 3 };
+const MAGMA_WORM_LENGTH = 5;
+const MAGMA_WORM_RANGE = 18;
+const MAGMA_WORM_BURN_MS = 3000;
+const CARDINAL_STEPS = [[1, 0], [0, 1], [-1, 0], [0, -1]] as const;
+
+export const magmaWormParts = (m: Monster) => [m, ...(m.wormBody ?? [])];
 
 export const tallOf = (m: Monster) => {
   if (isWyrm(m)) return WYRM_H;
@@ -411,6 +418,7 @@ export const tallOf = (m: Monster) => {
 };
 
 export const cellsOf = (m: Monster, x = m.x, y = m.y): [number, number][] => {
+  if (m.wormBody) return magmaWormParts(m).map((part) => [part.x, part.y]);
   if (!isWyrm(m)) return Array.from({ length: tallOf(m) }, (_, k) => [x, y - k]);
   const out: [number, number][] = [];
   for (let dy = 0; dy < WYRM_H; dy++) for (let dx = 0; dx < WYRM_W; dx++) out.push([x + dx, y - dy]);
@@ -470,6 +478,11 @@ export const cellAt = (g: Game, x: number, y: number) =>
   x < 0 || y < 0 || x >= g.W || y >= g.H ? BEDROCK : g.map[y * g.W + x];
 export const isOpen = (g: Game, x: number, y: number) => cellAt(g, x, y) === OPEN;
 export const oreOf = (c: number) => (c >= ORE0 && c < ORE0 + 20 ? c - ORE0 : -1);
+export const exposedWormPart = (g: Game, pos: { x: number; y: number }) => isOpen(g, Math.round(pos.x), Math.round(pos.y));
+const wormCanEnter = (g: Game, x: number, y: number) => {
+  const c = cellAt(g, x, y);
+  return c !== BEDROCK && c !== SEAL;
+};
 
 export function geodeCenter(g: Game, i: number) {
   if (g.map[i] !== GEODE_SHELL) return i;
@@ -1482,6 +1495,12 @@ export function drinkPotion(g: Game) {
   return true;
 }
 
+const wormNearBolt = (g: Game, m: Monster, b: Bolt, radius: number) =>
+  magmaWormParts(m).some((part) => {
+    const pos = drawPos(part);
+    return exposedWormPart(g, pos) && Math.hypot(pos.x + 0.5 - b.x, pos.y + 0.5 - b.y) <= radius;
+  });
+
 function stepBolts(g: Game, dt: number) {
   for (const b of g.bolts) {
     b.life -= dt;
@@ -1492,6 +1511,7 @@ function stepBolts(g: Game, dt: number) {
     if (rand() < 0.5) g.parts.push({ x: b.x * T, y: b.y * T, vx: 0, vy: -0.2, life: 220, color: "#ff8a2a" });
     markSeen(g, cx, cy, 1.6);
     const foe = liveMonsters(g).find((m) => {
+      if (m.wormBody) return wormNearBolt(g, m, b, 0.6);
       const mp = drawPos(m);
       if (isWyrm(m)) return b.x >= mp.x && b.x <= mp.x + WYRM_W && b.y >= mp.y + 1 - WYRM_H && b.y <= mp.y + 1;
       return Math.abs(mp.x + 0.5 - b.x) < 0.7 && b.y > mp.y + 0.7 - tallOf(m) && b.y < mp.y + 1.3;
@@ -1506,6 +1526,7 @@ function stepBolts(g: Game, dt: number) {
 
 function boltImpact(g: Game, b: Bolt, foe: Monster | null) {
   const near = (m: Monster) => {
+    if (m.wormBody) return wormNearBolt(g, m, b, FIREBALL_RADIUS);
     const mp = drawPos(m);
     return Math.hypot(mp.x + 0.5 - b.x, mp.y + 0.5 - b.y) <= FIREBALL_RADIUS;
   };
@@ -1539,13 +1560,20 @@ const reaches = (p: Player, m: Monster, dir?: number) => {
 
 const liveMonsters = (g: Game) => g.monsters.filter((m) => !m.leaving && m.hp > 0);
 
-const strikeSpots = (m: Monster) => {
+const strikeSpots = (g: Game, m: Monster): [number, number][] => {
+  if (m.wormBody)
+    return magmaWormParts(m).flatMap((part) => {
+      const { x, y } = drawPos(part);
+      const positions: [number, number][] = [[part.x, part.y], [Math.round(x), Math.round(y)]];
+      return positions.filter(([cx, cy]) => isOpen(g, cx, cy));
+    });
   const d = drawPos(m);
   return [...cellsOf(m), ...cellsOf(m, Math.round(d.x), Math.round(d.y))];
 };
 
-export const strikable = (p: Player, m: Monster, dir?: number) =>
-  strikeSpots(m).some(([x, y]) => {
+export const strikable = (g: Game, m: Monster, dir?: number) =>
+  strikeSpots(g, m).some(([x, y]) => {
+    const p = g.player;
     const dx = x - p.x;
     if (dir === undefined) return touches(p, x, y) || (Math.abs(dx) === 1 && y === p.y + 1);
     return ((y === p.y || y === p.y - 1) && (dx === dir || dx === 0)) || (y === p.y + 1 && dx === dir);
@@ -1691,6 +1719,7 @@ function damageMonster(g: Game, m: Monster, dmg: number, crit: boolean, byPet: s
 }
 
 function knockback(g: Game, m: Monster, tiles: number) {
+  if (m.wormBody) return;
   const dir = Math.sign(m.x - g.player.x) || g.player.face;
   let to = m.x;
   for (let k = 0; k < tiles; k++) {
@@ -1810,7 +1839,10 @@ function dash(g: Game, keys: Keys) {
     for (let x = from; x !== to + d; x += d) burst(g, (x + 0.5) * T, (p.y + 0.5) * T, dashColor(set), set >= 8 ? 5 : 3, 1.2);
   const lo = Math.min(from, to);
   const hi = Math.max(from, to);
-  for (const m of liveMonsters(g)) if (m.x >= lo && m.x <= hi && (m.y === p.y || m.y === p.y - 1)) dashStrike(g, m);
+  for (const m of liveMonsters(g)) {
+    const cells = m.wormBody ? cellsOf(m) : [[m.x, m.y]];
+    if (cells.some(([x, y]) => x >= lo && x <= hi && (y === p.y || y === p.y - 1))) dashStrike(g, m);
+  }
   return true;
 }
 
@@ -1844,16 +1876,18 @@ function foeToward(g: Game, aim: { x: number; y: number }) {
   const { x, y } = p;
   const dx = aim.x - (x + 0.5);
   const dy = aim.y - y;
-  const live = liveMonsters(g).filter((m) => strikable(p, m));
+  const live = liveMonsters(g).filter((m) => strikable(g, m));
   const off = (m: Monster) => {
+    if (m.wormBody)
+      return Math.min(...strikeSpots(g, m).map(([mx, my]) => Math.hypot(mx + 0.5 - aim.x, my + 0.5 - aim.y)));
     const d = drawPos(m);
     return Math.hypot(d.x + 0.5 - aim.x, Math.max(0, Math.abs(d.y + 1 - tallOf(m) / 2 - aim.y) - (tallOf(m) - 1) / 2));
   };
   const closest = live.reduce<Monster | undefined>((a, m) => (!a || off(m) < off(a) ? m : a), undefined);
   if (closest && off(closest) <= 1.2) return closest;
   return Math.abs(dx) >= Math.abs(dy)
-    ? live.find((m) => strikable(p, m, dx < 0 ? -1 : 1))
-    : live.find((m) => strikeSpots(m).some(([sx, sy]) => sx === x && (dy > 0 ? sy > y : sy < y - 1)));
+    ? live.find((m) => strikable(g, m, dx < 0 ? -1 : 1))
+    : live.find((m) => strikeSpots(g, m).some(([sx, sy]) => sx === x && (dy > 0 ? sy > y : sy < y - 1)));
 }
 
 function attackToward(g: Game, aim: { x: number; y: number }) {
@@ -1959,7 +1993,7 @@ function act(g: Game, keys: Keys, aim: Aim, grounded: boolean) {
   if (keys.left || keys.right) {
     const d = keys.left ? -1 : 1;
     if (!aim) p.face = d;
-    const foe = liveMonsters(g).find((mm) => strikable(p, mm, d));
+    const foe = liveMonsters(g).find((mm) => !mm.wormBody && strikable(g, mm, d));
     if (foe && ready && !aim) return attack(g, foe);
     const nx = x + d;
     const blocked = liveMonsters(g).some(
@@ -2171,6 +2205,18 @@ export function rarify(g: Game, m: Monster, force = false) {
   const def = RARE[m.kind];
   if (!def || m.rare || (!force && rand() >= RARE_CHANCE)) return m;
   if (m.kind === DUERGAR_KIND && g.monsters.some((o) => o !== m && o.kind === DUERGAR_KIND && !o.leaving && o.hp > 0)) return m;
+  if (m.kind === SALAMANDER_KIND) {
+    const tails = CARDINAL_STEPS.map(([dx, dy]) =>
+      Array.from({ length: MAGMA_WORM_LENGTH - 1 }, (_, i) => {
+        const x = m.x - dx * (i + 1);
+        const y = m.y - dy * (i + 1);
+        return { x, y, fromX: x, fromY: y, t: 0, dur: 0 };
+      }),
+    ).filter((tail) => tail.every(({ x, y }) => wormCanEnter(g, x, y)));
+    if (!tails.length) return m;
+    m.wormBody = tails[Math.floor(rand() * tails.length)];
+    m.dmg = 0;
+  }
   m.rare = true;
   m.def = def;
   let hp = Math.round(m.maxHp * 1.4);
@@ -2256,6 +2302,41 @@ function stepHolyTorch(g: Game, m: Monster, dt: number) {
   }
 }
 
+function stepMagmaWorm(g: Game, m: Monster, body: Tween[], dt: number) {
+  for (const part of body) part.t += dt;
+  const p = g.player;
+  const parts = [m, ...body];
+  if (parts.every(({ x, y }) => Math.hypot(x - p.x, y - p.y) > MAGMA_WORM_RANGE && unlit(g, x, y))) {
+    m.leaving = g.now;
+    return;
+  }
+  if (g.now >= p.invulnUntil) {
+    const { x, y } = playerPos(g);
+    if (parts.some((part) => {
+      const pos = drawPos(part);
+      return Math.abs(pos.x - x) < 0.6 && pos.y > y - 1.6 && pos.y < y + 0.6 && exposedWormPart(g, pos);
+    })) {
+      p.burnUntil = Math.max(p.burnUntil, g.now + MAGMA_WORM_BURN_MS);
+      sayOnce(g, "magmaWorm", "A Magma Worm! Stay clear of its glowing body as it passes.", "#ff8a2a");
+    }
+  }
+  if (g.now < m.nextMove || g.now < m.stunUntil || m.t < m.dur) return;
+  m.nextMove = g.now + m.moveMs * (g.now < m.slowUntil ? 2 : 1);
+  const aheadX = 2 * m.x - body[0].x;
+  const aheadY = 2 * m.y - body[0].y;
+  const [neck] = body;
+  const steps = CARDINAL_STEPS.map(([dx, dy]) => ({ x: m.x + dx, y: m.y + dy }))
+    .filter(({ x, y }) => wormCanEnter(g, x, y) && (x !== neck.x || y !== neck.y));
+  const clearSteps = steps.filter(({ x, y }) => !body.some((part) => part.x === x && part.y === y));
+  const choices = clearSteps.length ? clearSteps : steps;
+  const straight = choices.find(({ x, y }) => x === aheadX && y === aheadY);
+  const next = straight && rand() < 0.8 ? straight : choices[Math.floor(rand() * choices.length)];
+  if (!next) return;
+  const duration = m.moveMs * 0.9;
+  for (let i = parts.length - 1; i > 0; i--) tweenTo(parts[i], parts[i - 1].x, parts[i - 1].y, duration);
+  tweenTo(m, next.x, next.y, duration);
+}
+
 function stepMonsters(g: Game, dt: number) {
   const p = g.player;
   for (const m of g.monsters) {
@@ -2275,6 +2356,10 @@ function stepMonsters(g: Game, dt: number) {
     }
     if (g.asleep) {
       m.leaving = g.now;
+      continue;
+    }
+    if (m.wormBody) {
+      stepMagmaWorm(g, m, m.wormBody, dt);
       continue;
     }
     if (m.t < m.dur) continue;
@@ -2597,7 +2682,9 @@ function stepPet(g: Game, dt: number) {
   const pos = drawPos(p);
   const fly = !!pet.art.fly && !g.asleep;
   const foes = liveMonsters(g);
-  const visible = (m: Monster) => m.kind !== DUERGAR_KIND || Math.abs(m.x - p.x) <= 2;
+  const visible = (m: Monster) => m.wormBody
+    ? exposedWormPart(g, drawPos(m))
+    : m.kind !== DUERGAR_KIND || Math.abs(m.x - p.x) <= 2;
   const foe = foes
     .filter((m) => Math.abs(m.x - p.x) + Math.abs(m.y - p.y) <= 4 && visible(m) &&
       (!pet.art.cleave || sees(g, p.x + 0.5, p.y + 0.5, m.x + 0.5, m.y + 0.5)))

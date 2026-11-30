@@ -19,6 +19,7 @@ import {
   BOMB_SELF_DMG,
   occupies,
   DUERGAR_KIND,
+  SALAMANDER_KIND,
   SKELETON_KIND,
   WYRM_KIND,
   CUBE_KIND,
@@ -1391,15 +1392,64 @@ console.log("torchlight ok");
 console.log("torch healing ok");
 
 {
+  const hall = newGame(-1, [
+    "############",
+    "#..........#",
+    "#00000...00#",
+    "#0000000000#",
+    "#0000000000#",
+    "#0000000000#",
+    "############",
+  ]);
+  hall.nextSpawn = Infinity;
+  const { player } = hall;
+  player.x = player.fromX = 7;
+  const map = hall.map.slice();
+  const random = Math.random;
+  Math.random = () => 0;
+  try {
+    const worm = rarify(hall, addMonster(hall, SALAMANDER_KIND, 5, 2), true);
+    worm.nextMove = 0;
+    const advance = () => step(hall, Math.max(1, worm.nextMove - hall.now + 1), none, null);
+    assert.equal(worm.def.name, "Magma Worm");
+    assert.ok(occupies(worm, 1, 2), "a new Magma Worm spans five blocks");
+    player.x = player.fromX = 6;
+    assert.ok(!strikable(hall, worm), "buried segments leave the wall mineable");
+    player.x = player.fromX = 7;
+    advance();
+    assert.equal(worm.x, 6);
+    assert.equal(player.burnUntil, 0, "nearby rock and air stay safe before contact");
+    for (let i = 0; i < 4; i++) advance();
+    assert.equal(worm.x, 10, "it keeps going through the player and into the rock beyond");
+    assert.equal(worm.windupUntil, 0, "it never winds up an attack");
+    assert.ok(player.burnUntil > hall.now && player.hp < hall.stats.maxHp, "contact applies burn damage");
+    assert.deepEqual(hall.map, map, "burrowing does not alter terrain");
+    player.burnUntil = 0;
+    advance();
+    assert.equal(worm.x, 10);
+    assert.equal(worm.y, 3, "the worm turns before the bedrock boundary");
+    assert.ok(occupies(worm, 7, 2) && strikable(hall, worm), "the tail remains hittable far from the head");
+    run(hall, 200);
+    assert.ok(player.burnUntil > hall.now, "the tail alone can set the player on fire");
+    worm.hp = 1;
+    run(hall, 16, {}, { x: 7.5, y: 2.5 });
+    assert.ok(!hall.monsters.includes(worm), "a swing can finish the worm through an exposed segment");
+    assert.equal(hall.pending.salamanders, 1, "the variant retains salamander kill credit");
+  } finally {
+    Math.random = random;
+  }
+}
+
+{
   const width = 32;
   const map = ["#".repeat(width), `#${".".repeat(width - 2)}#`, `#${".".repeat(width - 2)}#`, "#".repeat(width)].join("");
   const hall = newGame(-1);
   loadTrip(hall, { depth: 1, w: width, map, ladders: [], torches: [], satchel: {} }, 0);
   hall.depth = 7;
   hall.startedAt = -20_000;
-  const rollSpawn = (roll: number) => {
+  const rollSpawn = (roll: number, rolls: number[] = []) => {
     const random = Math.random;
-    Math.random = () => roll;
+    Math.random = () => rolls.shift() ?? roll;
     try {
       hall.nextSpawn = 0;
       step(hall, 16, none, null);
@@ -1423,6 +1473,9 @@ console.log("torch healing ok");
   assert.equal(hall.monsters.filter((m) => m.kind === DUERGAR_KIND && m.hp > 0 && !m.rare).length, 2, "raider packs resume afterward");
   rollSpawn(0.05);
   assert.ok(!hall.monsters.some((m) => m.rare && m.hp > 0), "an undead duergar can't join living raiders");
+  hall.monsters = [];
+  rollSpawn(0.9, [0.5, 0.9, 0.9, 0, 0]);
+  assert.ok(hall.monsters.some((m) => m.kind === SALAMANDER_KIND && m.wormBody), "a rare salamander can spawn as a Magma Worm");
 }
 
 {
@@ -1545,14 +1598,15 @@ console.log("traps ok");
   assert.equal(chilledWalk, p.dur * 1.5, "walking slows while chilled and recovers when the chill expires");
 }
 {
-  const p = { x: 5, y: 5 } as Parameters<typeof strikable>[0];
+  const g = newGame(-1);
+  g.player.x = g.player.y = 5;
   const foe = (x: number, y: number, fromX = x, fromY = y, t = 1, dur = 1) =>
     ({ x, y, fromX, fromY, t, dur }) as Parameters<typeof strikable>[1];
-  assert.ok(strikable(p, foe(6, 5)), "next to you");
-  assert.ok(!strikable(p, foe(7, 5)), "two tiles off is out of reach");
-  assert.ok(strikable(p, foe(7, 5, 6, 5, 10, 100)), "still hittable while it slides away");
-  assert.ok(strikable(p, foe(6, 6)), "diagonal below, in a dip");
-  assert.ok(strikable(p, foe(6, 6), 1) && !strikable(p, foe(6, 6), -1), "facing matters");
+  assert.ok(strikable(g, foe(6, 5)), "next to you");
+  assert.ok(!strikable(g, foe(7, 5)), "two tiles off is out of reach");
+  assert.ok(strikable(g, foe(7, 5, 6, 5, 10, 100)), "still hittable while it slides away");
+  assert.ok(strikable(g, foe(6, 6)), "diagonal below, in a dip");
+  assert.ok(strikable(g, foe(6, 6), 1) && !strikable(g, foe(6, 6), -1), "facing matters");
 }
 console.log("strikes ok");
 {
