@@ -564,7 +564,7 @@ export const ORE_ART = (
     ["Electrum", "#e3d27f"],
     ["Cold Iron", "#6f90ab"],
     ["Platinum", "#5898f2", { highlights: { highlight: "#ffffff", midtone: "#a4ccff" } }],
-    ["Fever Iron", "#e0503a"],
+    ["Thermium", "#e0503a"],
     ["Darksteel", "#7a8296"],
     ["Hizagkuur", "#c07a3a", { vein: HIZAGKUUR_VEIN }],
     ["Byeshk", "#a46ad6"],
