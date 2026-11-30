@@ -40,7 +40,7 @@ import {
 } from "./art/world";
 import { forgeUpgradeCost, type Goal, goalResources, goalsFor, pickGoal, progress, setPinnedGoal, usePinnedGoal } from "./goals";
 import { canAfford, compact, discounted, forgedOf, HOLDING_TIER, ownsHolding, statRows } from "./mine";
-import { oreIcon, TORCH } from "./render";
+import { HOLY_TORCH, oreIcon, TORCH } from "./render";
 import { play, type Sfx } from "./sound";
 import { EFFECT_ART } from "./Effects";
 import { Sprite } from "./Sprite";
@@ -811,6 +811,7 @@ export function Purse({ coins }: { coins: number }) {
 }
 
 const SELL_STEPS = [1, 10, 100];
+const torchBundleStock = (state: MiningState) => state.torchStock + (state.holyTorchStock ?? 0);
 
 export function MarketMenu({ config, state, onState }: MenuProps) {
   const { busy, run } = useRun(onState);
@@ -822,8 +823,8 @@ export function MarketMenu({ config, state, onState }: MenuProps) {
       blurb: `Pitch and rag on a stick. Your bundle holds ${config.maxTorchStock}.`,
       grid: TORCH[1],
       price: config.torchPrice,
-      have: `IN YOUR BUNDLE · ${state.torchStock} / ${config.maxTorchStock}`,
-      room: config.maxTorchStock - state.torchStock,
+      have: `IN YOUR BUNDLE · ${torchBundleStock(state)} / ${config.maxTorchStock}`,
+      room: config.maxTorchStock - torchBundleStock(state),
       counts: [1, 10],
     },
     {
@@ -1002,7 +1003,28 @@ export function ChurchMenu({ config, state, onState }: MenuProps) {
   const { busy, run } = useRun(onState);
   const prices = config.church ?? {};
   const maxMin = config.maxBlessingMinutes ?? 30;
-  const scrolls = [
+  const holyTorchFrom = config.holyTorchFrom;
+  const bombCap = state.bombCap ?? 3;
+  const bombs = state.bombs ?? 0;
+  const pouchCost = config.bombPouchOreCost && prices.bombPouch !== undefined
+    ? { ...config.bombPouchOreCost, coins: prices.bombPouch }
+    : null;
+  const resources = goalResources(state);
+  const supplies = [
+    ...(holyTorchFrom !== undefined && state.deepestDepth >= holyTorchFrom && prices.holyTorch !== undefined ? [{
+      key: "holyTorch",
+      ...WARES.holyTorch,
+      grid: HOLY_TORCH[1],
+      have: `${state.holyTorchStock ?? 0} HOLY · ${torchBundleStock(state)} / ${config.maxTorchStock} IN BUNDLE`,
+      room: config.maxTorchStock - torchBundleStock(state),
+    }] : []),
+    ...(prices.bomb !== undefined ? [{
+      key: "bomb",
+      ...WARES.bomb,
+      grid: bombSprite(),
+      have: `BOMBS CARRIED · ${bombs} / ${bombCap}`,
+      room: bombCap - bombs,
+    }] : []),
     {
       key: "greater",
       name: WARES.greater.name,
@@ -1032,7 +1054,10 @@ export function ChurchMenu({ config, state, onState }: MenuProps) {
     <>
       <div className={styles.marketHead}>
         <Sprite grid={priestSprite()} scale={2} label="Sister Maren" />
-        <p className={styles.quote}>"I light a candle for each of you at the lift bell. Come see me for a blessing before you go down."</p>
+        <p className={styles.quote}>
+          "I used to be a pirate. They held me in a cell on Gullrock, same place they held you. I had time to think in there.
+          When I got out, I lit my first candle here. Now I light one for each of you at the lift bell."
+        </p>
         <Purse coins={state.coins} />
       </div>
       <span className={styles.eyebrow}>Blessings</span>
@@ -1073,32 +1098,63 @@ export function ChurchMenu({ config, state, onState }: MenuProps) {
           );
         })}
       </div>
-      <span className={styles.eyebrow}>Scrolls and draughts</span>
+      <span className={styles.eyebrow}>Supplies</span>
       <div className={styles.pets}>
-        {scrolls.map((w) => {
+        {supplies.map((w) => {
           const price = prices[w.key] ?? 0;
+          const counts = w.key === "holyTorch" || (w.key === "bomb" && state.bombPouch) ? [1, 10] : [1];
           return (
             <div key={w.key} className={styles.pet}>
-              <Sprite grid={w.grid} scale={6} label={w.name} />
+              <Sprite grid={w.grid} scale={w.key === "holyTorch" ? 4 : 6} label={w.name} />
               <div className={styles.petBody}>
                 <b className={styles.pixel}>{w.name}</b>
                 <span className={styles.dim}>{w.blurb}</span>
                 <span className={styles.petMeta}>{w.have}</span>
                 <Coins n={price} have={state.coins} />
                 <div className={styles.btnRow}>
-                  <button
-                    type="button"
-                    className={`glass-btn-primary ${styles.actBtn}`}
-                    disabled={busy || w.room < 1 || state.coins < price}
-                    onClick={() => void run(() => churchBuy(w.key), () => `Bought ${w.name}`)}
-                  >
-                    {w.room < 1 ? "Full" : "Buy 1"}
-                  </button>
+                  {counts.map((n) => (
+                    <button
+                      key={n}
+                      type="button"
+                      className={`${n === 1 ? "glass-btn-primary" : "glass-btn-secondary"} ${styles.actBtn}`}
+                      disabled={busy || w.room < n || state.coins < price * n}
+                      onClick={() => void run(() => churchBuy(w.key, n), () => `Bought ${n} × ${w.name}`)}
+                    >
+                      {n === 1 && w.room < 1 ? "Full" : `Buy ${n}`}
+                    </button>
+                  ))}
                 </div>
               </div>
             </div>
           );
         })}
+        {pouchCost && (
+          <div className={styles.pet}>
+            <Sprite grid={item("satchel", 7)} scale={3} />
+            <div className={styles.petBody}>
+              <b className={styles.pixel}>Bomb Pouch</b>
+              <span className={styles.dim}>Permanently raises your bomb capacity to {config.bombPouchCap}.</span>
+              <span className={styles.dim}>"It's easier this way. :D"</span>
+              {state.bombPouch ? (
+                <span className={styles.petMeta}>UNLOCKED</span>
+              ) : (
+                <>
+                  <Cost cost={pouchCost} ores={resources} config={config} />
+                  <div className={styles.btnRow}>
+                    <button
+                      type="button"
+                      className={`glass-btn-primary ${styles.actBtn}`}
+                      disabled={busy || !canAfford(pouchCost, resources)}
+                      onClick={() => void run(() => churchBuy("bombPouch"), () => "Bomb Pouch unlocked")}
+                    >
+                      Unlock Bomb Pouch
+                    </button>
+                  </div>
+                </>
+              )}
+            </div>
+          </div>
+        )}
       </div>
     </>
   );
@@ -1190,7 +1246,7 @@ export function TraderMenu({
       <div className={styles.pets}>
         {wares.map(([key, price]) => {
           const full =
-            (key === "potion" && state.potions + (state.greaterPotions ?? 0) >= state.belt) || (key === "torch" && state.torchStock >= config.maxTorchStock);
+            (key === "potion" && state.potions + (state.greaterPotions ?? 0) >= state.belt) || (key === "torch" && torchBundleStock(state) >= config.maxTorchStock);
           const ware = WARES[key];
           return (
             <div key={key} className={`${styles.pet} ${SPELLS.has(key) || MOSS_ONLY.has(key) ? styles.petActive : ""}`}>

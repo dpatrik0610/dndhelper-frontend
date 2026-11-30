@@ -987,6 +987,8 @@
   left: 50%;
   bottom: 10px;
   transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100% - 20px);
   display: flex;
   flex-direction: column;
   align-items: stretch;
@@ -1000,6 +1002,8 @@
 
 .hotGroup {
   display: flex;
+  flex-wrap: wrap;
+  min-width: 0;
   gap: 4px;
 }
 
@@ -1240,6 +1244,7 @@
 
 .hotRow {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-end;
   gap: 14px;
 }

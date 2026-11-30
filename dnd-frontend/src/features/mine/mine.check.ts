@@ -128,7 +128,8 @@ const newGame = (pet: number, map = rows, liftY = 2) =>
       houseLevel: 1,
       firebolt: false,
       potions: 0,
-      maxTorches: 2,
+      torchStock: 2,
+      holyTorchStock: 0,
       overload: 1.5,
       pet:
         pet >= 0
@@ -1241,6 +1242,7 @@ console.log("loot popups ok");
 console.log("torchlight ok");
 {
   const g = newGame(-1);
+  g.liftY = 1;
   const p = g.player;
   g.map[at(9, 5)] = OPEN;
   g.map[at(9, 6)] = OPEN;
@@ -1252,7 +1254,28 @@ console.log("torchlight ok");
   assert.equal(p.hp, 1, "no healing in the dark");
   g.torches.add((p.y - 1) * g.W + p.x);
   step(g, 1000, none, null);
-  assert.ok(p.hp > 1, "torchlight mends wounds");
+  const normalHealing = p.hp - 1;
+  assert.ok(normalHealing > 0, "torchlight mends wounds");
+
+  const torchCell = at(9, 5);
+  g.torches.delete(torchCell);
+  assert.ok(!inTorchlight(g, 9 - TORCH_LIGHT * 2, 5), "the fixture is outside normal torchlight");
+  g.holyTorchStock = 1;
+  placeTorch(g, true);
+  placeTorch(g, true);
+  assert.deepEqual(takePending(g)?.holyTorches, [torchCell], "only one holy torch can be planted in the same spot");
+  assert.equal(g.holyTorchStock, 0);
+  assert.equal(g.torchStock, 2, "planting a holy torch spends no regular torch");
+  assert.ok(inTorchlight(g, 9 - TORCH_LIGHT * 2, 5), "holy light reaches twice as far");
+  assert.ok(!inTorchlight(g, 0, 5), "holy light stops beyond its range");
+  p.hp = 1;
+  step(g, 1000, none, null);
+  assert.ok(Math.abs(p.hp - 1 - normalHealing * 2) < 1e-9, "holy light heals twice as fast");
+
+  const tripMap = rows.map((row, y) => y === 5 ? `${row.slice(0, 9)}.${row.slice(10)}` : row).join("");
+  loadTrip(g, { depth: 1, map: tripMap, ladders: [], torches: [], holyTorches: [torchCell], satchel: {}, trader: null, motherlode: null, wares: null }, g.now);
+  assert.ok(g.holyTorches.has(torchCell) && g.torches.has(torchCell), "holy torches survive a trip reload");
+  assert.equal(g.seen[at(1, 5)], 1, "reloaded holy torches reveal the full radius");
 }
 console.log("torch healing ok");
 {

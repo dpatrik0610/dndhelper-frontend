@@ -7,7 +7,7 @@ import { type Grid, tint } from "./art/pixel";
 import { bombSprite, greaterPotionSprite, potionSprite, recallScroll, reviveScroll, scrollSprite } from "./art/world";
 import type { Drink } from "./engine";
 import { DASH_PERKS, forgedOf, HOLDING_TIER, ownsHolding, SET_BONUSES, setDoes, statLine, tiersOf, wearsHolding } from "./mine";
-import { TORCH } from "./render";
+import { HOLY_TORCH, TORCH } from "./render";
 import { Sprite } from "./Sprite";
 import styles from "./Mine.module.css";
 
@@ -50,7 +50,7 @@ function Square({
           aria-label={label}
           style={glow ? ({ "--glow": glow } as CSSProperties) : undefined}
           data-on={active || undefined}
-          aria-pressed={onClick ? !!active : undefined}
+          aria-pressed={onClick ? active : undefined}
           onMouseDown={(e) => e.preventDefault()}
           onClick={onClick}
         >
@@ -72,6 +72,8 @@ export function Hotbar({
   onDrink,
   bombs,
   torchesLeft,
+  holyTorchesLeft,
+  onHolyTorch,
   inMine,
   boltRef,
   top,
@@ -86,7 +88,9 @@ export function Hotbar({
   drink: Drink;
   onDrink: (d: Drink) => void;
   bombs: number;
-  torchesLeft: number | null;
+  torchesLeft: number;
+  holyTorchesLeft: number;
+  onHolyTorch: () => void;
   inMine: boolean;
   boltRef: RefObject<HTMLDivElement | null>;
   top?: ReactNode;
@@ -244,18 +248,34 @@ export function Hotbar({
           <Square
             grid={TORCH[1]}
             hotkey="T"
-            empty={torchesLeft !== null && torchesLeft <= 0}
-            count={torchesLeft === null ? undefined : String(torchesLeft)}
-            label={torchesLeft === null ? "Torches" : `Torches, ${torchesLeft} left`}
+            empty={torchesLeft <= 0}
+            count={String(torchesLeft)}
+            label={`Torches, ${torchesLeft} left`}
             tip={
               <>
-                <b>Torches</b>
-                {torchesLeft !== null && ` · ${torchesLeft} left`}
+                <b>Torches</b> · {torchesLeft} left
                 <br />
                 {inMine ? "T plants one above your head. Wounds only mend in torchlight, and monsters never spawn near one." : `Hesk sells them at camp, ${config.torchPrice} coins each.`}
               </>
             }
           />
+          {((config.holyTorchFrom !== undefined && state.deepestDepth >= config.holyTorchFrom) || holyTorchesLeft > 0) && (
+            <Square
+              grid={HOLY_TORCH[1]}
+              hotkey="Y"
+              empty={holyTorchesLeft <= 0}
+              count={String(holyTorchesLeft)}
+              label={`Holy torches, ${holyTorchesLeft} left`}
+              onClick={inMine && holyTorchesLeft > 0 ? onHolyTorch : undefined}
+              tip={
+                <>
+                  <b>Holy Torch</b> · {holyTorchesLeft} left
+                  <br />
+                  {inMine ? "Press Y or click to plant one. Its blue light reaches twice as far and heals twice as fast." : "Sister Maren sells holy torches at the chapel."}
+                </>
+              }
+            />
+          )}
           <Square
             grid={scrollSprite(!!state.fireball)}
             hotkey="F"
@@ -316,7 +336,7 @@ export function Hotbar({
             tip={
               <>
                 <b>Blasting Bomb</b> × {bombs} / {state.bombCap ?? 3} · B readies one, B again lights it at the cursor. It levels everything within 7 tiles
-                and hits you for 200 (less armor) if you're inside the ring.{bombs <= 0 && " Moss sells them down in the mine."}
+                and hits you for 200 (less armor) if you're inside the ring.{bombs <= 0 && " Sister Maren and Moss sell them."}
               </>
             }
           />

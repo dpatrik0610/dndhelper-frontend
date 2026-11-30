@@ -48,7 +48,7 @@ import {
   MIMIC,
   lightRadius,
   CHARTED,
-  TORCH_LIGHT,
+  torchRange,
   LIFT_LIGHT,
   frostVentCells,
   trapCycle,
@@ -213,10 +213,10 @@ const LADDER: Grid = (() => {
   );
 })();
 
-const torchGrid = (f: boolean): Grid => {
-  const Y = "#fff3a0";
-  const O = "#ffd23f";
-  const R = "#ff8a2a";
+const torchGrid = (f: boolean, holy = false): Grid => {
+  const Y = holy ? "#e0f8ff" : "#fff3a0";
+  const O = holy ? "#7dd3fc" : "#ffd23f";
+  const R = holy ? "#3b82f6" : "#ff8a2a";
   const w = "#6b4423";
   const W = "#8a5a30";
   const k = "#2a2a32";
@@ -233,6 +233,7 @@ const torchGrid = (f: boolean): Grid => {
   ];
 };
 export const TORCH = [torchGrid(false), torchGrid(true)];
+export const HOLY_TORCH = [torchGrid(false, true), torchGrid(true, true)];
 
 const sealTile = (depth: number): Grid => {
   const g = stoneTile(depth, 99).map((row) => row.map((c) => mix(c as string, "#000000", 0.35)));
@@ -949,7 +950,10 @@ export function createRenderer(canvas: HTMLCanvasElement, overlay?: HTMLCanvasEl
       };
       if (g.target >= 0) brackets(g.target, 1);
       for (const i of g.splash) brackets(i, 0.45);
-      for (const i of g.torches) draw(TORCH[flick ? 1 : 0], (i % g.W) * T + ox + 6, Math.floor(i / g.W) * T + oy + 5);
+      for (const i of g.torches) {
+        const torch = g.holyTorches.has(i) ? HOLY_TORCH : TORCH;
+        draw(torch[flick ? 1 : 0], (i % g.W) * T + ox + 6, Math.floor(i / g.W) * T + oy + 5);
+      }
       drawTraps(ctx, g, ox, oy, calm);
       drawHazards(ctx, g, ox, oy);
       if (g.trader >= 0) {
@@ -1430,7 +1434,7 @@ export function createRenderer(canvas: HTMLCanvasElement, overlay?: HTMLCanvasEl
       glow(dctx, headX, headY, (lightRadius(g) + (g.asleep ? -0.8 : 0)) * T + fl, black, 1);
       glow(dctx, lx + 23, ly - 20, LIFT_LIGHT * T + fl, black, 1);
       for (const i of g.torches)
-        glow(dctx, (i % g.W) * T + ox + 8, Math.floor(i / g.W) * T + oy + 6, TORCH_LIGHT * T + fl, black, 0.95);
+        glow(dctx, (i % g.W) * T + ox + 8, Math.floor(i / g.W) * T + oy + 6, torchRange(g, i) * T + fl, black, 0.95);
       for (const b of g.bolts) glow(dctx, b.x * T + ox, b.y * T + oy, (b.big ? 2.6 : 1.8) * T, black, 0.95);
       for (const f of g.fuses) glow(dctx, (f.i % g.W) * T + ox + 8, Math.floor(f.i / g.W) * T + oy + 8, 1.6 * T, black, 0.8);
       for (const s of g.spits) glow(dctx, s.x * T + ox, s.y * T + oy, 3 * T, black, 0.95);
@@ -1522,7 +1526,7 @@ export function createRenderer(canvas: HTMLCanvasElement, overlay?: HTMLCanvasEl
 
     ctx.globalCompositeOperation = "lighter";
     for (const i of g.torches)
-      glow(ctx, (i % g.W) * T + ox + 8, Math.floor(i / g.W) * T + oy + 6, TORCH_LIGHT * T, [255, 150, 60], 0.2);
+      glow(ctx, (i % g.W) * T + ox + 8, Math.floor(i / g.W) * T + oy + 6, torchRange(g, i) * T, g.holyTorches.has(i) ? [90, 170, 255] : [255, 150, 60], 0.2);
     for (const t of g.traps)
       if (g.seen[t.i] && (t.key === "magma" || (t.key === "geyser" && trapCycle(g, t)?.active)))
         glow(ctx, (t.i % g.W) * T + ox + 8, Math.floor(t.i / g.W) * T + oy + 12, 1.4 * T, [255, 110, 40], 0.22);

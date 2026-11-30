@@ -239,6 +239,7 @@ export interface Pending {
   breaks: Break[];
   ladders: number[];
   torches: number[];
+  holyTorches: number[];
   kills: number;
   salamanders: number;
   mimics: number[];
@@ -276,7 +277,8 @@ export interface GameSetup {
   greater?: number;
   drink?: Drink;
   potions: number;
-  maxTorches: number;
+  torchStock: number;
+  holyTorchStock: number;
   overload: number;
 }
 
@@ -292,6 +294,7 @@ export interface Game extends GameSetup {
   dmg: Map<number, { d: number; s: number; c: number; t: number }>;
   ladders: Set<number>;
   torches: Set<number>;
+  holyTorches: Set<number>;
   seen: Uint8Array;
   dist: Int16Array;
   player: Player;
@@ -693,6 +696,7 @@ function loadCamp(g: Game, now: number, home: boolean) {
   });
   g.ladders = new Set();
   g.torches = new Set();
+  g.holyTorches = new Set();
   g.seen = new Uint8Array(CAMP.W * CAMP.H).fill(1);
   g.dist = new Int16Array(CAMP.W * CAMP.H);
   g.carried = 0;
@@ -784,7 +788,8 @@ export function loadTrip(g: Game, trip: MiningTrip, now: number) {
   g.H = trip.map.length / g.W;
   g.map = Uint8Array.from(trip.map, (ch) => ch.charCodeAt(0));
   g.ladders = new Set(trip.ladders);
-  g.torches = new Set(trip.torches);
+  g.holyTorches = new Set(trip.holyTorches ?? []);
+  g.torches = new Set([...trip.torches, ...g.holyTorches]);
   g.seen = new Uint8Array(g.W * g.H);
   g.dist = new Int16Array(g.W * g.H);
   g.dmg.clear();
@@ -821,7 +826,7 @@ export function loadTrip(g: Game, trip: MiningTrip, now: number) {
   if (trip.hp != null) p.hp = Math.min(g.stats.maxHp, trip.hp);
   if (p.hp <= 0) g.fainted = true;
   g.sent = vitals(g);
-  for (const i of g.torches) markSeen(g, i % g.W, Math.floor(i / g.W), TORCH_LIGHT);
+  for (const i of g.torches) markSeen(g, i % g.W, Math.floor(i / g.W), torchRange(g, i));
   markSeen(g, g.liftX + 1, g.liftY - 1, LIFT_LIGHT);
 }
 
@@ -829,6 +834,7 @@ export const emptyPending = (): Pending => ({
   breaks: [],
   ladders: [],
   torches: [],
+  holyTorches: [],
   kills: 0,
   salamanders: 0,
   mimics: [],
@@ -847,7 +853,7 @@ export function takePending(g: Game): Pending | null {
   const now = vitals(g);
   const still = now.hp === g.sent.hp && now.pos === g.sent.pos;
   const quiet = !Object.keys(p.feats).length && !p.unlocked.length;
-  if (!p.breaks.length && !p.ladders.length && !p.torches.length && !p.kills && !p.mimics.length && !p.drank && !p.drankGreater && !p.bombs.length && !p.wyrm && quiet && still)
+  if (!p.breaks.length && !p.ladders.length && !p.torches.length && !p.holyTorches.length && !p.kills && !p.mimics.length && !p.drank && !p.drankGreater && !p.bombs.length && !p.wyrm && quiet && still)
     return null;
   g.pending = emptyPending();
   g.sent = now;
@@ -864,7 +870,10 @@ export function feat(g: Game, key: string, n = 1) {
 }
 
 export const TORCH_LIGHT = 4;
+export const HOLY_TORCH_LIGHT = TORCH_LIGHT * 2;
+export const torchRange = (g: Game, at: number) => g.holyTorches.has(at) ? HOLY_TORCH_LIGHT : TORCH_LIGHT;
 const REST_MS = 3000;
+const TORCH_REGEN = 0.03;
 
 export const lightRadius = (g: Game) =>
   g.camp
@@ -887,11 +896,17 @@ export const LIFT_LIGHT = 5;
 export const byLiftTorch = (g: Game, x: number, y: number) =>
   !g.camp && (x - g.liftX - 1) ** 2 + (y - g.liftY + 1) ** 2 <= LIFT_LIGHT * LIFT_LIGHT;
 
-export const inTorchlight = (g: Game, x: number, y: number) => {
-  if (byLiftTorch(g, x, y)) return true;
-  for (const t of g.torches) if (((t % g.W) - x) ** 2 + (Math.floor(t / g.W) - y) ** 2 <= TORCH_LIGHT * TORCH_LIGHT) return true;
-  return false;
+const torchRecovery = (g: Game, x: number, y: number) => {
+  if (byLiftTorch(g, x, y)) return TORCH_REGEN * 2;
+  let recovery = 0;
+  for (const t of g.torches) {
+    if (((t % g.W) - x) ** 2 + (Math.floor(t / g.W) - y) ** 2 > torchRange(g, t) ** 2) continue;
+    if (g.holyTorches.has(t)) return TORCH_REGEN * 2;
+    recovery = TORCH_REGEN;
+  }
+  return recovery;
 };
+export const inTorchlight = (g: Game, x: number, y: number) => torchRecovery(g, x, y) > 0;
 
 export const atLift = (g: Game) => g.player.y === g.liftY && Math.abs(g.player.x - g.liftX) <= 1;
 
@@ -919,16 +934,24 @@ function addLadder(g: Game, x: number, y: number) {
   if (g.feats.ladder === 40) feat(g, "stairway");
 }
 
-export function placeTorch(g: Game) {
+export function placeTorch(g: Game, holy = false) {
   const p = g.player;
   const i = (p.y - 1) * g.W + p.x;
-  if (g.torches.has(i) || !isOpen(g, p.x, p.y - 1)) return;
-  if (g.torches.size >= g.maxTorches) return sayOnce(g, "torches", "Out of torches. Hesk sells them up at camp.", "#ff8a6a");
+  if (g.camp || g.torches.has(i) || !isOpen(g, p.x, p.y - 1)) return;
+  if (holy) {
+    if (g.holyTorchStock <= 0) return sayOnce(g, "holyTorches", "Out of holy torches. Sister Maren sells them at the chapel.", "#7dd3fc");
+    g.holyTorchStock--;
+    g.holyTorches.add(i);
+    g.pending.holyTorches.push(i);
+  } else {
+    if (g.torchStock <= 0) return sayOnce(g, "torches", "Out of torches. Hesk sells them up at camp.", "#ff8a6a");
+    g.torchStock--;
+    g.pending.torches.push(i);
+  }
   g.torches.add(i);
-  g.pending.torches.push(i);
   g.sfx.push("torch");
   feat(g, "torch");
-  markSeen(g, p.x, p.y - 1, TORCH_LIGHT);
+  markSeen(g, p.x, p.y - 1, torchRange(g, i));
 }
 
 function swing(g: Game) {
@@ -1225,7 +1248,7 @@ export const bombCell = (g: Game) => {
 export function bombKey(g: Game) {
   if (g.camp || g.fainted || g.asleep) return;
   if (!g.bombArmed) {
-    if ((g.bombs ?? 0) <= 0) return sayOnce(g, "nobomb", "No bombs left. Moss sells them down here.", "#ff8a6a");
+    if ((g.bombs ?? 0) <= 0) return sayOnce(g, "nobomb", "No bombs left. Try Moss or Sister Maren.", "#ff8a6a");
     g.bombArmed = true;
     sayOnce(g, "bombAim", "Point at an open spot and press B again to light it. Esc puts it away.", "#ffb347");
     return;
@@ -2054,7 +2077,7 @@ const unlit = (g: Game, x: number, y: number) => {
   const lit = lightRadius(g) + 1.5;
   if ((x - p.x) ** 2 + (y - p.y) ** 2 <= lit * lit) return false;
   if (Math.abs(x - g.liftX) <= 5 && Math.abs(y - g.liftY) <= 4) return false;
-  for (const t of g.torches) if (((t % g.W) - x) ** 2 + (Math.floor(t / g.W) - y) ** 2 < (TORCH_LIGHT + 1.5) ** 2) return false;
+  for (const t of g.torches) if (((t % g.W) - x) ** 2 + (Math.floor(t / g.W) - y) ** 2 < (torchRange(g, t) + 1.5) ** 2) return false;
   return true;
 };
 
@@ -2559,8 +2582,7 @@ function stepEffects(g: Game, dt: number) {
 function stepPlayer(g: Game, dt: number, keys: Keys, aim: Aim) {
   const p = g.player;
   const max = g.stats.maxHp;
-  const resting = g.now - p.lastHurt > REST_MS && inTorchlight(g, p.x, p.y - 1);
-  const rest = resting ? (byLiftTorch(g, p.x, p.y - 1) ? 0.06 : 0.03) : 0;
+  const rest = g.now - p.lastHurt > REST_MS ? torchRecovery(g, p.x, p.y - 1) : 0;
   const poisoned = g.now < p.poisonUntil;
   const regen = poisoned ? 0 : (g.pet?.key === "wisp" ? 0.03 : 0) + rest + (blessed(g, "regen") ? BLESSED_REGEN : 0);
   p.hp = Math.min(max, p.hp + max * regen * (dt / 1000));

@@ -107,6 +107,9 @@ export interface MiningConfig {
   foxNeeds: number;
   houses: HouseInfo[];
   maxTorchStock: number;
+  holyTorchFrom?: number;
+  bombPouchOreCost?: OreCounts;
+  bombPouchCap?: number;
   torchPrice: number;
   potionPrice: number;
   fireboltPrice: number;
@@ -124,6 +127,7 @@ export interface MiningTrip {
   map: string;
   ladders: number[];
   torches: number[];
+  holyTorches?: number[];
   satchel: OreCounts;
   trader: number | null;
   motherlode: number | null;
@@ -175,6 +179,7 @@ export interface MiningState {
   recalls?: number;
   bombs?: number;
   bombCap?: number;
+  bombPouch?: boolean;
   greaterPotions?: number;
   blessings?: Record<string, number>;
   foxRevealed: boolean;
@@ -192,6 +197,7 @@ export interface MiningState {
   coins: number;
   houseLevel: number;
   torchStock: number;
+  holyTorchStock?: number;
   belt: number;
   prices: OreCounts;
   quests?: MiningQuest[];
@@ -208,6 +214,7 @@ export interface DigRequest {
   breaks: Break[];
   ladders: number[];
   torches: number[];
+  holyTorches?: number[];
   kills: number;
   mimics: number[];
   drank: number;
@@ -235,6 +242,8 @@ export interface DigResult {
   quests?: MiningQuest[];
   feats?: Record<string, number> | null;
   wyrmKills?: number | null;
+  torchStock?: number;
+  holyTorchStock?: number;
 }
 
 export interface MiningScore {
@@ -265,7 +274,8 @@ export const smeltAlloy = (key: string, count: number) => post<MiningState>(`/sm
 export const buyPet = (key: string) => post<MiningState>(`/pets/${key}`);
 export const trade = (item: string) => post<MiningState>(`/trade/${item}`);
 export const buyWare = (item: string, count: number) => post<MiningState>(`/buy/${item}/${count}`);
-export const churchBuy = (item: string) => post<MiningState>(`/church/${item}`);
+export const churchBuy = (item: string, count = 1) =>
+  post<MiningState>(`/church/${item}${count === 1 ? "" : `?count=${count}`}`);
 export const reviveDelver = () => post<MiningState>("/revive");
 export const recallHome = () => post<MiningState>("/recall");
 export const sellOre = (key: string, amount: number) => post<MiningState>(`/sell/${key}/${amount}`);

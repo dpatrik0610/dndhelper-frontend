@@ -139,7 +139,7 @@ const MENU_TITLES: Record<Station, [string, string]> = {
   market: ["Hesk Saltpenny's Market", "Sell ore to Hesk and stock up on torches and draughts."],
   shop: ["Pip Tinkerwhistle's Menagerie", "One friend follows you down at a time."],
   house: ["Home", "Rest here or put some coin toward a better house on Saltbell Isle."],
-  church: ["Saltbell Chapel", "Sister Maren keeps a candle lit for every delver below. Coin buys blessings, scrolls and draughts."],
+  church: ["Saltbell Chapel", "Sister Maren keeps a candle lit for every delver below and sells supplies for the mine."],
   ship: ["The Obsidian Gale", "Captain Morg pays well for ore, alloy bars and monster hunts, as long as you beat the clock."],
   trader: ["Moss, the wandering peddler", "He'll be gone by the next trip."],
 };
@@ -246,8 +246,15 @@ export function PlayView({
     setGoalOpen(open);
     localStorage.setItem(GOAL_OPEN_KEY, open ? "1" : "0");
   };
-  const [torchesUsed, setTorchesUsed] = useState(trip?.torches.length ?? 0);
-  const [torchCap, setTorchCap] = useState(state.torchStock + (trip?.torches.length ?? 0));
+  const [torchesLeft, setTorchesLeft] = useState(state.torchStock);
+  const [holyTorchesLeft, setHolyTorchesLeft] = useState(state.holyTorchStock ?? 0);
+  const plantHolyTorch = () => {
+    const g = gameRef.current;
+    if (g && startedRef.current && !g.fainted && !g.riding) {
+      noteInput(g);
+      placeTorch(g, true);
+    }
+  };
   const boltRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -373,6 +380,8 @@ export function PlayView({
     if (s.trip && g && !g.camp) {
       loadTrip(g, s.trip, g.now);
       resetPending(g);
+      g.torchStock = s.torchStock;
+      g.holyTorchStock = s.holyTorchStock ?? 0;
       g.bombs = s.bombs ?? 0;
       g.greater = s.greaterPotions ?? 0;
       setSatchel(s.trip.satchel);
@@ -466,6 +475,8 @@ export function PlayView({
           const broke = res.trip.depth !== g.depth;
           loadTrip(g, res.trip, g.now);
           resetPending(g);
+          g.torchStock = res.torchStock ?? g.torchStock;
+          g.holyTorchStock = res.holyTorchStock ?? g.holyTorchStock;
           setDepth(res.trip.depth);
           if (broke)
             pushNote({
@@ -611,7 +622,8 @@ export function PlayView({
         bombs: s.bombs ?? 0,
         greater: s.greaterPotions ?? 0,
         drink: localStorage.getItem(DRINK_KEY) === "greater" ? "greater" : "potion",
-        maxTorches: s.torchStock + (trip?.torches.length ?? 0),
+        torchStock: s.torchStock,
+        holyTorchStock: s.holyTorchStock ?? 0,
         overload: config.overload,
       },
       trip,
@@ -621,7 +633,6 @@ export function PlayView({
     firstLoad.current = false;
     setBlessings(g, s.blessings);
     if (!trip && s.nodesBroken === 0) sayOnce(g, "arrival", ARRIVAL, "#e8dcc0");
-    setTorchCap(g.maxTorches);
     gameRef.current = g;
     const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
     const draw = createRenderer(canvas, text, calm);
@@ -658,6 +669,7 @@ export function PlayView({
     let wasBombs = -1;
     let wasGreater = -1;
     let wasTorches = -1;
+    let wasHolyTorches = -1;
     let seenHurt = g.player.lastHurt;
     let wasLow = false;
     let wasBurning = false;
@@ -736,10 +748,13 @@ export function PlayView({
         setBombs(wasBombs);
       }
       if (boltRef.current) boltRef.current.style.height = `${Math.max(0, (g.nextBolt - g.now) / BOLT_MS) * 100}%`;
-      const used = g.camp ? 0 : g.torches.size;
-      if (used !== wasTorches) {
-        wasTorches = used;
-        setTorchesUsed(used);
+      if (g.torchStock !== wasTorches) {
+        wasTorches = g.torchStock;
+        setTorchesLeft(wasTorches);
+      }
+      if (g.holyTorchStock !== wasHolyTorches) {
+        wasHolyTorches = g.holyTorchStock;
+        setHolyTorchesLeft(wasHolyTorches);
       }
       const sn = !g.camp && g.player.y >= g.H - 4;
       if (sn !== wasSeal) {
@@ -789,6 +804,8 @@ export function PlayView({
         g.bombArmed = false;
       }
       if (e.code === "KeyT" && !g.camp) placeTorch(g);
+      if (e.code === "KeyY" && !g.fainted && !g.riding && config.holyTorchFrom !== undefined && stateRef.current.deepestDepth >= config.holyTorchFrom)
+        placeTorch(g, true);
       if (e.code === "KeyF") castBolt(g, g.hover);
       if (e.code === "KeyQ") drinkPotion(g);
       if (e.code === "KeyB") bombKey(g);
@@ -864,10 +881,7 @@ export function PlayView({
       g.bombs = s.bombs ?? 0;
       g.greater = s.greaterPotions ?? 0;
       g.boons = new Set(s.trip?.boons ?? []);
-      if (item === "torch") {
-        g.maxTorches++;
-        setTorchCap(g.maxTorches);
-      }
+      if (item === "torch") g.torchStock++;
     }
     setPotions(s.potions);
     setMossWares(s.trip?.wares ?? null);
@@ -1169,6 +1183,7 @@ export function PlayView({
                 </span>
                 <span>
                   <kbd>T</kbd> torch
+                  {config.holyTorchFrom !== undefined && state.deepestDepth >= config.holyTorchFrom && <> · <kbd>Y</kbd> holy torch</>}
                 </span>
                 {state.firebolt && (
                   <span>
@@ -1223,7 +1238,7 @@ export function PlayView({
                 </div>
                 <TraderMenu
                   config={config}
-                  state={{ ...state, potions, trip: trip && { ...trip, wares: mossWares ?? trip.wares } }}
+                  state={{ ...state, potions, torchStock: torchesLeft, holyTorchStock: holyTorchesLeft, trip: trip && { ...trip, wares: mossWares ?? trip.wares } }}
                   satchel={satchel}
                   onTrade={onTrade}
                   onSell={onMossSell}
@@ -1301,7 +1316,9 @@ export function PlayView({
           drink={drink}
           onDrink={pickDrink}
           bombs={bombs}
-          torchesLeft={trip ? torchCap - torchesUsed : state.torchStock}
+          torchesLeft={trip ? torchesLeft : state.torchStock}
+          holyTorchesLeft={trip ? holyTorchesLeft : state.holyTorchStock ?? 0}
+          onHolyTorch={plantHolyTorch}
           inMine={!!trip}
           boltRef={boltRef}
           onEquip={(slot, tier) => swap(() => equipGear(slot, tier))}

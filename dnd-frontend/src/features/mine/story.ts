@@ -136,7 +136,11 @@ export const WARES: Record<string, { name: string; blurb: string }> = {
   },
   bomb: {
     name: "Blasting Bomb",
-    blurb: "Press B to ready it. Aim at an open tile and press B again to light the fuse. After two seconds, the blast clears rock, ore and treasure within 7 tiles. It can hit you for 200 damage before armor. Carry up to 3 bombs, or 5 with a tier 7 satchel.",
+    blurb: "Press B to ready it. Aim at an open tile and press B again to light the fuse. After two seconds, the blast clears rock, ore and treasure within 7 tiles. It can hit you for 200 damage before armor.",
+  },
+  holyTorch: {
+    name: "Holy Torch",
+    blurb: "Its blue light reaches twice as far and heals you twice as fast as a regular torch. Press Y to plant one.",
   },
   revive: {
     name: "Scroll of Second Breath",
