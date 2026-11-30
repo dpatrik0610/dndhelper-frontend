@@ -1497,20 +1497,35 @@
 
 .sellList {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(330px, 100%), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(250px, 100%), 1fr));
   gap: 4px 12px;
   margin: 6px 0 10px;
 }
 
 .sellRow {
   display: grid;
-  grid-template-columns: 16px minmax(0, 1fr) auto auto;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-rows: 1fr auto;
   align-items: center;
-  gap: 8px;
-  padding: 3px 6px;
+  gap: 4px 8px;
+  padding: 6px 8px;
   border-radius: 4px;
   background: rgba(255, 255, 255, 0.03);
   font-size: 0.8125rem;
+}
+
+.sellRow .oreName {
+  overflow: visible;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.sellRow .dim {
+  text-align: right;
+}
+
+.sellRow .btnRow {
+  grid-column: 1 / -1;
 }
 
 .sellRow .actBtn {
