@@ -3,6 +3,7 @@ import { type Grid, raster } from "./pixel";
 export type PetArt = {
   name: string;
   tier: number;
+  attackDamage?: number;
   fly?: boolean;
   cleave?: boolean;
   light?: string;
@@ -152,6 +153,7 @@ export const PET_ART: PetArt[] = (
     {
       name: "Dancing Sword",
       tier: 5,
+      attackDamage: 120,
       fly: true,
       cleave: true,
       does: "Flies into battle and cleaves up to two nearby enemies for 60% of the main hit's damage.",

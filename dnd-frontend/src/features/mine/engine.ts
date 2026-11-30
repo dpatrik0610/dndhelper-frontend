@@ -2585,7 +2585,7 @@ function stepPet(g: Game, dt: number) {
     return;
   pet.nextHit = g.now + 1000;
   pet.hopUntil = g.now + (pet.art.cleave ? SWORD_SWING_MS : 160);
-  const dmg = Math.round(3 * 2.4 ** (pet.art.tier - 1));
+  const dmg = pet.art.attackDamage ?? Math.round(3 * 2.4 ** (pet.art.tier - 1));
   const name = pet.art.name;
   if (pet.key === "dragon") {
     burst(g, (pet.px + 0.5 + pet.face * 0.6) * T, (pet.py + 0.4) * T, "#ff8a2a", 10, 1.6);
