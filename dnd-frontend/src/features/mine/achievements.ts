@@ -53,7 +53,7 @@ const BEASTS: [kind: number, icon: string, name: string, desc: string][] = [
   [3, "🕷️", "Web Developer", "Defeat 25 Cave Spiders."],
   [4, "💀", "Rest in Pieces", "Defeat 25 Skeleton Miners."],
   [5, "🔥", "Fire Drill", "Defeat 25 Magma Mephits."],
-  [6, "🪓", "Grey Matter", "Defeat 25 Duergar Raiders."],
+  [6, "🪓", "Grey Matter", "Defeat 25 duergar."],
   [7, "🦎", "Cold Blooded", "Defeat 25 Salamanders."],
   [8, "🧊", "Jelly Wrestler", "Defeat 25 Gelatinous Cubes."],
   [9, "🪨", "Stone Cold", "Defeat 25 Xorns."],

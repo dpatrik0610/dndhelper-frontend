@@ -308,7 +308,7 @@ export function Hotbar({
                 <br />
                 {inMine
                   ? torch === "holy"
-                    ? "T plants one with twice the light range and healing rate of a regular torch."
+                    ? "T plants one with twice the light range and healing rate of a regular torch. Undead in its light lose 8% of their maximum health per second."
                     : "T plants one above your head. Wounds mend in torchlight, and monsters never spawn near one."
                   : torch === "holy"
                     ? "Sister Maren sells holy torches at the chapel."

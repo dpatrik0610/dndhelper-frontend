@@ -18,6 +18,7 @@ import {
   bombKey,
   BOMB_SELF_DMG,
   occupies,
+  DUERGAR_KIND,
   SKELETON_KIND,
   WYRM_KIND,
   CUBE_KIND,
@@ -1278,6 +1279,99 @@ console.log("torchlight ok");
   assert.equal(g.seen[at(1, 5)], 1, "reloaded holy torches reveal the full radius");
 }
 console.log("torch healing ok");
+
+{
+  const width = 32;
+  const map = ["#".repeat(width), `#${".".repeat(width - 2)}#`, `#${".".repeat(width - 2)}#`, "#".repeat(width)].join("");
+  const hall = newGame(-1);
+  loadTrip(hall, { depth: 1, w: width, map, ladders: [], torches: [], satchel: {} }, 0);
+  hall.depth = 7;
+  hall.startedAt = -20_000;
+  const rollSpawn = (roll: number) => {
+    const random = Math.random;
+    Math.random = () => roll;
+    try {
+      hall.nextSpawn = 0;
+      step(hall, 16, none, null);
+    } finally {
+      Math.random = random;
+    }
+  };
+  rollSpawn(0.05);
+  const [undead] = hall.monsters;
+  assert.equal(undead.def.name, "Undead Duergar");
+  assert.equal(undead.ward, 0);
+  assert.equal(undead.maxHp, 20, "the rare duergar has 40% more health than a raider, rounded");
+  assert.equal(hall.monsters.length, 1, "an undead duergar replaces the entire duergar pack");
+  rollSpawn(0.2);
+  assert.equal(hall.monsters.length, 1, "later duergar rolls are blocked while the undead duergar lives");
+  rollSpawn(0.9);
+  assert.ok(hall.monsters.some((m) => m.kind === 7), "other species still spawn");
+  undead.hp = 0;
+  rollSpawn(0.2);
+  assert.equal(hall.monsters.filter((m) => m.kind === DUERGAR_KIND && m.hp > 0 && !m.rare).length, 2, "raider packs resume afterward");
+  rollSpawn(0.05);
+  assert.ok(!hall.monsters.some((m) => m.rare && m.hp > 0), "an undead duergar can't join living raiders");
+}
+
+{
+  const hall = newGame(-1);
+  hall.stats = { ...hall.stats, armor: 0.5 };
+  const undead = rarify(hall, addMonster(hall, DUERGAR_KIND, hall.player.x + 1, hall.player.y), true);
+  undead.hp = 10;
+  undead.dmg = 10;
+  const strike = () => {
+    undead.windupUntil = hall.now + 1;
+    step(hall, 16, none, null);
+  };
+  strike();
+  assert.equal(hall.player.hp, hall.stats.maxHp - 5);
+  assert.equal(undead.hp, 12.5, "lifesteal uses damage after armor");
+  hall.player.invulnUntil = hall.now + 100;
+  strike();
+  assert.equal(undead.hp, 12.5, "a dodged strike heals nothing");
+  hall.player.invulnUntil = 0;
+  undead.hp = undead.maxHp - 1;
+  strike();
+  assert.equal(undead.hp, undead.maxHp, "lifesteal cannot overheal");
+  undead.hp = 10;
+  hall.player.hp = 2;
+  strike();
+  assert.equal(undead.hp, 11, "lifesteal excludes overkill damage");
+}
+
+{
+  const hall = newGame(-1, ["############", "#..........#", "#..........#", "############"]);
+  const skeleton = addMonster(hall, SKELETON_KIND, 9, 2);
+  const zombie = rarify(hall, addMonster(hall, SKELETON_KIND, 4, 2), true);
+  const undead = rarify(hall, addMonster(hall, DUERGAR_KIND, 5, 2), true);
+  const outside = addMonster(hall, SKELETON_KIND, 10, 2);
+  const rat = addMonster(hall, 1, 2, 2);
+  for (const m of hall.monsters) m.nextHit = m.nextMove = m.nextThrow = 1e12;
+  const first = at(1, 2);
+  const second = at(2, 2);
+  hall.torches.add(first).add(second);
+  step(hall, 1000, none, null);
+  assert.ok(hall.monsters.every((m) => m.hp === m.maxHp), "regular torchlight harms nothing");
+  hall.holyTorches.add(first);
+  const exposed = [skeleton, zombie, undead];
+  step(hall, 1000, none, null);
+  for (const m of exposed) assert.ok(Math.abs(m.hp / m.maxHp - 0.92) < 1e-9, "one second burns 8% of max HP");
+  assert.equal(outside.hp, outside.maxHp, "holy damage stops at the light radius");
+  assert.equal(rat.hp, rat.maxHp, "holy light spares living enemies");
+  hall.holyTorches.add(second);
+  step(hall, 1000, none, null);
+  for (const m of exposed) assert.ok(Math.abs(m.hp / m.maxHp - 0.84) < 1e-9, "overlapping torches burn at the same rate");
+  skeleton.hp = undead.hp = 1;
+  step(hall, 1000, none, null);
+  assert.ok(skeleton.revived && skeleton.hp > 0, "holy damage honors the skeleton's one revive");
+  assert.equal(hall.pending.feats.kill6, 1, "a holy torch kill counts toward duergar kills");
+  skeleton.hp = 1;
+  step(hall, 1000, none, null);
+  assert.ok(!hall.monsters.includes(skeleton), "holy damage can finish a revived skeleton");
+}
+console.log("undead duergar and holy torch combat ok");
+
 {
   const TW = 40;
   const map = new Uint8Array(TW * 10).fill(STONE);

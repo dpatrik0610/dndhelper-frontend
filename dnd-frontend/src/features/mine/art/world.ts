@@ -507,10 +507,18 @@ export const RARE: Record<number, Enemy> = {
     pal: { x: "#141a10", b: "#8aa86a", B: "#5e7a48", k: "#4a3a2a", y: "#9a8a5a", r: "#c86aff" },
     rows: ENEMIES[3].rows,
   },
+  6: {
+    name: "Undead Duergar",
+    depth: 6,
+    threat: "Rare · Life Drainer",
+    does: "It fights alone with no psionic ward. Its strikes heal it, and holy torchlight burns it.",
+    duergar: true,
+    pal: { ...DUERGAR_PAL, s: "#a8bdb0", S: "#536b61", e: "#d188ff", u: "#373243", U: "#625575" },
+  },
 };
 
 export const enemySprite = (e: Enemy): Grid =>
-  e.duergar ? raster(DUERGAR, DUERGAR_PAL) : raster(e.rows ?? [], e.pal ?? {});
+  e.duergar ? raster(DUERGAR, e.pal ?? DUERGAR_PAL) : raster(e.rows ?? [], e.pal ?? {});
 
 const HIZAGKUUR_VEIN = raster(
   [

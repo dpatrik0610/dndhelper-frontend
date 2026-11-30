@@ -25,6 +25,7 @@ export const isChest = (c: number) => c === MIMIC || CHESTS.includes(c);
 const MOTHERLODE_RADIUS = 4.5;
 const HUM_RADIUS = 12;
 export const MIMIC_KIND = 11;
+export const DUERGAR_KIND = 6;
 export const GRAB_NEED = 10;
 export const GRAB_MS = 6000;
 const GRAB_BITE_MS = 1000;
@@ -149,6 +150,7 @@ export interface Monster extends Tween {
   slowUntil: number;
   burnUntil: number;
   nextBurn: number;
+  holyExposureMs: number;
   windupUntil: number;
   ward: number;
   poise: number;
@@ -355,7 +357,7 @@ export const KINDS: Record<number, Kind> = {
   3: { hp: 0.9, dmg: 1, move: 340, windup: 380, poise: 1 },
   4: { hp: 1.1, dmg: 1, move: 480, windup: 380, poise: 2 },
   5: { hp: 0.8, dmg: 1, move: 300, windup: 340, poise: 1 },
-  6: { hp: 1.2, dmg: 1.3, move: 420, windup: 340, poise: 2, ward: 2 },
+  [DUERGAR_KIND]: { hp: 1.2, dmg: 1.3, move: 420, windup: 340, poise: 2, ward: 2 },
   7: { hp: 1.1, dmg: 1.1, move: 400, windup: 300, poise: 2 },
   8: { hp: 1.6, dmg: 1.6, move: 800, windup: 440, poise: 3 },
   9: { hp: 1.3, dmg: 1.2, move: 560, windup: 300, poise: 2, tunnel: true },
@@ -428,9 +430,10 @@ export const RARE_CHANCE = 0.12;
 export const ROT_RANGE = 2;
 export const POISON_MS = 5000;
 const POISON_TICK_MS = 800;
-export const isZombie = (m: Monster) => m.rare && m.kind === 4;
-
 export const SKELETON_KIND = 4;
+export const isZombie = (m: Monster) => m.rare && m.kind === SKELETON_KIND;
+const isUndeadDuergar = (m: Monster) => m.rare && m.kind === DUERGAR_KIND;
+const DUERGAR_LIFESTEAL = 0.5;
 export const LOB_WINDUP_MS = 650;
 const LOB_FIRST_MS = 2500;
 const LOB_EVERY_MS = 9000;
@@ -454,7 +457,7 @@ const sees = (g: Game, ax: number, ay: number, bx: number, by: number) => {
 
 export const PET_LIGHT: Record<string, number> = { moth: 3.5, wisp: 5, fox: 10 };
 
-const rand = Math.random;
+const rand = () => Math.random();
 
 export const cellAt = (g: Game, x: number, y: number) =>
   x < 0 || y < 0 || x >= g.W || y >= g.H ? BEDROCK : g.map[y * g.W + x];
@@ -873,6 +876,11 @@ export function feat(g: Game, key: string, n = 1) {
 export const TORCH_LIGHT = 4;
 export const HOLY_TORCH_LIGHT = TORCH_LIGHT * 2;
 export const torchRange = (g: Game, at: number) => g.holyTorches.has(at) ? HOLY_TORCH_LIGHT : TORCH_LIGHT;
+const HOLY_TORCH_TICK_MS = 1000;
+const HOLY_TORCH_DAMAGE = 0.08;
+const HOLY_TORCH_COLOR = "#7dd3fc";
+const withinTorchRange = (g: Game, t: number, x: number, y: number) =>
+  ((t % g.W) - x) ** 2 + (Math.floor(t / g.W) - y) ** 2 <= torchRange(g, t) ** 2;
 const REST_MS = 3000;
 const TORCH_REGEN = 0.03;
 
@@ -901,7 +909,7 @@ const torchRecovery = (g: Game, x: number, y: number) => {
   if (byLiftTorch(g, x, y)) return TORCH_REGEN * 2;
   let recovery = 0;
   for (const t of g.torches) {
-    if (((t % g.W) - x) ** 2 + (Math.floor(t / g.W) - y) ** 2 > torchRange(g, t) ** 2) continue;
+    if (!withinTorchRange(g, t, x, y)) continue;
     if (g.holyTorches.has(t)) return TORCH_REGEN * 2;
     recovery = TORCH_REGEN;
   }
@@ -1203,6 +1211,7 @@ export function addMonster(g: Game, kind: number, x: number, y: number, gen = 0)
     slowUntil: 0,
     burnUntil: 0,
     nextBurn: 0,
+    holyExposureMs: 0,
     windupUntil: 0,
     ward: spec.ward ?? 0,
     poise: gen ? 1 : spec.poise,
@@ -1280,7 +1289,7 @@ function explode(g: Game, at: number) {
   markSeen(g, cx, cy, BOMB_RADIUS + 1);
   for (const m of liveMonsters(g))
     if (cellsOf(m).some(([x, y]) => inBlast(x - cx, y - cy)))
-      damageMonster(g, m, Math.round(g.stats.power * BOMB_HIT), false, null, !isWyrm(m) && m.kind !== ELEMENTAL_KIND);
+      damageMonster(g, m, Math.round(g.stats.power * BOMB_HIT), false, null, !isWyrm(m) && m.kind !== ELEMENTAL_KIND ? "fire" : "physical");
   const p = g.player;
   if (inBlast(p.x - cx, p.y - cy) || inBlast(p.x - cx, p.y - 1 - cy)) {
     const hp = p.hp;
@@ -1481,7 +1490,7 @@ function boltImpact(g: Game, b: Bolt, foe: Monster | null) {
   } else burst(g, b.x * T, b.y * T, foe ? "#ffb347" : "#ff8a2a", foe ? 16 : 10, foe ? 2.2 : 1.6);
   for (const m of targets) {
     const crit = rand() < g.stats.critZone;
-    damageMonster(g, m, boltHit(g.stats, b.big, crit), crit, null, true);
+    damageMonster(g, m, boltHit(g.stats, b.big, crit), crit, null, "fire");
     if (g.stats.setBonus === 7 && m.hp > 0) {
       m.burnUntil = g.now + 3000;
       m.nextBurn = g.now + 600;
@@ -1580,7 +1589,8 @@ function shove(g: Game, m: Monster) {
   if (p.t >= p.dur && isOpen(g, p.x + dir, p.y) && isOpen(g, p.x + dir, p.y - 1)) tweenTo(p, p.x + dir, p.y, 120);
 }
 
-function damageMonster(g: Game, m: Monster, dmg: number, crit: boolean, byPet: string | null, fire = false) {
+function damageMonster(g: Game, m: Monster, dmg: number, crit: boolean, byPet: string | null, element: "physical" | "fire" | "holy" = "physical") {
+  const fire = element === "fire";
   const cx = (m.x + (isWyrm(m) ? WYRM_W / 2 : 0.5)) * T;
   const cy = (m.y - (isWyrm(m) ? WYRM_H - 1 : 0)) * T;
   if ((isWyrm(m) || m.kind === ELEMENTAL_KIND) && fire) {
@@ -1635,11 +1645,13 @@ function damageMonster(g: Game, m: Monster, dmg: number, crit: boolean, byPet: s
   if (hide && !byPet) sayOnce(g, "stonehide", "Its stone hide blocks a quarter of the blow. Crits and fire bite in full.", "#c9b8a0");
   m.hp -= dealt;
   g.sfx.push(crit ? "crit" : hide ? "clang" : "hit");
-  say(g, cx, cy, String(Math.round(dealt)), crit ? "#ffe066" : fire ? "#ffab65" : hide ? "#a59c8e" : "#ffffff", 600);
-  burst(g, cx, cy + 8, "#ffffff", crit ? 6 : 3);
+  const holy = element === "holy";
+  const color = crit ? "#ffe066" : fire ? "#ffab65" : holy ? HOLY_TORCH_COLOR : hide ? "#a59c8e" : "#ffffff";
+  say(g, cx, cy, String(Math.round(dealt)), color, 600);
+  burst(g, cx, cy + 8, holy ? HOLY_TORCH_COLOR : "#ffffff", crit ? 6 : 3);
   if (crit) impact(g, cx, cy + 8, "strike", 16);
   if (m.hp > 0) return;
-  if (m.kind === 4 && !crit && !m.revived && !byPet) {
+  if (m.kind === SKELETON_KIND && !crit && !m.revived && !byPet) {
     m.revived = true;
     m.hp = Math.ceil(m.maxHp / 2);
     tell(g, "It pulls itself back together!", "#e8e0cc");
@@ -1731,7 +1743,7 @@ function dashStrike(g: Game, m: Monster) {
   const crit = set === 10;
   const dmg = dashHit(g.stats);
   say(g, (m.x + 0.5) * T, m.y * T - 12, "Dash strike!", dashColor(set), 600);
-  damageMonster(g, m, Math.round(dmg), crit, null, set === 7);
+  damageMonster(g, m, Math.round(dmg), crit, null, set === 7 ? "fire" : "physical");
   if (m.hp <= 0) {
     feat(g, "dashKill");
     return;
@@ -2087,9 +2099,11 @@ function spawn(g: Game, alarm = false) {
   const cap = 2 + Math.floor(g.depth / 3) + (alarm ? 2 : 0);
   const dark = inTorchlight(g, p.x, p.y - 1) ? 1 : 0.55;
   g.nextSpawn = g.now + Math.max(10_000, 26_000 - g.depth * 1500) * (0.7 + rand() * 0.6) * dark;
-  if (hasLivingWyrm(g) || liveMonsters(g).length >= cap) return;
+  const active = liveMonsters(g);
+  if (hasLivingWyrm(g) || active.length >= cap) return;
   const base = g.depth > 1 && rand() < 0.3 ? g.depth - 1 : g.depth;
   const kind = base === SALAMANDER_KIND && rand() < ELEMENTAL_SHARE ? ELEMENTAL_KIND : base;
+  if (kind === DUERGAR_KIND && active.some(isUndeadDuergar)) return;
   const spec = KINDS[kind];
   const cells: number[] = [];
   for (let i = 0; i < g.dist.length; i++) {
@@ -2107,13 +2121,17 @@ function spawn(g: Game, alarm = false) {
   if (!cells.length) return;
   const at = cells[Math.floor(rand() * cells.length)];
   const x = at % g.W;
-  rarify(g, addMonster(g, kind, x, Math.floor(at / g.W)));
-  const pack = (rand() < 0.2 + g.depth * 0.04 ? 1 : 0) + (g.depth >= 5 && rand() < 0.15 ? 1 : 0);
-  const near = cells
-    .filter((i) => i !== at && Math.abs((i % g.W) - x) + Math.abs(Math.floor(i / g.W) - Math.floor(at / g.W)) <= 4)
-    .sort(() => rand() - 0.5);
-  for (const i of near.slice(0, Math.min(pack, cap - liveMonsters(g).length)))
-    rarify(g, addMonster(g, kind, i % g.W, Math.floor(i / g.W)));
+  const lead = rarify(g, addMonster(g, kind, x, Math.floor(at / g.W)));
+  if (!isUndeadDuergar(lead)) {
+    const pack = (rand() < 0.2 + g.depth * 0.04 ? 1 : 0) + (g.depth >= 5 && rand() < 0.15 ? 1 : 0);
+    const near = cells
+      .filter((i) => i !== at && Math.abs((i % g.W) - x) + Math.abs(Math.floor(i / g.W) - Math.floor(at / g.W)) <= 4)
+      .sort(() => rand() - 0.5);
+    for (const i of near.slice(0, Math.min(pack, cap - active.length - 1))) {
+      const ally = addMonster(g, kind, i % g.W, Math.floor(i / g.W));
+      if (kind !== DUERGAR_KIND) rarify(g, ally);
+    }
+  }
   const pet = g.petActor;
   if (pet?.key === "bat")
     say(g, (pet.px + 0.5) * T, (pet.py - 1) * T, x < p.x ? "← Squeak!" : "Squeak! →", "#d07a8c", 1600);
@@ -2121,10 +2139,12 @@ function spawn(g: Game, alarm = false) {
 
 export function rarify(g: Game, m: Monster, force = false) {
   const def = RARE[m.kind];
-  if (!def || (!force && rand() >= RARE_CHANCE)) return m;
+  if (!def || m.rare || (!force && rand() >= RARE_CHANCE)) return m;
+  if (m.kind === DUERGAR_KIND && g.monsters.some((o) => o !== m && o.kind === DUERGAR_KIND && !o.leaving && o.hp > 0)) return m;
   m.rare = true;
   m.def = def;
   m.hp = m.maxHp = Math.round(m.maxHp * 1.4);
+  if (isUndeadDuergar(m)) m.ward = 0;
   burst(g, (m.x + 0.5) * T, m.y * T + 8, m.kind === 3 ? "#9ae05a" : "#c86aff", 10, 1.6);
   return m;
 }
@@ -2187,6 +2207,21 @@ function stepEmbers(g: Game) {
   }
 }
 
+function stepHolyTorch(g: Game, m: Monster, dt: number) {
+  if (!g.holyTorches.size || (m.kind !== SKELETON_KIND && !isUndeadDuergar(m))) return;
+  const { x, y } = drawPos(m);
+  for (const t of g.holyTorches) {
+    if (!withinTorchRange(g, t, x, y)) continue;
+    m.holyExposureMs += dt;
+    if (m.holyExposureMs >= HOLY_TORCH_TICK_MS) {
+      const ticks = Math.floor(m.holyExposureMs / HOLY_TORCH_TICK_MS);
+      m.holyExposureMs -= ticks * HOLY_TORCH_TICK_MS;
+      damageMonster(g, m, m.maxHp * HOLY_TORCH_DAMAGE * ticks, false, null, "holy");
+    }
+    break;
+  }
+}
+
 function stepMonsters(g: Game, dt: number) {
   const p = g.player;
   for (const m of g.monsters) {
@@ -2195,8 +2230,10 @@ function stepMonsters(g: Game, dt: number) {
     if (g.now < m.burnUntil && g.now >= m.nextBurn && m.hp > 0) {
       m.nextBurn = g.now + 600;
       burst(g, (m.x + 0.5) * T, (m.y + 0.5) * T, "#ff8a2a", 5, 1.2);
-      damageMonster(g, m, Math.max(1, Math.round(g.stats.power * 0.4)), false, null, true);
+      damageMonster(g, m, Math.max(1, Math.round(g.stats.power * 0.4)), false, null, "fire");
     }
+    if (m.hp <= 0) continue;
+    stepHolyTorch(g, m, dt);
     if (m.hp <= 0) continue;
     if (isWyrm(m)) {
       stepWyrm(g, m);
@@ -2226,7 +2263,14 @@ function stepMonsters(g: Game, dt: number) {
       if (reaches(p, m) && !m.dmg) shove(g, m);
       else if (inReach(p, m)) {
         const before = p.hp;
-        hurt(g, m.dmg, isZombie(m) ? "#c86aff" : undefined);
+        hurt(g, m.dmg, isZombie(m) || isUndeadDuergar(m) ? "#c86aff" : undefined);
+        if (isUndeadDuergar(m)) {
+          const healed = Math.min(m.maxHp - m.hp, (before - p.hp) * DUERGAR_LIFESTEAL);
+          if (healed > 0) {
+            m.hp += healed;
+            say(g, (m.x + 0.5) * T, m.y * T - 8, `+${Math.round(healed)}`, "#9ae05a", 800);
+          }
+        }
         if (p.hp < before && m.kind === 3 && m.rare) {
           if (g.now >= p.poisonUntil) say(g, (p.x + 0.5) * T, (p.y - 2) * T, "Poisoned!", "#9ae05a", 900);
           p.poisonUntil = g.now + POISON_MS;
