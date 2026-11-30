@@ -49,8 +49,6 @@ export function ReforgedPortalPage({ mode }: ReforgedPortalPageProps) {
     setBusy(true);
     try {
       const response = await loginUser({ username, password: loginPassVal });
-      localStorage.setItem("authToken", response.token);
-      localStorage.setItem("username", username);
       setIsRedirecting(true);
       processToken(response.token);
       await useUiStore.getState().fetchSettings();

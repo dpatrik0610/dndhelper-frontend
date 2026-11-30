@@ -1,13 +1,14 @@
 import { useEffect, useState, useRef } from "react";
 import {
-  HubConnection,
+  type HubConnection,
   HubConnectionBuilder,
   LogLevel,
 } from "@microsoft/signalr";
 import { useNavigate } from "react-router";
 import { notifications } from "@mantine/notifications";
 import { showNotification } from "@components/Notification/Notification";
-import { useToken, useCurrentUserId } from "@store/auth/authSelectors";
+import { useCurrentUserId } from "@store/auth/authSelectors";
+import { getHubAccessToken } from "@store/auth/authSession";
 import { useSubtleRollStore } from "@store/ui/subtleRollStore";
 import { useUiStore } from "@store/ui/uiStore";
 
@@ -31,7 +32,6 @@ export const useSignalR = () => {
   const [isConnected, setIsConnected] = useState(false);
   const connectionRef = useRef<HubConnection | null>(null);
 
-  const token = useToken();
   const userId = useCurrentUserId();
   const openSubtleRoll = useSubtleRollStore((state) => state.openRoll);
   const navigate = useNavigate();
@@ -46,7 +46,7 @@ export const useSignalR = () => {
   }, [openSubtleRoll]);
 
   useEffect(() => {
-    if (!token || !userId) {
+    if (!userId) {
       console.debug("Not authenticated, skipping SignalR connection");
       setIsConnected(false);
       setConnection(null);
@@ -61,7 +61,7 @@ export const useSignalR = () => {
 
     const newConnection = new HubConnectionBuilder()
       // The hub puts each connection in its own user group, read from the token.
-      .withUrl(`${baseUrl}/hubs/notifications`, { accessTokenFactory: () => token })
+      .withUrl(`${baseUrl}/hubs/notifications`, { accessTokenFactory: getHubAccessToken })
       .withAutomaticReconnect({
         nextRetryDelayInMilliseconds: (retryContext) => {
           if (retryContext.previousRetryCount === 0) return 0;
@@ -198,7 +198,7 @@ export const useSignalR = () => {
       newConnection.off("MusicLibraryChanged");
       newConnection.stop();
     };
-  }, [token, userId]);
+  }, [userId]);
 
   return {
     connection,

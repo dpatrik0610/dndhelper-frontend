@@ -6,12 +6,12 @@ import { useDisclosure } from "@mantine/hooks";
 import { useEffect, useMemo, lazy, Suspense } from "react";
 import Sidebar from "@features/navigation/Sidebar/Sidebar";
 import PrivateRoute from "@components/PrivateRoute";
-import { useIsSuperAdmin, useToken } from "@store/auth/authSelectors";
+import { useCurrentUserId, useIsSuperAdmin } from "@store/auth/authSelectors";
 import { useIsDm } from "@store/campaign/campaignSelectors";
 import { useCampaignStore } from "@store/campaign/campaignStore";
 import { useMusicStore } from "@store/music/musicStore";
 import { useCharacterList } from "@store/character/characterSelectors";
-import { useTokenExpiryGuard } from "@features/auth/hooks/useTokenExpiryGuard";
+import { useAuthSession } from "@features/auth/hooks/useAuthSession";
 import { useBootstrapCharacters } from "@features/profile/hooks/useBootstrapCharacters";
 import { useEquipmentInventoryEffects } from "@hooks/useEquipmentInventoryEffects";
 import { AppBackground } from "@components/layout/AppBackground";
@@ -105,7 +105,7 @@ function AppRoutes() {
   const isChronicleRoute = location.pathname === "/chronicle";
   const showSidebar = !hideSidebarRoutes.includes(location.pathname) && !isTableRoute && !isChronicleRoute;
 
-  const token = useToken();
+  const userId = useCurrentUserId();
   const characters = useCharacterList();
   const isDm = useIsDm();
   const isSuperAdmin = useIsSuperAdmin();
@@ -115,16 +115,10 @@ function AppRoutes() {
   const listening = useMusicStore((s) => s.listening);
   const musicCampaignId = useMusicStore((s) => s.campaignId);
 
-  const localToken = useMemo(() => {
-    if (!token) return null;
-    return localStorage.getItem("authToken");
-  }, [token]);
-  const activeToken = token ?? localToken ?? null;
-
   const fetchSettings = useUiStore((s) => s.fetchSettings);
   const { uiScale, reduceMotion, performanceMode, floatingChat, adminStyle } = useUiStore((s) => s.prefs);
   // Everywhere signed in except a joined table, whose side panel has the chat.
-  const showFloatingChat = floatingChat && !!activeToken && !hideSidebarRoutes.includes(location.pathname) && !location.pathname.startsWith("/table/");
+  const showFloatingChat = floatingChat && !!userId && !hideSidebarRoutes.includes(location.pathname) && !location.pathname.startsWith("/table/");
 
   // Site prefs on <html>: rem-based Mantine sizes follow the root font size; the data flags drive
   // the global overrides in styles/sitePrefs.css (and reach Mantine portals too).
@@ -135,19 +129,19 @@ function AppRoutes() {
     root.toggleAttribute("data-performance", performanceMode);
   }, [uiScale, reduceMotion, performanceMode]);
 
-  useTokenExpiryGuard(token, localToken);
-  useBootstrapCharacters(activeToken, characters.length);
+  useAuthSession();
+  useBootstrapCharacters(userId, characters.length);
   useEquipmentInventoryEffects();
-  usePrefetchPages(!!activeToken, isDm, isSuperAdmin);
+  usePrefetchPages(!!userId, isDm, isSuperAdmin);
 
   // My campaigns (and a valid current one) on every sign-in / reload.
   useEffect(() => {
-    if (activeToken) void reloadCampaigns();
-  }, [activeToken, reloadCampaigns]);
+    if (userId) void reloadCampaigns();
+  }, [userId, reloadCampaigns]);
 
   useEffect(() => {
-    void openMusic(activeToken ? selectedCampaignId : null);
-  }, [activeToken, selectedCampaignId, openMusic]);
+    void openMusic(userId ? selectedCampaignId : null);
+  }, [userId, selectedCampaignId, openMusic]);
 
   // Top-level section ("spells" for /spells/Fireball). Changing it replays the page enter animation
   // and scrolls to top; moving within a section (e.g. between spells) does neither.
@@ -157,10 +151,10 @@ function AppRoutes() {
   }, [section]);
 
   useEffect(() => {
-    if (activeToken) {
+    if (userId) {
       void fetchSettings();
     }
-  }, [activeToken, fetchSettings]);
+  }, [userId, fetchSettings]);
 
   useEffect(() => {
     if (opened && location.pathname === "/login") handlers.close();
@@ -301,7 +295,7 @@ function AppRoutes() {
         </div>
       </AppShell.Main>
 
-      {activeToken && !hideSidebarRoutes.includes(location.pathname) && !isChronicleRoute && <GlobalSearch />}
+      {userId && !hideSidebarRoutes.includes(location.pathname) && !isChronicleRoute && <GlobalSearch />}
 
       {showFloatingChat && (
         <Suspense fallback={null}>

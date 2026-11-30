@@ -85,7 +85,8 @@ export const registerAuthStoreGuards = () => {
   registered = true;
 
   useAuthStore.subscribe((next, prev) => {
-    if (next.id === prev?.id && next.roles === prev?.roles) return;
+    if (next.id === prev.id && next.roles.length === prev.roles.length
+      && next.roles.every((role) => prev.roles.includes(role))) return;
 
     clearScopedStores();
 

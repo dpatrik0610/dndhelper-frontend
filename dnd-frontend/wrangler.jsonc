@@ -1,8 +1,10 @@
 {
   "name": "dndreforged",
+  "main": "./dist/auth-session-worker.js",
   "compatibility_date": "2026-11-10",
   "assets": {
     "directory": "./dist",
+    "run_worker_first": ["/api/auth/session/*"],
     "not_found_handling": "single-page-application"
   },
   // Lets `wrangler preview` give each non-production branch its own preview URL.

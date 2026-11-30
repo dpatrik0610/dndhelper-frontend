@@ -1,5 +1,5 @@
 import { apiClient } from "@api/apiClient";
-import { getAuthTokenSafe } from "@store/auth/authUtils";
+import { getAccessToken } from "@store/auth/authSession";
 import type { Easing, MusicLibrary, MusicState, Repeat, SkipKind } from "@appTypes/Music";
 
 const base = (campaignId: string) => `/campaigns/${campaignId}/music`;
@@ -58,12 +58,13 @@ export const library = {
   playAmbience: (c: string, collectionId: string | null) => send(c, "ambience", "PUT", { collectionId }),
 };
 
-export function uploadWithProgress(campaignId: string, path: string, form: FormData, onProgress?: (f: number) => void) {
+export async function uploadWithProgress(campaignId: string, path: string, form: FormData, onProgress?: (f: number) => void) {
+  const token = await getAccessToken();
+  if (!token) throw new Error("Authentication required");
   return new Promise<void>((resolve, reject) => {
     const x = new XMLHttpRequest();
     x.open("POST", `${import.meta.env.VITE_API_BASE}${base(campaignId)}/${path}`);
-    const token = getAuthTokenSafe();
-    if (token) x.setRequestHeader("Authorization", `Bearer ${token}`);
+    x.setRequestHeader("Authorization", `Bearer ${token}`);
     x.setRequestHeader("X-Campaign-Id", campaignId);
     if (onProgress) x.upload.onprogress = (e) => e.lengthComputable && onProgress(e.loaded / e.total);
     x.onload = () => {

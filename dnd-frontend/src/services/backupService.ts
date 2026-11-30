@@ -1,4 +1,4 @@
-import { getAuthTokenSafe } from "@store/auth/authUtils";
+import { apiFetch } from "@api/apiClient";
 
 const baseUrl = "/Backup";
 
@@ -10,15 +10,6 @@ interface BackupFile {
 
 interface RestoreResponse {
   message: string;
-}
-
-function getApiBase() {
-  return import.meta.env.VITE_API_BASE;
-}
-
-function buildAuthHeaders(): HeadersInit {
-  const token = getAuthTokenSafe();
-  return token ? { Authorization: `Bearer ${token}` } : {};
 }
 
 function parseFileName(disposition: string | null, fallback: string) {
@@ -50,9 +41,8 @@ async function handleError(res: Response): Promise<never> {
 }
 
 export async function exportCollection(collectionName: string): Promise<BackupFile> {
-  const res = await fetch(`${getApiBase()}${baseUrl}/${encodeURIComponent(collectionName)}`, {
+  const res = await apiFetch(`${baseUrl}/${encodeURIComponent(collectionName)}`, {
     method: "GET",
-    headers: buildAuthHeaders(),
   });
 
   if (!res.ok) await handleError(res);
@@ -66,9 +56,8 @@ export async function exportCollection(collectionName: string): Promise<BackupFi
 }
 
 export async function exportAllCollections(): Promise<BackupFile> {
-  const res = await fetch(`${getApiBase()}${baseUrl}/all`, {
+  const res = await apiFetch(`${baseUrl}/all`, {
     method: "GET",
-    headers: buildAuthHeaders(),
   });
 
   if (!res.ok) await handleError(res);
@@ -89,26 +78,24 @@ export async function restoreCollection(collectionName: string, file: File): Pro
   const formData = new FormData();
   formData.append("file", file);
 
-  const res = await fetch(`${getApiBase()}${baseUrl}/${encodeURIComponent(collectionName)}/restore`, {
+  const res = await apiFetch(`${baseUrl}/${encodeURIComponent(collectionName)}/restore`, {
     method: "POST",
-    headers: buildAuthHeaders(),
     body: formData,
   });
 
   if (!res.ok) await handleError(res);
 
   const raw = await res.text();
-  const parsed = (() => {
-    try {
-      return raw ? JSON.parse(raw) : null;
-    } catch {
-      return null;
-    }
-  })();
+  let parsed: { message?: string } | null = null;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    // Plain text responses carry the message directly.
+  }
 
   const message =
-    (parsed as any)?.message ||
-    (raw && raw.trim()) ||
+    parsed?.message ||
+    raw.trim() ||
     res.statusText ||
     `Collection '${collectionName}' restored.`;
 

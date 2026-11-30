@@ -1,20 +1,14 @@
 ﻿import { useAuthStore } from "@store/auth/authStore";
-import { decodeToken } from "./decodeToken";
+import { decodeToken } from "@utils/decodeToken";
 
-export const processToken = (token: string) =>{
-    const decoded = decodeToken(token);
+export function processToken(token: string) {
+  const decoded = decodeToken(token);
+  if (!decoded?.id || !decoded.username) throw new Error("Failed to decode token");
 
-    if (!decoded) throw new Error("Failed to decode token");
-    try{
-        useAuthStore.getState().setAuthData({
-            token: token,
-            id: decoded.id || "",
-            username: decoded.username || "",
-            roles: decoded.roles || [],
-        });
-    }
-    catch(ex) {
-        console.error(`Error setting auth data: ${ex}`)
-        throw Error(`${ex}`);
-    }
+  useAuthStore.getState().setAuthData({
+    token,
+    id: decoded.id,
+    username: decoded.username,
+    roles: decoded.roles,
+  });
 }

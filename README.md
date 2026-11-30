@@ -38,3 +38,6 @@ Set API URL in `./dnd-frontend/.env`:
 
 ```
 VITE_API_BASE=http://localhost:5000/api
+```
+
+Run `bun run build` before deploying with Wrangler. The build generates the worker that uses `VITE_API_BASE` to forward sign-in, registration, session renewal, and sign-out. The refresh cookie stays on the frontend origin.

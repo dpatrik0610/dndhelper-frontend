@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
-import { HubConnection, HubConnectionBuilder, HubConnectionState, LogLevel } from "@microsoft/signalr";
+import { type HubConnection, HubConnectionBuilder, HubConnectionState, LogLevel } from "@microsoft/signalr";
 import { showNotification } from "@components/Notification/Notification";
-import { apiClient } from "@api/apiClient";
-import { useToken } from "@store/auth/authSelectors";
-import { useAuthStore } from "@store/auth/authStore";
+import { apiClient, apiFetch } from "@api/apiClient";
+import { useCurrentUserId } from "@store/auth/authSelectors";
+import { getHubAccessToken } from "@store/auth/authSession";
 import { forgetLastTable, useTabletopStore } from "@store/tabletop/tabletopStore";
 import type {
   AoeTemplate,
@@ -33,10 +33,8 @@ export const resolveImageUrl = (url: string | null | undefined) => url || undefi
 export async function uploadTableImage(tableId: string, file: File, kind: "map" | "token"): Promise<string | null> {
   const body = new FormData();
   body.append("file", file);
-  const token = useAuthStore.getState().token;
-  const res = await fetch(`${API_BASE}/tabletop/${tableId}/images?kind=${kind}`, {
+  const res = await apiFetch(`/tabletop/${tableId}/images?kind=${kind}`, {
     method: "POST",
-    headers: token ? { Authorization: `Bearer ${token}` } : {},
     body,
   });
   const json = await res.json().catch(() => ({}));
@@ -128,15 +126,15 @@ export const tabletop = {
 
 /** Connects to /hubs/tabletop and, when a code is given, joins that table and keeps the store in sync. */
 export function useTabletopHub(code: string | undefined) {
-  const token = useToken();
+  const userId = useCurrentUserId();
   const [connection, setConnection] = useState<HubConnection | null>(null);
 
   useEffect(() => {
-    if (!token) return;
+    if (!userId) return;
     const store = useTabletopStore.getState;
 
     const conn = new HubConnectionBuilder()
-      .withUrl(`${API_ORIGIN}/hubs/tabletop`, { accessTokenFactory: () => useAuthStore.getState().token ?? "" })
+      .withUrl(`${API_ORIGIN}/hubs/tabletop`, { accessTokenFactory: getHubAccessToken })
       // Keep trying forever (1s, 2s, 4s … capped at 30s): an API restart can take longer than the default ~42s.
       .withAutomaticReconnect({ nextRetryDelayInMilliseconds: ({ previousRetryCount }) => retryDelay(previousRetryCount) })
       .configureLogging(LogLevel.Warning)
@@ -210,7 +208,7 @@ export function useTabletopHub(code: string | undefined) {
       store().setConnected(false);
       void conn.stop();
     };
-  }, [token]);
+  }, [userId]);
 
   useEffect(() => {
     if (!connection || !code) return;

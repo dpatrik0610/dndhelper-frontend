@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
-import { HubConnection, HubConnectionBuilder, HubConnectionState, LogLevel } from "@microsoft/signalr";
+import { type HubConnection, HubConnectionBuilder, HubConnectionState, LogLevel } from "@microsoft/signalr";
 import { showNotification } from "@components/Notification/Notification";
-import { useToken } from "@store/auth/authSelectors";
+import { useCurrentUserId } from "@store/auth/authSelectors";
+import { getHubAccessToken } from "@store/auth/authSession";
 import { useAuthStore } from "@store/auth/authStore";
 import { useChatStore } from "@store/chat/chatStore";
 import { useCampaignStore } from "@store/campaign/campaignStore";
@@ -80,14 +81,14 @@ export const chat = {
  * Mount it once per page: the tabletop for its campaign, the floating chat for the picked one.
  */
 export function useChatHub(campaignId: string | null) {
-  const token = useToken();
+  const userId = useCurrentUserId();
   const [connection, setConnection] = useState<HubConnection | null>(null);
 
   useEffect(() => {
-    if (!token) return;
+    if (!userId) return;
     const store = useChatStore.getState;
     const conn = new HubConnectionBuilder()
-      .withUrl(`${API_ORIGIN}/hubs/chat`, { accessTokenFactory: () => useAuthStore.getState().token ?? "" })
+      .withUrl(`${API_ORIGIN}/hubs/chat`, { accessTokenFactory: getHubAccessToken })
       .withAutomaticReconnect({ nextRetryDelayInMilliseconds: ({ previousRetryCount }) => retryDelay(previousRetryCount) })
       .configureLogging(LogLevel.Warning)
       .build();
@@ -165,7 +166,7 @@ export function useChatHub(campaignId: string | null) {
       store().reset();
       void conn.stop();
     };
-  }, [token]);
+  }, [userId]);
 
   useEffect(() => {
     if (!connection) return;
