@@ -1566,36 +1566,55 @@ console.log("traps ok");
   g.stats = { ...g.stats, maxHp: 100 };
   g.info = { ...g.info, monsterDamage: 32 };
   g.traps = [{ i: at(4, 2), key: "frost", phase: 0, armedAt: 0, sprung: false, fireAt: 0, firedAt: -1e9, hitCycle: -1, target: -1 }];
+  const fire = addMonster(g, ELEMENTAL_KIND, 5, 1);
+  const lateFire = addMonster(g, ELEMENTAL_KIND, 7, 2);
+  const rat = addMonster(g, 1, 4, 2);
+  for (const m of g.monsters) m.nextHit = m.nextMove = Infinity;
   p.hp = 100;
   p.x = p.fromX = 6;
   g.now = 2500;
   step(g, 16, none, null);
   assert.equal(p.hp, 100, "the frost warning is safe");
+  assert.equal(fire.hp, fire.maxHp, "the warning does not damage Fire Elementals");
 
   g.now = 3000;
   p.x = p.fromX = 7;
   step(g, 16, none, null);
   assert.equal(p.hp, 100, "the gust only reaches two tiles sideways");
+  assert.equal(fire.hp, fire.maxHp - 1, "an active vent damages an elemental even with the player outside it");
+  assert.equal(lateFire.hp, lateFire.maxHp, "an elemental outside the cloud is safe");
+  assert.equal(rat.hp, rat.maxHp, "the frost vent spares other monsters");
 
   p.x = p.fromX = 6;
+  lateFire.x = lateFire.fromX = 6;
   g.map[at(5, 1)] = g.map[at(5, 2)] = STONE;
   step(g, 16, none, null);
   assert.equal(p.hp, 100, "stone blocks the gust");
+  assert.equal(lateFire.hp, lateFire.maxHp, "stone shields an elemental from the gust");
 
   g.map[at(5, 1)] = g.map[at(5, 2)] = OPEN;
   step(g, 16, none, null);
   assert.equal(p.hp, 95, "an adjacent tile takes light cold damage");
+  assert.equal(lateFire.hp, lateFire.maxHp - 1, "an elemental can enter mid-gust and take its own hit");
   assert.ok(p.chilledUntil > g.now && effects(g).some((effect) => effect.key === "chill"));
   assert.ok(!effects(g).some((effect) => effect.key === "slow"), "one badge explains the frost slow");
   run(g, 300);
   assert.equal(p.hp, 95, "the cloud only damages once per gust");
+  assert.equal(fire.hp, fire.maxHp - 1, "an elemental also takes damage only once per gust");
 
+  g.monsters = [fire];
   step(g, 16, { ...none, right: true }, null);
   const chilledWalk = p.dur;
   g.now = p.chilledUntil + 1;
   p.t = p.dur;
   step(g, 16, { ...none, left: true }, null);
   assert.equal(chilledWalk, p.dur * 1.5, "walking slows while chilled and recovers when the chill expires");
+
+  fire.hp = 1;
+  g.now = 7200;
+  step(g, 16, none, null);
+  assert.ok(!g.monsters.includes(fire), "the next gust can finish an elemental");
+  assert.equal(g.pending.feats.kill13, 1, "the vent kill counts as a Fire Elemental kill");
 }
 {
   const g = newGame(-1);

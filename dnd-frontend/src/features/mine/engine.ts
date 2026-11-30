@@ -1647,7 +1647,7 @@ function shove(g: Game, m: Monster) {
   if (p.t >= p.dur && isOpen(g, p.x + dir, p.y) && isOpen(g, p.x + dir, p.y - 1)) tweenTo(p, p.x + dir, p.y, 120);
 }
 
-function damageMonster(g: Game, m: Monster, dmg: number, crit: boolean, byPet: string | null, element: "physical" | "fire" | "holy" = "physical") {
+function damageMonster(g: Game, m: Monster, dmg: number, crit: boolean, byPet: string | null, element: "physical" | "fire" | "holy" | "cold" = "physical") {
   const fire = element === "fire";
   const cx = (m.x + (isWyrm(m) ? WYRM_W / 2 : 0.5)) * T;
   const cy = (m.y - (isWyrm(m) ? WYRM_H - 1 : 0)) * T;
@@ -1704,7 +1704,7 @@ function damageMonster(g: Game, m: Monster, dmg: number, crit: boolean, byPet: s
   m.hp -= dealt;
   g.sfx.push(crit ? "crit" : hide ? "clang" : "hit");
   const holy = element === "holy";
-  const color = crit ? "#ffe066" : fire ? "#ffab65" : holy ? HOLY_TORCH_COLOR : hide ? "#a59c8e" : "#ffffff";
+  const color = crit ? "#ffe066" : fire ? "#ffab65" : holy ? HOLY_TORCH_COLOR : element === "cold" ? FROST_COLOR : hide ? "#a59c8e" : "#ffffff";
   say(g, cx, cy, String(Math.round(dealt)), color, 600);
   burst(g, cx, cy + 8, holy ? HOLY_TORCH_COLOR : "#ffffff", crit ? 6 : 3);
   if (crit) impact(g, cx, cy + 8, "strike", 16);
@@ -2897,13 +2897,14 @@ export interface Trap {
   fireAt: number;
   firedAt: number;
   hitCycle: number;
+  frostHits?: { cycle: number; monsters: Set<number> };
   target: number;
 }
 
 export const TRAPS: { key: TrapKey; depth: number; name: string; does: string }[] = [
   { key: "spikes", depth: 2, name: "Spike plate", does: "A pressure plate hidden in the floor. Step on it and spikes jab up, then it re-arms." },
   { key: "tripwire", depth: 3, name: "Rockfall tripwire", does: "A wire across the tunnel. Snap it and rocks come down a moment later on the three tiles around it." },
-  { key: "frost", depth: 4, name: "Frost vent", does: "Blows freezing mist across the tunnel. The chill slows your movement and swings and deals light cold damage." },
+  { key: "frost", depth: 4, name: "Frost vent", does: "Blows freezing mist across the tunnel. It deals cold damage, slows your movement and swings, and hurts Fire Elementals caught in the gust." },
   { key: "geyser", depth: 5, name: "Fire geyser", does: "Hisses, then erupts in a column of fire that leaves you burning." },
   { key: "draft", depth: 6, name: "Guttering draft", does: "A cold gust from a crack in the floor. It does no harm, but your lantern gutters to half for a few seconds." },
   { key: "magma", depth: 7, name: "Magma crust", does: "A thin skin over molten rock. It burns for as long as you stand on it." },
@@ -2917,6 +2918,7 @@ const TRAP_ACTIVE_MS = 900;
 const TRAP_WARN_MS = 700;
 const FROST_ACTIVE_MS = 1250;
 const FROST_CHILL_MS = 2500;
+const FROST_COLOR = "#9fe6ff";
 const DIM_MS = 4000;
 
 const seeded = (text: string) => {
@@ -2983,11 +2985,30 @@ export function frostVentCells(g: Game, vent: number): number[] {
   return cells;
 }
 
-function inFrostVent(g: Game, vent: number): boolean {
-  const pos = playerPos(g);
-  const feet = Math.floor(pos.y + 0.5) * g.W + Math.floor(pos.x + 0.5);
-  const cloud = frostVentCells(g, vent);
-  return cloud.includes(feet) || cloud.includes(feet - g.W);
+function stepFrostVent(g: Game, t: Trap, cycle: number) {
+  const cloud = frostVentCells(g, t.i);
+  const inCloud = ({ x, y }: { x: number; y: number }) => cloud.includes(Math.round(y) * g.W + Math.round(x));
+  const p = g.player;
+  if (t.hitCycle !== cycle) {
+    const pos = playerPos(g);
+    if (inCloud(pos) || inCloud({ x: pos.x, y: pos.y - 1 })) {
+      t.hitCycle = cycle;
+      const hp = p.hp;
+      hurt(g, Math.min(g.info.monsterDamage * 0.15, g.stats.maxHp * 0.05), FROST_COLOR);
+      if (p.hp < hp) {
+        p.chilledUntil = g.now + FROST_CHILL_MS;
+        p.slowUntil = Math.max(p.slowUntil, p.chilledUntil);
+      }
+      sayOnce(g, "trap-frost", "Frost vent!", "#ff8a6a");
+    }
+  }
+  for (const m of g.monsters) {
+    if (m.kind !== ELEMENTAL_KIND || m.hp <= 0 || m.leaving || !inCloud(drawPos(m))) continue;
+    if (t.frostHits?.cycle !== cycle) t.frostHits = { cycle, monsters: new Set() };
+    if (t.frostHits.monsters.has(m.id)) continue;
+    t.frostHits.monsters.add(m.id);
+    damageMonster(g, m, Math.max(1, Math.round(m.maxHp * 0.1)), false, null, "cold");
+  }
 }
 
 const trapName = (key: TrapKey) => TRAPS.find((t) => t.key === key)?.name ?? key;
@@ -3080,23 +3101,17 @@ function stepTraps(g: Game) {
       sayOnce(g, "trap-magma", "The crust is burning through your boots!", "#ff8a2a");
     } else {
       const cyc = trapCycle(g, t);
-      if (!cyc?.active || cyc.n === t.hitCycle) continue;
+      if (!cyc?.active) continue;
+      if (t.key === "frost") {
+        stepFrostVent(g, t, cyc.n);
+        continue;
+      }
+      if (cyc.n === t.hitCycle) continue;
       const caught =
-        t.key === "frost"
-          ? inFrostVent(g, t.i)
-          : t.key === "draft"
-            ? Math.abs(p.x - tx) <= 3 && Math.abs(p.y - ty) <= 2
-            : p.x === tx && p.y <= ty && p.y >= ty - 2;
+        t.key === "draft" ? Math.abs(p.x - tx) <= 3 && Math.abs(p.y - ty) <= 2 : p.x === tx && p.y <= ty && p.y >= ty - 2;
       if (!caught) continue;
       t.hitCycle = cyc.n;
-      if (t.key === "frost") {
-        const hp = p.hp;
-        hurt(g, Math.min(hit * 0.15, g.stats.maxHp * 0.05), "#9fe6ff");
-        if (p.hp < hp) {
-          p.chilledUntil = g.now + FROST_CHILL_MS;
-          p.slowUntil = Math.max(p.slowUntil, p.chilledUntil);
-        }
-      } else if (t.key === "geyser") {
+      if (t.key === "geyser") {
         p.burnUntil = g.now + 3000;
         hurt(g, hit * 0.5, "#ff8a2a");
       } else {
