@@ -4,6 +4,7 @@ export type PetArt = {
   name: string;
   tier: number;
   fly?: boolean;
+  cleave?: boolean;
   light?: string;
   mythic?: boolean;
   price?: string;
@@ -149,27 +150,29 @@ export const PET_ART: PetArt[] = (
       ],
     },
     {
-      name: "Ore Beetle",
+      name: "Dancing Sword",
       tier: 5,
-      does: "Sniffs out the rarest vein nearby and points at it.",
-      pal: { x: "#0a1412", d: "#1e3a36", m: "#3f6a62", c: "#2f8a7a", C: "#5fd0b8", h: "#e0fff6", p: "#9a7aff" },
+      fly: true,
+      cleave: true,
+      does: "Flies into battle and cleaves up to two nearby enemies for 60% of the main hit's damage.",
+      pal: { x: "#202038", b: "#85a8cd", B: "#b8e6ff", w: "#f3fdff", g: "#e7b164", G: "#fff0ad", r: "#694884", s: "#87dfff" },
       rows: [
-        "................",
-        "...x........x...",
-        "....x......x....",
-        ".....xx..xx.....",
-        "......xddx......",
-        "..x..xdmmdx..x..",
-        "...xxdmmmmdxx...",
-        "....xxxxxxxx....",
-        "x..xcChxxhCcx..x",
-        ".xxcCChpxhCCcxx.",
-        "...xcCCCxCCCcx..",
-        "x.xcCCpCxCCCcx.x",
-        ".xxccCCCxCCCccxx",
-        "...xxccCxCccxx..",
-        "..x..xxxxxx..x..",
-        ".x............x.",
+        "........x.......",
+        ".......xwx......",
+        "......xwBbx.....",
+        "...s..xwBbx.....",
+        "..sws.xwBbx.....",
+        "...s..xwBbx.....",
+        "......xwBbx..s..",
+        "......xwBbx.....",
+        "......xwBbx.....",
+        "....xxxwBbxxx...",
+        "....xggGgggGx...",
+        ".....xxxGxxx....",
+        ".......xrx......",
+        "...s...xrx......",
+        ".......xGx......",
+        "........x.......",
       ],
     },
     {

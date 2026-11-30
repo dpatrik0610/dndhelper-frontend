@@ -64,6 +64,7 @@ import {
   ORE0,
   oreOf,
   PET_LIGHT,
+  SWORD_SWING_MS,
   SEAL,
   stationAt,
   T,
@@ -1382,21 +1383,22 @@ export function createRenderer(canvas: HTMLCanvasElement, overlay?: HTMLCanvasEl
       const sprite = cached(`pet${pet.key}`, () => petSprite(pet.art));
       const h = sprite.length;
       const fly = !!pet.art.fly && !g.asleep;
-      const hop = g.now < pet.hopUntil ? 3 : 0;
+      const swinging = g.now < pet.hopUntil;
+      const hop = swinging && !pet.art.cleave ? 3 : 0;
       const bob = fly ? Math.round(Math.sin(g.now / 160) * 2) : 0;
-      draw(sprite, pet.px * T + ox, (pet.py + 1) * T - h + oy - hop + bob, pet.face < 0);
-    }
-
-    if (g.beetle >= 0 && !g.asleep) {
-      const bx = (g.beetle % g.W) * T + 8 + ox;
-      const by = Math.floor(g.beetle / g.W) * T + 8 + oy;
-      const hx = px + 8;
-      const hy = feet - 30;
-      const ang = Math.atan2(by - hy, bx - hx);
-      const pulse = Math.floor(g.now / 300) % 2;
-      ctx.fillStyle = pulse ? "#5fd0b8" : "#e0fff6";
-      for (let k = 0; k < 4; k++)
-        ctx.fillRect(Math.round(hx + Math.cos(ang) * (4 + k * 2)), Math.round(hy + Math.sin(ang) * (4 + k * 2)), 1, 1);
+      const x = pet.px * T + ox;
+      const y = (pet.py + 1) * T - h + oy - hop + bob;
+      if (pet.art.cleave && swinging && !calm) {
+        const frame = toCanvas(sprite);
+        const progress = 1 - (pet.hopUntil - g.now) / SWORD_SWING_MS;
+        ctx.save();
+        ctx.translate(Math.round(x + frame.width / 2), Math.round(y + h / 2));
+        ctx.rotate(pet.face * (-0.95 + 2.25 * progress));
+        ctx.drawImage(frame, -frame.width / 2, -h / 2);
+        ctx.restore();
+      } else {
+        draw(sprite, x, y, pet.face < 0);
+      }
     }
 
     for (const z of g.zs)

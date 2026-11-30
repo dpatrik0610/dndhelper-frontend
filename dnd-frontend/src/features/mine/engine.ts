@@ -319,8 +319,6 @@ export interface Game extends GameSetup {
   fainted: boolean;
   riding: boolean;
   sent: { hp: number; pos: number };
-  beetle: number;
-  nextBeetle: number;
   warned: Set<string>;
   seq: number;
   found: number;
@@ -456,6 +454,9 @@ const sees = (g: Game, ax: number, ay: number, bx: number, by: number) => {
 };
 
 export const PET_LIGHT: Record<string, number> = { moth: 3.5, wisp: 5, fox: 10 };
+export const SWORD_SWING_MS = 240;
+const SWORD_CLEAVE_REACH = 2;
+const SWORD_CLEAVE_SHARE = 0.6;
 
 const rand = () => Math.random();
 
@@ -671,8 +672,6 @@ export function createGame(setup: GameSetup, trip: MiningTrip | null, now: numbe
     fainted: false,
     riding: false,
     sent: { hp: -1, pos: -1 },
-    beetle: -1,
-    nextBeetle: 0,
     warned: new Set(),
     seq: 0,
     found: 0,
@@ -2568,8 +2567,11 @@ function stepPet(g: Game, dt: number) {
   const p = g.player;
   const pos = drawPos(p);
   const fly = !!pet.art.fly && !g.asleep;
-  const foe = liveMonsters(g)
-    .filter((m) => Math.abs(m.x - p.x) + Math.abs(m.y - p.y) <= 4 && (m.kind !== 6 || Math.abs(m.x - p.x) <= 2))
+  const foes = liveMonsters(g);
+  const visible = (m: Monster) => m.kind !== DUERGAR_KIND || Math.abs(m.x - p.x) <= 2;
+  const foe = foes
+    .filter((m) => Math.abs(m.x - p.x) + Math.abs(m.y - p.y) <= 4 && visible(m) &&
+      (!pet.art.cleave || sees(g, p.x + 0.5, p.y + 0.5, m.x + 0.5, m.y + 0.5)))
     .sort((a, b) => Math.abs(a.x - p.x) - Math.abs(b.x - p.x))[0];
   const tx = foe && !g.asleep ? foe.x + (foe.x <= p.x ? -0.8 : 0.8) : pos.x - p.face * 0.9;
   const ty = foe && !g.asleep ? foe.y - (fly ? 0.6 : 0) : pos.y - (fly ? 1.2 : 0);
@@ -2582,7 +2584,7 @@ function stepPet(g: Game, dt: number) {
   if (!foe || g.asleep || g.now < pet.nextHit || Math.abs(pet.px - foe.x) > 1.3 || Math.abs(pet.py - foe.y) > 1.6)
     return;
   pet.nextHit = g.now + 1000;
-  pet.hopUntil = g.now + 160;
+  pet.hopUntil = g.now + (pet.art.cleave ? SWORD_SWING_MS : 160);
   const dmg = Math.round(3 * 2.4 ** (pet.art.tier - 1));
   const name = pet.art.name;
   if (pet.key === "dragon") {
@@ -2594,6 +2596,16 @@ function stepPet(g: Game, dt: number) {
   if (pet.key === "fox") burst(g, (foe.x + 0.5) * T, foe.y * T, "#fff3b0", 6, 1.8);
   if (pet.key === "toad") foe.stunUntil = g.now + 800;
   damageMonster(g, foe, dmg, false, name);
+  if (pet.art.cleave) {
+    impact(g, (foe.x + 0.5) * T, (foe.y + 0.5) * T, "strike", 20, "#a9ddff");
+    const distance = (m: Monster) => (m.x - foe.x) ** 2 + (m.y - foe.y) ** 2;
+    const swept = foes
+      .filter((m) => m !== foe && visible(m) && distance(m) <= SWORD_CLEAVE_REACH ** 2 &&
+        sees(g, foe.x + 0.5, foe.y + 0.5, m.x + 0.5, m.y + 0.5))
+      .sort((a, b) => distance(a) - distance(b))
+      .slice(0, 2);
+    for (const m of swept) damageMonster(g, m, Math.round(dmg * SWORD_CLEAVE_SHARE), false, name);
+  }
 }
 
 function stepEffects(g: Game, dt: number) {
@@ -2756,23 +2768,6 @@ function stepGrab(g: Game, keys: Keys) {
     m.lungeUntil = g.now + 160;
   }
   return true;
-}
-
-function stepBeetle(g: Game) {
-  if (g.pet?.key !== "beetle" || g.now < g.nextBeetle) return;
-  g.nextBeetle = g.now + 1500;
-  const p = g.player;
-  let best = -1;
-  let bestOre = -1;
-  for (let y = Math.max(0, p.y - 12); y <= Math.min(g.H - 1, p.y + 12); y++)
-    for (let x = Math.max(0, p.x - 12); x <= Math.min(g.W - 1, p.x + 12); x++) {
-      const o = oreOf(g.map[y * g.W + x]);
-      if (o > bestOre) {
-        bestOre = o;
-        best = y * g.W + x;
-      }
-    }
-  g.beetle = best;
 }
 
 export type TrapKey = "spikes" | "tripwire" | "frost" | "geyser" | "draft" | "magma" | "bones" | "rune" | "shards";
@@ -3031,7 +3026,6 @@ export function step(g: Game, dt: number, keys: Keys, aim: Aim) {
   stepEmbers(g);
   stepTraps(g);
   stepPet(g, dt);
-  stepBeetle(g);
   if (nearMotherlode(g)) sayOnce(g, "hum", "The rock hums here. Something rich is close…", "#ffe9a8");
   if (g.asleep && g.now >= g.nextZ) {
     g.nextZ = g.now + 700;
