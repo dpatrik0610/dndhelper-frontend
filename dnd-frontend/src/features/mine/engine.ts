@@ -2173,8 +2173,12 @@ export function rarify(g: Game, m: Monster, force = false) {
   if (m.kind === DUERGAR_KIND && g.monsters.some((o) => o !== m && o.kind === DUERGAR_KIND && !o.leaving && o.hp > 0)) return m;
   m.rare = true;
   m.def = def;
-  m.hp = m.maxHp = Math.round(m.maxHp * 1.4);
-  if (isUndeadDuergar(m)) m.ward = 0;
+  let hp = Math.round(m.maxHp * 1.4);
+  if (isUndeadDuergar(m)) {
+    hp *= 3;
+    m.ward = 0;
+  }
+  m.hp = m.maxHp = hp;
   burst(g, (m.x + 0.5) * T, m.y * T + 8, m.kind === 3 ? "#9ae05a" : "#c86aff", 10, 1.6);
   return m;
 }
