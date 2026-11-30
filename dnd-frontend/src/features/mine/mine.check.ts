@@ -28,6 +28,8 @@ import {
   setBlessings,
   SHIELD_CUT,
   SHOCK_FUSE_MS,
+  GEODE,
+  isGeode,
   WARD_SET,
   GLOW_BOOST,
   isZombie,
@@ -985,10 +987,53 @@ const cave = ["############", "#...%..A...#", "#..........#", "#0000000000#", "#
 const rich = newGame(-1, cave);
 rich.monsters = [];
 rich.nextSpawn = 1e12;
-run(rich, 8000, {}, { x: 4.5, y: 1.5 });
-assert.equal(rich.map[W + 4], OPEN, "a geode shatters");
+rich.stats = { ...rich.stats, critZone: 0 };
+run(rich, 14_000, {}, { x: 4.5, y: 1.5 });
+assert.equal(rich.map[W + 4], OPEN, "a saved single-block geode still shatters");
 assert.ok(rich.pending.breaks.some((b) => b.i === W + 4), "and is reported for its loot");
 assert.equal(rich.richFound, false, "no motherlode on this map");
+
+{
+  const formation = [
+    "############",
+    "#..........#",
+    "#..........#",
+    "#...:::....#",
+    "#..:::::...#",
+    "#..::%::...#",
+    "#..:::::...#",
+    "#...:::....#",
+    "#0000000000#",
+    "############",
+  ];
+  const geode = newGame(-1, formation, 7);
+  geode.nextSpawn = 1e12;
+  geode.stats = { ...geode.stats, critZone: 0 };
+  const center = at(5, 5);
+  const initial = geode.map.slice();
+  const hit = (playerX: number, shellX: number) => {
+    geode.player.x = geode.player.fromX = playerX;
+    geode.player.nextSwing = 0;
+    run(geode, 16, {}, { x: shellX + 0.5, y: 6.5 });
+  };
+  for (let i = 0; i < 10; i++) hit(2, 3);
+  for (let i = 0; i < 9; i++) hit(8, 7);
+  assert.equal(geode.dmg.size, 1, "both sides share one damage entry");
+  assert.equal(geode.dmg.get(center)?.d, 57, "19 starter swings leave the geode intact");
+  assert.equal(geode.map[center], GEODE);
+  hit(8, 7);
+  assert.deepEqual(geode.map, initial.map((cell) => isGeode(cell) ? OPEN : cell), "the whole geode opens together");
+  assert.deepEqual(geode.pending.breaks, [{ i: at(7, 6), s: 20, c: 0 }], "one break reports the exposed finishing face");
+  assert.equal(geode.pending.feats.geode, 1);
+  assert.equal(geode.dmg.size, 0);
+
+  const blast = newGame(-1, formation, 7);
+  blast.fuses.push({ i: at(1, 1), at: 0 });
+  run(blast, 16);
+  assert.ok(!blast.map.some(isGeode), "a blast that clips the shell shatters the entire geode");
+  assert.equal(blast.pending.feats.geode, 1);
+  assert.equal(blast.pending.breaks.length, 0, "the bomb alone reports the shatter");
+}
 
 const lode = newGame(-1, cave);
 lode.monsters = [];

@@ -19,9 +19,15 @@ export const MIMIC = 38;
 export const IRON_CHEST = 43;
 export const GILDED_CHEST = 94;
 export const GEODE = 37;
+export const GEODE_SHELL = 58;
+const GEODE_SHAPE: [number, number][] = [];
+for (let y = -2; y <= 2; y++)
+  for (let x = -2; x <= 2; x++)
+    if (x * x + y * y <= 5) GEODE_SHAPE.push([x, y]);
 export const DIAMOND_CELL = 64;
 export const CHESTS = [CHEST, IRON_CHEST, GILDED_CHEST];
 export const isChest = (c: number) => c === MIMIC || CHESTS.includes(c);
+export const isGeode = (c: number) => c === GEODE || c === GEODE_SHELL;
 const MOTHERLODE_RADIUS = 4.5;
 const HUM_RADIUS = 12;
 export const MIMIC_KIND = 11;
@@ -465,10 +471,19 @@ export const cellAt = (g: Game, x: number, y: number) =>
 export const isOpen = (g: Game, x: number, y: number) => cellAt(g, x, y) === OPEN;
 export const oreOf = (c: number) => (c >= ORE0 && c < ORE0 + 20 ? c - ORE0 : -1);
 
+export function geodeCenter(g: Game, i: number) {
+  if (g.map[i] !== GEODE_SHELL) return i;
+  const x = i % g.W;
+  const y = Math.floor(i / g.W);
+  for (const [dx, dy] of GEODE_SHAPE)
+    if (cellAt(g, x + dx, y + dy) === GEODE) return i + dy * g.W + dx;
+  return i;
+}
+
 export const OUTCLASS_TIERS = 3;
 
 export const minSwings = (c: number, pickTier: number, depth: number) =>
-  (c === STONE ? 2 : c === CHEST || c === IRON_CHEST || c === LEDGER ? 4 : c === GILDED_CHEST || c === GEODE || c === SEAL || c === DIAMOND_CELL ? 5 : 3) -
+  (isGeode(c) ? 9 : c === STONE ? 2 : c === CHEST || c === IRON_CHEST || c === LEDGER ? 4 : c === GILDED_CHEST || c === SEAL || c === DIAMOND_CELL ? 5 : 3) -
   (pickTier - (depth - 1) >= OUTCLASS_TIERS ? 1 : 0);
 
 export const hpOf = (g: Game, c: number) =>
@@ -484,8 +499,8 @@ export const hpOf = (g: Game, c: number) =>
             ? g.info.stoneHp * 4
             : c === GILDED_CHEST
               ? g.info.stoneHp * 6
-              : c === GEODE
-                ? g.info.stoneHp * 5
+              : isGeode(c)
+                ? g.info.stoneHp * 12
                 : c === DIAMOND_CELL
                   ? g.info.stoneHp * 8
                   : oreOf(c) >= 0
@@ -993,7 +1008,7 @@ function hitCell(g: Game, x: number, y: number) {
   const splash = splashOf(g, i);
   for (const j of splash) crack(g, j, crit, true);
   if (crit && g.stats.chainCrit) chainSpark(g, i, splash);
-  settle(g);
+  settle(g, i);
 }
 
 const exposed = (g: Game, x: number, y: number) =>
@@ -1038,13 +1053,14 @@ function chainSpark(g: Game, i: number, splash: number[]) {
 }
 
 function crack(g: Game, i: number, crit: boolean, splash: boolean) {
-  const e = g.dmg.get(i) ?? { d: 0, s: 0, c: 0, t: 0 };
+  const key = geodeCenter(g, i);
+  const e = g.dmg.get(key) ?? { d: 0, s: 0, c: 0, t: 0 };
   e.t = g.now;
   const cap = Math.ceil(hpOf(g, g.map[i]) / minSwings(g.map[i], g.tiers.pickaxe, g.depth));
   e.d += crit ? Math.min(critHit(g.stats), cap * 2) : Math.min(g.stats.power, cap);
   e.s++;
   if (crit) e.c++;
-  g.dmg.set(i, e);
+  g.dmg.set(key, e);
   const cx = ((i % g.W) + 0.5) * T;
   const cy = (Math.floor(i / g.W) + 0.5) * T;
   burst(g, cx, cy, crit ? "#ffe066" : "#d6d0c4", splash ? 2 : crit ? 8 : 3);
@@ -1053,13 +1069,14 @@ function crack(g: Game, i: number, crit: boolean, splash: boolean) {
   if (crit && !splash) impact(g, cx, cy, "strike", 13);
 }
 
-function settle(g: Game) {
+function settle(g: Game, struck: number) {
+  const target = geodeCenter(g, struck);
   for (let changed = true; changed; ) {
     changed = false;
     for (const [i, e] of g.dmg) {
-      const c = g.map[i];
-      if (e.d < hpOf(g, c) || !exposed(g, i % g.W, Math.floor(i / g.W))) continue;
-      breakCell(g, i, c, e);
+      const face = i === target ? struck : i;
+      if (e.d < hpOf(g, g.map[i]) || !exposed(g, face % g.W, Math.floor(face / g.W))) continue;
+      breakCell(g, face, e);
       changed = true;
     }
   }
@@ -1085,10 +1102,18 @@ function echoVein(g: Game, from: number, c: number) {
   }
 }
 
-function breakCell(g: Game, i: number, c: number, e: { s: number; c: number } | null) {
+function breakCell(g: Game, face: number, e: { s: number; c: number } | null) {
+  const i = geodeCenter(g, face);
+  const c = g.map[i];
   g.dmg.delete(i);
   g.map[i] = OPEN;
-  if (e) g.pending.breaks.push({ i, s: e.s, c: e.c });
+  if (c === GEODE) {
+    const x = i % g.W;
+    const y = Math.floor(i / g.W);
+    for (const [dx, dy] of GEODE_SHAPE)
+      if (cellAt(g, x + dx, y + dy) === GEODE_SHELL) g.map[i + dy * g.W + dx] = OPEN;
+  }
+  if (e) g.pending.breaks.push({ i: face, s: e.s, c: e.c });
   const cx = ((i % g.W) + 0.5) * T;
   const cy = (Math.floor(i / g.W) + 0.5) * T;
   const ore = oreOf(c);
@@ -1289,7 +1314,7 @@ function explode(g: Game, at: number) {
       const i = y * g.W + x;
       const c = g.map[i];
       if (c === OPEN || c === BEDROCK || c === SEAL || c === MIMIC) continue;
-      breakCell(g, i, c, null);
+      breakCell(g, i, null);
     }
   markSeen(g, cx, cy, BOMB_RADIUS + 1);
   for (const m of liveMonsters(g))

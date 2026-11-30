@@ -34,7 +34,9 @@ import {
   isZombie,
   KINDS,
   ROT_RANGE,
-  GEODE,
+  GEODE_SHELL,
+  geodeCenter,
+  isGeode,
   DIAMOND_CELL,
   GILDED_CHEST,
   IRON_CHEST,
@@ -287,6 +289,32 @@ const geodeTile = (depth: number): Grid => {
     g[y][x] = "#ffffff";
   return g;
 };
+
+const geodeSection = (depth: number, dx: number, dy: number): Grid => {
+  const grid = stoneTile(depth, 91 + (dy + 2) * 5 + dx + 2);
+  const crystal = ["#6e539c", "#9674cb", "#c9a6ff", "#e7d2ff", "#7fe3ff", "#ff9ad5"];
+  for (let y = 0; y < T; y++)
+    for (let x = 0; x < T; x++) {
+      const gx = dx * T + x;
+      const gy = dy * T + y;
+      const angle = Math.atan2(gy - 7.5, gx - 7.5);
+      const d = Math.hypot(gx - 7.5, gy - 7.5) + 1.5 * Math.sin(angle * 11);
+      const facet = Math.floor((gx + gy + 80) / 8) * 5 + Math.floor((gy - gx + 80) / 11);
+      if (d < 26) grid[y][x] = crystal[(facet + Math.floor(d / 5)) % crystal.length];
+      else if (d < 29) grid[y][x] = "#4d3867";
+      else if (d < 36) grid[y][x] = (gx + gy) % 4 === 0 ? "#8976a2" : "#6b5a80";
+      else if (d < 39) grid[y][x] = "#3a2f48";
+    }
+  return grid;
+};
+
+function geodeGrid(g: Game, i: number, center: number) {
+  if (g.map[i] !== GEODE_SHELL && g.map[i + 1] !== GEODE_SHELL)
+    return cached(`geode${g.depth}`, () => geodeTile(g.depth));
+  const dx = i % g.W - center % g.W;
+  const dy = Math.floor(i / g.W) - Math.floor(center / g.W);
+  return cached(`geode${g.depth}:${dx}:${dy}`, () => geodeSection(g.depth, dx, dy));
+}
 
 const diamondTile = (depth: number): Grid => {
   const g = stoneTile(depth, 93);
@@ -828,10 +856,12 @@ export function createRenderer(canvas: HTMLCanvasElement, overlay?: HTMLCanvasEl
     const glints: number[] = [];
     if (g.camp) campBackdrop(g, ox, oy, VW, VH, flick);
     else {
+      const targetCenter = geodeCenter(g, g.target);
       for (let r = r0; r <= r1; r++)
         for (let c = c0; c <= c1; c++) {
           const i = r * g.W + c;
           const cell = g.map[i];
+          const center = geodeCenter(g, i);
           if (cell === LEDGER || cell === GILDED_CHEST || cell === DIAMOND_CELL) glints.push(i);
           const v = (c * 7 + r * 13) % 4;
           const chest = isChest(cell);
@@ -848,8 +878,8 @@ export function createRenderer(canvas: HTMLCanvasElement, overlay?: HTMLCanvasEl
                   ? cached(`seal${d}`, () => sealTile(d))
                   : cell === LEDGER
                     ? cached(`ledger${d}`, () => ledgerTile(d))
-                    : cell === GEODE
-                      ? cached(`geode${d}`, () => geodeTile(d))
+                    : isGeode(cell)
+                      ? geodeGrid(g, i, center)
                       : cell === DIAMOND_CELL
                         ? cached(`diamond${d}`, () => diamondTile(d))
                       : oreOf(cell) >= 0
@@ -872,7 +902,7 @@ export function createRenderer(canvas: HTMLCanvasElement, overlay?: HTMLCanvasEl
             if (r > 0 && g.map[i - g.W] === OPEN) ctx.fillRect(X, Y, T, 1);
           }
           if (g.ladders.has(i)) draw(LADDER, c * T + ox, r * T + oy);
-          const hit = g.dmg.get(i);
+          const hit = g.dmg.get(center);
           if (hit) {
             const age = g.now - hit.t;
             const jx = age < 120 ? (Math.floor(age / 40) % 2 ? 1 : -1) : 0;
@@ -890,7 +920,7 @@ export function createRenderer(canvas: HTMLCanvasElement, overlay?: HTMLCanvasEl
       const bar = (i: number) => {
         const cell = g.map[i];
         const hp = hpOf(g, cell);
-        const left = 1 - (g.dmg.get(i)?.d ?? 0) / hp;
+        const left = 1 - (g.dmg.get(geodeCenter(g, i))?.d ?? 0) / hp;
         const X = (i % g.W) * T + ox + 1;
         const Y = Math.floor(i / g.W) * T + oy + 1;
         ctx.fillStyle = "rgba(0,0,0,0.8)";
@@ -898,7 +928,7 @@ export function createRenderer(canvas: HTMLCanvasElement, overlay?: HTMLCanvasEl
         ctx.fillStyle = hpColor(left);
         ctx.fillRect(X + 1, Y + 1, Math.max(1, Math.round((T - 4) * left)), 1);
       };
-      for (const i of g.dmg.keys()) if (i !== g.target && g.map[i] !== OPEN) bar(i);
+      for (const i of g.dmg.keys()) if (i !== targetCenter && g.map[i] !== OPEN) bar(i);
       if (g.target >= 0) {
         const cell = g.map[g.target];
         const o = oreOf(cell);
@@ -913,7 +943,7 @@ export function createRenderer(canvas: HTMLCanvasElement, overlay?: HTMLCanvasEl
                   ? "Iron chest"
                   : cell === CHEST || cell === MIMIC
                     ? "Chest"
-                    : cell === GEODE
+                    : isGeode(cell)
                       ? "Geode"
                       : cell === DIAMOND_CELL
                         ? "Diamond"
@@ -925,7 +955,7 @@ export function createRenderer(canvas: HTMLCanvasElement, overlay?: HTMLCanvasEl
           `${name} · hardness ${compact(hpOf(g, cell))}`,
           (g.target % g.W) * T + ox + T / 2,
           Math.floor(g.target / g.W) * T + oy - 3,
-          o >= 0 || cell === LEDGER || cell === GEODE || cell === DIAMOND_CELL || isChest(cell) ? "#ffd77a" : "#d6d0c4",
+          o >= 0 || cell === LEDGER || isGeode(cell) || cell === DIAMOND_CELL || isChest(cell) ? "#ffd77a" : "#d6d0c4",
           1,
           6,
         );
