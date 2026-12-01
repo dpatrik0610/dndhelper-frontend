@@ -73,7 +73,7 @@ export const holdingSprite = (): Grid =>
 export const MATERIALS: Record<string, { name: string; lore: string; grid: Grid }> = {
   [MAGMA_CORE]: {
     name: "Magma Core",
-    lore: "A salamander's heart, still burning. Thora uses it in the quench when she works Flametouched Iron.",
+    lore: "A salamander's heart, still burning. Thora uses it in the quench when she forges Cinderite.",
     grid: CORE,
   },
   bagOfHolding: {

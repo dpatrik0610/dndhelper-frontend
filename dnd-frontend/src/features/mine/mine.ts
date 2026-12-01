@@ -1,5 +1,11 @@
 import type { MiningConfig, MiningState, MiningStats, OreCounts, SlotKey } from "@services/miningService";
-import { GEAR_SLOTS, type Tiers } from "./art/gear";
+import { GEAR_SLOTS, type Tiers } from "@features/mine/art/gear";
+
+export const CLEAVE_LIMIT = 3;
+export const CLEAVE_SHARE = 0.6;
+export const ELITE_REGEN = 0.02;
+export const eliteSet = (tier: number) => tier >= 9;
+const CLEAVE_PERK = `Cleaves up to ${CLEAVE_LIMIT} enemies, dealing 60% damage to secondary targets`;
 
 export const critHit = (s: MiningStats) => Math.round(s.power * s.critMult);
 
@@ -37,7 +43,7 @@ export const renownBreakdown = (ores: MiningConfig["ores"], mined: OreCounts) =>
 export const statLine = (slot: SlotKey, s: MiningStats) => {
   switch (slot) {
     case "pickaxe":
-      return `${compact(s.power)} damage · breaks through to depth ${s.maxDepth}${s.reach > 1 ? ` · reaches ${s.reach} blocks` : ""}${s.wide ? " · digs 2×2" : ""}${s.vein ? " · cracks along whole veins" : ""}`;
+      return `${compact(s.power)} damage · breaks through to depth ${s.maxDepth}${s.reach > 1 ? ` · reaches ${s.reach} blocks` : ""}${s.wide ? " · digs 2×2" : ""}${s.vein ? " · cracks along whole veins" : ""}${s.cleave ? ` · ${CLEAVE_PERK}` : ""}`;
     case "gauntlets":
       return `${(1000 / s.swingMs).toFixed(2)} swings / sec${s.armor ? ` · takes ${pct(s.armor)} less damage` : ""}`;
     case "helm":
@@ -66,6 +72,7 @@ const STAT_SPECS: Record<SlotKey, { stats: StatSpec[]; perks: Perk[] }> = {
     perks: [
       { label: "Digs 2×2", on: (s) => s.wide },
       { label: "Cracks along whole veins", on: (s) => s.vein },
+      { label: CLEAVE_PERK, on: (s) => s.cleave },
     ],
   },
   gauntlets: {
@@ -163,6 +170,8 @@ export const hpColor = (frac: number) => {
   return `rgb(${r},${g},${b})`;
 };
 
+const ELITE_DEFENSE = `30% set armor, ${pct(ELITE_REGEN)} max health regenerated per second, half fire and cold damage after armor, and immunity to burning.`;
+
 export const SET_BONUSES: [string, string][] = [
   ["", ""],
   ["Warm Glow", "Half a block more light."],
@@ -171,10 +180,10 @@ export const SET_BONUSES: [string, string][] = [
   ["Fey-Bane", "5% more crit chance."],
   ["Never-Rust", "Swings come a little faster."],
   ["Starbiter", "Crits slow monsters for 3 seconds, and a Byeshk ward hums around you: every second it bites monsters within 2.5 blocks for 60% of your pickaxe damage. Byeshk radiation can't get through it."],
-  ["Silver Flame", "Crits on monsters set them burning. Fire hurts mimics too."],
-  ["Featherlight", "Jump two blocks high."],
-  ["Unbreaking", "Monsters hit you 30% softer."],
-  ["Fallen Star", "Half again as much ore from every block, and a full block more light."],
+  ["Cinderite", "Crits on monsters set them burning. Fire hurts mimics too."],
+  ["Featherlight", "Jump two blocks high. Gain 20% set armor and deal 10% more damage with your gear."],
+  ["Unbreaking", ELITE_DEFENSE],
+  ["Fallen Star", `${ELITE_DEFENSE} Gather 0.5× extra ore per block and gain a block of light. Fireball takes on a cosmic form.`],
 ];
 
 export const WIDE_VIEW_SET = 5;
@@ -194,7 +203,7 @@ export const DASH_PERKS = [
   "Dash sets monsters burning, and its fire hurts mimics.",
   "Dash carries you 1 tile further.",
   "Dash hits twice as hard, staggers and knocks monsters 2 tiles back.",
-  "Every dash hit is a crit, trailing stardust.",
+  "Every dash hit is a crit that staggers and knocks monsters 2 tiles back, trailing stardust.",
 ];
 
 export const tiersOf = (state: MiningState): Tiers =>

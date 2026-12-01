@@ -97,6 +97,7 @@ const stats: MiningStats = {
   reach: 1,
   wide: false,
   vein: false,
+  cleave: false,
   oreSight: 0,
   setBonus: 0,
   armor: 0,
@@ -523,22 +524,24 @@ run(lair, 300);
 assert.deepEqual(lair.pending.mimics, [2 * W + 4], "a slain mimic is reported for its loot");
 assert.equal(lair.pending.kills, 0);
 
-{
+for (const setBonus of [0, 9, 10]) {
   const fb = newGame(-1, ["############", "#..........#", "#..........#", "############"]);
   fb.monsters = [];
   fb.firebolt = true;
   fb.fireball = true;
-  fb.stats = { ...stats, critZone: 0 };
+  fb.stats = { ...stats, critZone: 0, setBonus };
   const hit = [foe(fb, 1, 6, 2), foe(fb, 1, 7, 2), foe(fb, 1, 10, 2)];
   for (const m of hit) {
     m.hp = m.maxHp = 1e6;
     m.nextMove = m.nextHit = 1e12;
   }
   castBolt(fb, { x: 6.5, y: 2.5 });
+  assert.equal(fb.bolts[0].cosmic, setBonus === 10, "only the Starmetal set casts a blue Fireball");
   run(fb, 500);
   assert.equal(hit[0].hp, 1e6 - stats.power * 5, "a fireball hits for 5x pick damage");
   assert.equal(hit[1].hp, 1e6 - stats.power * 5, "and bursts on its neighbours");
   assert.equal(hit[2].hp, 1e6, "but not on monsters out of range");
+  assert.ok(fb.impacts.some((fx) => fx.style === (setBonus === 10 ? "singularity" : "blast")), "the cosmic blast changes the impact visual");
   assert.equal(boltHit({ ...stats, setBonus: 7 }), Math.round(stats.power * 3 * 1.5), "the fire set stokes the bolt");
   assert.equal(boltHit(stats, false, true), Math.round(stats.power * 3 * stats.critMult), "bolts can crit");
 }
@@ -658,7 +661,7 @@ torch.hp = torch.maxHp = 400;
 torch.dmg = 0;
 run(burner, 100, {}, { x: 4.5, y: 2.5 });
 const afterHit = torch.hp;
-assert.ok(torch.burnUntil > burner.now, "a Silver Flame crit sets it burning");
+assert.ok(torch.burnUntil > burner.now, "a Cinderite crit sets it burning");
 run(burner, 1900);
 assert.ok(torch.hp < afterHit, "and the fire keeps biting after the swing");
 
@@ -1178,6 +1181,60 @@ assert.ok(pickSwing(20, false).off < pickSwing(0, false).off, "the swing winds u
 assert.ok(pickSwing(100, false).trail, "the strike leaves a motion trail");
 assert.ok(pickSwing(105, true).off > pickSwing(105, false).off, "a smash swings further");
 assert.ok(pickSwing(105, true).spark && !pickSwing(105, false).spark, "and sparks");
+assert.ok(pickSwing(105, false, true).off > pickSwing(105, true).off, "the cleave sweeps farther than a smash");
+
+for (const pickaxe of [7, 8, 9, 10]) {
+  const hall = newGame(-1, ["############", "#..........#", "#..........#", "############"]);
+  hall.monsters = [];
+  hall.player.x = hall.player.fromX = 4;
+  hall.stats = { ...stats, power: 10, critZone: 0, cleave: pickaxe >= 8 };
+  hall.tiers = { ...hall.tiers, pickaxe };
+  const foes = [[5, 2], [4, 2], [3, 2], [5, 1], [6, 2]].map(([x, y]) => {
+    const m = addMonster(hall, 1, x, y);
+    m.hp = m.maxHp = 100;
+    m.nextMove = m.nextHit = Infinity;
+    return m;
+  });
+  step(hall, 16, none, { x: 5.5, y: 2.5 });
+  assert.deepEqual(foes.map((m) => m.hp), pickaxe >= 8 ? [90, 94, 94, 100, 100] : [90, 100, 100, 100, 100]);
+  assert.equal(hall.player.cleaving, pickaxe >= 8);
+}
+
+for (const setBonus of [8, 9, 10]) {
+  const hall = newGame(-1, ["############", "#..........#", "#..........#", "############"]);
+  hall.monsters = [];
+  hall.stats = { ...stats, maxHp: 100, setBonus, armor: 0.3 };
+  hall.info = { ...hall.info, monsterDamage: 100 };
+  const p = hall.player;
+  p.hp = 50;
+  run(hall, 1000);
+  const elite = setBonus >= 9;
+  assert.ok(Math.abs(p.hp - (50 + (elite ? hall.now * 0.002 : 0))) < 1e-8, "the two elite sets regenerate health without a torch");
+  p.hp = 100;
+  hall.traps = [{ i: at(p.x, p.y), key: "magma", phase: 0, armedAt: 0, sprung: false, fireAt: 0, firedAt: -1e9, hitCycle: -1, target: -1 }];
+  step(hall, 16, none, null);
+  assert.equal(p.hp, elite ? 93 : 86, "fire resistance halves the damage remaining after armor");
+  assert.equal(p.burnUntil > hall.now, !elite, "only the two elite sets are immune to ignition");
+
+  p.hp = 100;
+  p.burnUntil = 0;
+  hall.traps[0].key = "frost";
+  hall.now = 3000;
+  step(hall, 16, none, null);
+  assert.equal(p.hp, elite ? 98 : 96, "cold resistance halves damage before rounding");
+  assert.ok(p.chilledUntil > hall.now, "resistance keeps the chill status");
+}
+
+for (const setBonus of [9, 10]) {
+  const hall = newGame(-1, ["############", "#..........#", "#..........#", "############"]);
+  hall.monsters = [];
+  hall.stats = { ...stats, setBonus, critZone: 0, critMult: 4 };
+  const m = addMonster(hall, 1, hall.player.x + 1, hall.player.y);
+  m.hp = m.maxHp = 100;
+  step(hall, 16, { ...none, right: true, dash: true }, null);
+  assert.equal(m.hp, 100 - stats.power * (setBonus === 10 ? 4 : 2), "Adamantine doubles dash damage and Starmetal always crits");
+  assert.ok(m.stunUntil > hall.now && Math.abs(m.x - m.fromX) === 2, "both sets stagger and knock back dash targets");
+}
 console.log("pick ok");
 
 const wardHall = newGame(-1);
@@ -1231,7 +1288,7 @@ goo.player.nextSwing = 0;
 run(goo, 20, { attack: true });
 const cubelets = goo.monsters.filter((m) => m.gen === 2);
 assert.equal(cubelets.length, 2, "a half splits into two tiny cubelets");
-assert.ok(cubelets.every((m) => m.hp === 1174 && m.dmg === 0), "a Flametouched pick can clear each harmless cubelet in one swing");
+assert.ok(cubelets.every((m) => m.hp === 1174 && m.dmg === 0), "a Cinderite pick can clear each harmless cubelet in one swing");
 
 const boop = newGame(-1);
 boop.monsters = [];
@@ -1297,7 +1354,7 @@ forge.player.x = forge.player.fromX = 4;
 forge.player.y = forge.player.fromY = 2;
 const forgeHp = forge.player.hp;
 run(forge, 1100);
-assert.ok(forge.player.hp < forgeHp, "standing on flametouched iron burns");
+assert.ok(forge.player.hp < forgeHp, "standing on Scorching Cinder burns");
 const cool = newGame(-1, ["############", "#..........#", "#..........#", "#AAAAAAAAAA#", "############"]);
 cool.monsters = [];
 cool.nextSpawn = 1e12;

@@ -1,4 +1,6 @@
-export type ImpactStyle = "strike" | "fire" | "blast" | "ward" | "heal" | "treasure" | "forge" | "wyrm" | "byeshkDash";
+export type ImpactStyle = "strike" | "fire" | "blast" | "ward" | "heal" | "treasure" | "forge" | "wyrm" | "byeshkDash" | "crimson" | "stellar" | "singularity";
+
+export const COSMIC_FIRE = { shadow: "#35318d", flame: "#568bff", core: "#d8f6ff", rgb: [97, 122, 255] } as const;
 
 export interface Impact {
   x: number;
@@ -19,6 +21,9 @@ const PALETTE = {
   forge: ["#b49aff", "#fff7db", 1100, 10],
   wyrm: ["#ff7140", "#ffe0a2", 1300, 24],
   byeshkDash: ["#a866ff", "#f6d5ff", 420, 6],
+  crimson: ["#c20d36", "#ff91a2", 460, 18],
+  stellar: ["#8067ea", COSMIC_FIRE.core, 520, 20],
+  singularity: [COSMIC_FIRE.flame, COSMIC_FIRE.core, 850, 32],
 } as const satisfies Record<ImpactStyle, readonly [string, string, number, number]>;
 
 export const impactDuration = (style: ImpactStyle) => PALETTE[style][2];
@@ -65,13 +70,17 @@ export function drawImpact(
     if (!calm) drawByeshkRune(ctx, x, y, fx.radius, t);
     return;
   }
+  if (fx.style === "singularity") {
+    drawSingularity(ctx, x, y, fx.radius, t, calm);
+    return;
+  }
   const color = fx.color ?? base;
   const fade = 1 - t;
   const spread = calm ? 0.7 : 1 - fade ** 2;
   const radius = Math.max(2, fx.radius * (0.15 + 0.85 * spread));
   const rising = fx.style === "heal" || fx.style === "forge" || fx.style === "treasure";
   const floor = fx.style === "forge" || fx.style === "heal";
-  const hot = fx.style === "fire" || fx.style === "blast" || fx.style === "wyrm";
+  const hot = fx.style === "fire" || fx.style === "blast" || fx.style === "wyrm" || fx.style === "crimson" || fx.style === "stellar";
   ctx.save();
   ctx.fillStyle = color;
   ctx.strokeStyle = color;
@@ -108,6 +117,68 @@ export function drawImpact(
     ctx.fillStyle = k % 3 === 0 ? light : color;
     if (k % 3 === 0) spark(ctx, sx, sy, rising ? 2 : 1);
     else ctx.fillRect(Math.round(sx), Math.round(sy), 1, hot ? 3 : 1);
+  }
+  ctx.restore();
+}
+
+function drawSingularity(ctx: CanvasRenderingContext2D, x: number, y: number, radius: number, t: number, calm: boolean) {
+  const fade = (1 - t) ** 1.3;
+  const spread = calm ? 0.8 : 1 - (1 - t) ** 4;
+  const disk = radius * (0.32 + spread * 0.68);
+  const core = disk * 0.29;
+  ctx.save();
+  glow(ctx, x, y, disk * 1.45, COSMIC_FIRE.rgb, fade * 0.64);
+  ctx.translate(x, y);
+  ctx.rotate(-0.35);
+  for (let arm = 0; arm < 3; arm++) {
+    ctx.beginPath();
+    for (let n = 0; n <= 24; n++) {
+      const u = n / 24;
+      const a = u * 3.8 + (arm * TURN) / 3 - (calm ? 0 : t * 5);
+      const r = core + (disk - core) * u;
+      const sx = Math.cos(a) * r;
+      const sy = Math.sin(a) * r * 0.57;
+      if (n === 0) ctx.moveTo(sx, sy);
+      else ctx.lineTo(sx, sy);
+    }
+    ctx.lineWidth = 5;
+    ctx.strokeStyle = arm === 1 ? "#9b55ff" : COSMIC_FIRE.flame;
+    ctx.globalAlpha = fade * 0.46;
+    ctx.stroke();
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = COSMIC_FIRE.core;
+    ctx.globalAlpha = fade * 0.75;
+    ctx.stroke();
+  }
+  ctx.beginPath();
+  ctx.arc(0, 0, core, 0, TURN);
+  ctx.fillStyle = "#060311";
+  ctx.globalAlpha = fade;
+  ctx.fill();
+  ctx.strokeStyle = "#b0a9ff";
+  ctx.stroke();
+  const stars = calm ? 10 : PALETTE.singularity[3];
+  for (let k = 0; k < stars; k++) {
+    const a = k * 2.4 - (calm ? 0 : t * (2 + (k % 3)));
+    const r = disk * (0.5 + (k % 9) * 0.09);
+    ctx.globalAlpha = fade * (0.65 + (k % 3) * 0.16);
+    ctx.fillStyle = k % 3 ? COSMIC_FIRE.flame : COSMIC_FIRE.core;
+    spark(ctx, Math.cos(a) * r, Math.sin(a) * r * 0.74, k % 3 ? 1 : 2);
+  }
+  ctx.restore();
+}
+
+export function drawCleave(ctx: CanvasRenderingContext2D, angle: number, color: string, tier: number) {
+  const radius = tier >= 9 ? 21 : 18;
+  ctx.save();
+  ctx.lineCap = "round";
+  for (const [r, width, opacity] of [[radius, 6, 0.28], [radius + 1, 2, 0.84], [radius - 4, 1, 0.6]]) {
+    ctx.beginPath();
+    ctx.arc(0, 0, r, angle - 1.15, angle + 0.12);
+    ctx.lineWidth = width;
+    ctx.globalAlpha = opacity;
+    ctx.strokeStyle = width === 1 ? "#fff0f8" : color;
+    ctx.stroke();
   }
   ctx.restore();
 }
@@ -280,7 +351,13 @@ export function drawDash(
   const ribbon = ctx.createLinearGradient(from, y, to, y);
   ribbon.addColorStop(0, "transparent");
   ribbon.addColorStop(0.72, color);
-  ribbon.addColorStop(1, "#fff6dc");
+  ribbon.addColorStop(1, tier === 9 ? "#ff9aaa" : tier === 10 ? COSMIC_FIRE.core : "#fff6dc");
+  if (tier >= 9) {
+    ctx.globalAlpha = fade * 0.25;
+    ctx.fillStyle = ribbon;
+    ctx.fillRect(Math.min(from, to), y - 6, length, 12);
+    glow(ctx, to, y, 18, tier === 9 ? [220, 14, 58] : COSMIC_FIRE.rgb, 0.48 * fade);
+  }
   for (let k = 0; k < (tier >= 8 ? 3 : 2); k++) {
     const offset = (k - 1) * 4;
     ctx.globalAlpha = fade * (k === 1 ? 0.82 : 0.42);
@@ -290,8 +367,8 @@ export function drawDash(
   if (tier >= 6) {
     for (let k = 1; k <= Math.min(12, Math.floor(length / 5)); k++) {
       ctx.globalAlpha = fade * (0.42 + (k % 3) * 0.19);
-      ctx.fillStyle = k % 3 ? color : "#ffefc0";
-      spark(ctx, to - dir * k * 5, y + ((k * 11) % 15) - 7, tier === 10 && k % 3 === 0 ? 2 : 1);
+      ctx.fillStyle = k % 3 ? color : tier === 9 ? "#ff9aaa" : tier === 10 ? COSMIC_FIRE.core : "#ffefc0";
+      spark(ctx, to - dir * k * 5, y + ((k * 11) % 15) - 7, tier >= 9 && k % 3 === 0 ? 2 : 1);
     }
   }
   ctx.restore();
@@ -328,6 +405,7 @@ export function drawFireTail(
   vy: number,
   length: number,
   now: number,
+  cosmic = false,
 ) {
   const speed = Math.hypot(vx, vy) || 1;
   const dx = vx / speed;
@@ -339,9 +417,12 @@ export function drawFireTail(
     const sx = Math.round(x - dx * length * t + dy * drift);
     const sy = Math.round(y - dy * length * t - dx * drift);
     const size = Math.max(1, Math.round((length / 4) * (1 - t)));
-    ctx.fillStyle = t > 0.65 ? "#723027" : t > 0.3 ? "#db4620" : "#ffb853";
+    ctx.fillStyle = cosmic
+      ? t > 0.65 ? COSMIC_FIRE.shadow : t > 0.3 ? COSMIC_FIRE.flame : COSMIC_FIRE.core
+      : t > 0.65 ? "#723027" : t > 0.3 ? "#db4620" : "#ffb853";
     ctx.globalAlpha = 1 - t * 0.76;
     ctx.fillRect(sx - (size >> 1), sy - (size >> 1), size, size);
+    if (cosmic && k % 3 === 0) spark(ctx, sx + dy * 5, sy - dx * 5, 1);
   }
   ctx.restore();
 }

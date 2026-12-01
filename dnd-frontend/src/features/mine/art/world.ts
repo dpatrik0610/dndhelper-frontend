@@ -132,7 +132,7 @@ export const ENEMIES: Enemy[] = [
     name: "Salamander",
     depth: 7,
     threat: "Scorcher",
-    does: "Both its bite and the embers it leaves behind can set you on fire. About half drop a Magma Core for Flametouched gear.",
+    does: "Both its bite and the embers it leaves behind can set you on fire. About half drop a Magma Core for Cinderite gear.",
     pal: { x: "#1a0806", d: "#7a1c10", m: "#c8381c", l: "#f26b2a", h: "#ffb347", f: "#ffd23f", y: "#fff3a0" },
     rows: pad([
       "..xxx...........",
@@ -608,7 +608,7 @@ export const ORE_ART = (
     ["Darksteel", "#7a8296"],
     ["Hizagkuur", "#c07a3a", { vein: HIZAGKUUR_VEIN }],
     ["Byeshk", "#a46ad6"],
-    ["Flametouched Iron", "#ff8a33"],
+    ["Scorching Cinder", "#ff8a33"],
     ["Targath", "#c9d6e2"],
     ["Dlarun", "#f4eee0"],
     ["Arandur", "#45d08f"],

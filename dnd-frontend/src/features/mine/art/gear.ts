@@ -766,9 +766,9 @@ export const SETS: {
   { tier: 4, name: "Cold Iron", base: "#6f90ab", gem: "#9fe6ff" },
   { tier: 5, name: "Darksteel", base: "#4a5060", gem: "#ffb020" },
   { tier: 6, name: "Byeshk", base: "#8a5bb5", gem: "#f0a8ff", accent: "#d9b8ff" },
-  { tier: 7, name: "Flametouched", base: "#e0782a", gem: "#fff1b0", accent: "#ffd23f" },
+  { tier: 7, name: "Cinderite", base: "#e0782a", gem: "#fff1b0", accent: "#ffd23f" },
   { tier: 8, name: "Mithral", base: "#b5d8ef", gem: "#3d7bff", accent: "#ffffff" },
-  { tier: 9, name: "Adamantine", base: "#b3242c", gem: "#ffcf5a", accent: "#ffcf5a" },
+  { tier: 9, name: "Adamantine", base: "#b3242c", gem: "#ff6c7d", accent: "#ff9b9b" },
   { tier: 10, name: "Starmetal", base: "#7f9cff", gem: "#ffffff", accent: "#fff6c8" },
 ];
 

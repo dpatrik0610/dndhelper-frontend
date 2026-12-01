@@ -1,11 +1,11 @@
 import type { Break, DepthInfo, MiningStats, MiningTrip } from "@services/miningService";
 import { mix } from "@features/mine/art/pixel";
-import { itemName, SETS, type Tiers } from "./art/gear";
-import { canSolo, type PetArt } from "./art/pets";
-import { ELEMENTAL, ENEMIES, type Enemy, RARE, WYRM } from "./art/world";
-import { boltHit, compact, critHit, dashHit } from "./mine";
-import type { Sfx } from "./sound";
-import { type Impact, type ImpactStyle, impactDuration } from "@features/mine/vfx";
+import { itemName, SETS, type Tiers } from "@features/mine/art/gear";
+import { canSolo, type PetArt } from "@features/mine/art/pets";
+import { ELEMENTAL, ENEMIES, type Enemy, RARE, WYRM } from "@features/mine/art/world";
+import { boltHit, CLEAVE_LIMIT, CLEAVE_SHARE, compact, critHit, dashHit, ELITE_REGEN, eliteSet } from "@features/mine/mine";
+import type { Sfx } from "@features/mine/sound";
+import { COSMIC_FIRE, type Impact, type ImpactStyle, impactDuration } from "@features/mine/vfx";
 
 export const T = 16;
 export const OPEN = 46;
@@ -59,7 +59,7 @@ export const burden = (g: Game) =>
   encumbered(g) ? Math.min(1, (g.carried - g.stats.capacity) / Math.max(1, hardCap(g) - g.stats.capacity)) : 0;
 const DASH_MS = 110;
 export const dashCooldown = (g: Game) => g.stats.dashMs ?? 1200;
-export const dashColor = (set: number) => (set > 0 ? (SETS[set].gem ?? SETS[set].base) : "#9fe6ff");
+export const dashColor = (set: number) => (eliteSet(set) ? SETS[set].base : set > 0 ? (SETS[set].gem ?? SETS[set].base) : "#9fe6ff");
 const IFRAME_MS = 380;
 const COMBO_MS = 1100;
 const HITSTUN_MS = 260;
@@ -131,6 +131,7 @@ export interface Player extends Tween {
   comboUntil: number;
   nextSweat: number;
   swingAt: number;
+  cleaving: boolean;
   heavyAt: number;
   critStreak: number;
   rootUntil: number;
@@ -229,6 +230,7 @@ export interface Bolt {
   vy: number;
   life: number;
   big: boolean;
+  cosmic: boolean;
 }
 
 export interface Note {
@@ -782,6 +784,7 @@ function place(g: Game, x: number) {
     comboUntil: 0,
     nextSweat: 0,
     swingAt: -1e9,
+    cleaving: false,
     heavyAt: -1e9,
     critStreak: 0,
     rootUntil: 0,
@@ -995,12 +998,13 @@ export function placeTorch(g: Game, kind: TorchKind = "regular") {
   markSeen(g, p.x, p.y - 1, torchRange(g, i));
 }
 
-function swing(g: Game) {
+function swing(g: Game, cleaving = false) {
   const p = g.player;
   const slow = (g.now < p.slowUntil ? 1.5 : 1) * (encumbered(g) ? scaled(ENCUMBERED_SWING, burden(g)) : 1);
   p.nextSwing = g.now + g.stats.swingMs * slow;
   p.strikeUntil = g.now + 140;
   p.swingAt = g.now;
+  p.cleaving = cleaving;
   return rand() < g.stats.critZone;
 }
 
@@ -1336,7 +1340,7 @@ function explode(g: Game, at: number) {
   const p = g.player;
   if (inBlast(p.x - cx, p.y - cy) || inBlast(p.x - cx, p.y - 1 - cy)) {
     const hp = p.hp;
-    hurt(g, BOMB_SELF_DMG, "#ff8a2a");
+    hurt(g, BOMB_SELF_DMG, "#ff8a2a", "fire");
     if (p.hp > 0 && p.hp < hp) feat(g, "ownBlast");
   }
   const px = (cx + 0.5) * T;
@@ -1450,8 +1454,10 @@ export function castBolt(g: Game, aim: Aim) {
   if (Math.abs(tx - ox) >= 0.3) p.face = tx < ox ? -1 : 1;
   g.sfx.push("bolt");
   feat(g, "bolt");
-  impact(g, ox * T, oy * T, "fire", g.fireball ? 16 : 9);
-  g.bolts.push({ x: ox, y: oy, vx: ((tx - ox) / len) * v, vy: ((ty - oy) / len) * v, life: 1400, big: !!g.fireball });
+  const big = !!g.fireball;
+  const cosmic = big && g.stats.setBonus === 10;
+  impact(g, ox * T, oy * T, cosmic ? "stellar" : "fire", big ? 16 : 9);
+  g.bolts.push({ x: ox, y: oy, vx: ((tx - ox) / len) * v, vy: ((ty - oy) / len) * v, life: 1400, big, cosmic });
   return true;
 }
 
@@ -1508,7 +1514,7 @@ function stepBolts(g: Game, dt: number) {
     b.y += b.vy * dt;
     const cx = Math.floor(b.x);
     const cy = Math.floor(b.y);
-    if (rand() < 0.5) g.parts.push({ x: b.x * T, y: b.y * T, vx: 0, vy: -0.2, life: 220, color: "#ff8a2a" });
+    if (rand() < 0.5) g.parts.push({ x: b.x * T, y: b.y * T, vx: 0, vy: -0.2, life: 220, color: b.cosmic ? COSMIC_FIRE.flame : "#ff8a2a" });
     markSeen(g, cx, cy, 1.6);
     const foe = liveMonsters(g).find((m) => {
       if (m.wormBody) return wormNearBolt(g, m, b, 0.6);
@@ -1531,10 +1537,10 @@ function boltImpact(g: Game, b: Bolt, foe: Monster | null) {
     return Math.hypot(mp.x + 0.5 - b.x, mp.y + 0.5 - b.y) <= FIREBALL_RADIUS;
   };
   const targets = b.big ? liveMonsters(g).filter(near) : foe ? [foe] : [];
-  impact(g, b.x * T, b.y * T, b.big ? "blast" : "fire", b.big ? FIREBALL_RADIUS * T : 13);
+  impact(g, b.x * T, b.y * T, b.cosmic ? "singularity" : b.big ? "blast" : "fire", b.big ? FIREBALL_RADIUS * T : 13);
   if (b.big) {
-    burst(g, b.x * T, b.y * T, "#ff5a2a", 36, 4);
-    burst(g, b.x * T, b.y * T, "#ffe066", 18, 2.4);
+    burst(g, b.x * T, b.y * T, b.cosmic ? COSMIC_FIRE.flame : "#ff5a2a", 36, 4);
+    burst(g, b.x * T, b.y * T, b.cosmic ? COSMIC_FIRE.core : "#ffe066", 18, 2.4);
     shake(g, 3, 200);
     g.sfx.push("smash");
     if (targets.length >= 3) feat(g, "fireballTrio");
@@ -1615,7 +1621,7 @@ function killMonster(g: Game, m: Monster, by: string | null) {
   if (m.kind === 5 && reaches(g.player, m)) {
     feat(g, "blasted");
     burst(g, cx, cy, "#ff8a2a", 20, 2.6);
-    hurt(g, Math.round(m.dmg * 0.5), "#ff8a2a");
+    hurt(g, Math.round(m.dmg * 0.5), "#ff8a2a", "fire");
   }
 }
 
@@ -1733,7 +1739,11 @@ function knockback(g: Game, m: Monster, tiles: number) {
 function attack(g: Game, m: Monster) {
   const p = g.player;
   if (g.now < p.nextSwing) return;
-  const crit = swing(g);
+  const cleaving = g.stats.cleave;
+  const crit = swing(g, cleaving);
+  const secondary = cleaving
+    ? liveMonsters(g).filter((other) => other !== m && strikable(g, other)).slice(0, CLEAVE_LIMIT - 1)
+    : [];
   p.critStreak = crit ? p.critStreak + 1 : 0;
   if (p.critStreak === 3) feat(g, "hatTrick");
   const airborne = !supported(g, p.x, p.y);
@@ -1764,10 +1774,17 @@ function attack(g: Game, m: Monster) {
     g.sfx.push("smash");
     feat(g, "smash");
   } else if (p.combo === 2) say(g, cx + 10, cy - 12, "x2", "#ffe066", 600);
-  damageMonster(g, m, Math.round(dmg), crit, null);
+  const tier = g.tiers.pickaxe;
+  if (eliteSet(tier)) impact(g, cx, cy + 8, tier === 10 ? "stellar" : "crimson", heavy || crit ? 25 : 17);
+  strikeMonster(g, m, Math.round(dmg), crit, heavy, airborne);
+  for (const other of secondary) strikeMonster(g, other, Math.round(dmg * CLEAVE_SHARE), crit, heavy, airborne);
+  if (crit || heavy || airborne) shake(g, heavy ? 3 : 2, heavy ? 180 : 120);
+}
+
+function strikeMonster(g: Game, m: Monster, dmg: number, crit: boolean, heavy: boolean, airborne: boolean) {
+  damageMonster(g, m, dmg, crit, null);
   if (m.hp <= 0 && heavy) feat(g, "smashKill");
   if (m.hp <= 0 && airborne) feat(g, "jumpKill");
-  if (crit || heavy || airborne) shake(g, heavy ? 3 : 2, heavy ? 180 : 120);
   if (m.hp <= 0 || m.kind === MIMIC_KIND || isWyrm(m) || m.ward > 0) return;
   const poise = KINDS[m.kind].poise;
   m.poise = (m.poise || poise) - 1;
@@ -1801,7 +1818,8 @@ function dashStrike(g: Game, m: Monster) {
   const set = g.stats.setBonus;
   const crit = set === 10;
   const dmg = dashHit(g.stats);
-  say(g, (m.x + 0.5) * T, m.y * T - 12, "Dash strike!", dashColor(set), 600);
+  say(g, (m.x + 0.5) * T, m.y * T - 12, "Dash strike!", SETS[set].gem ?? dashColor(set), 600);
+  if (eliteSet(set)) impact(g, (m.x + 0.5) * T, (m.y + 0.5) * T, crit ? "stellar" : "crimson", 28);
   damageMonster(g, m, Math.round(dmg), crit, null, set === 7 ? "fire" : "physical");
   if (m.hp <= 0) {
     feat(g, "dashKill");
@@ -1812,8 +1830,8 @@ function dashStrike(g: Game, m: Monster) {
     m.burnUntil = g.now + 3000;
     m.nextBurn = g.now + 600;
   }
-  if (set === 6 || set === 9) m.stunUntil = Math.max(m.stunUntil, g.now + 500);
-  if (set === 2 || set === 9) knockback(g, m, set === 9 ? 2 : 1);
+  if (set === 6 || eliteSet(set)) m.stunUntil = Math.max(m.stunUntil, g.now + 500);
+  if (set === 2 || eliteSet(set)) knockback(g, m, eliteSet(set) ? 2 : 1);
 }
 
 function dash(g: Game, keys: Keys) {
@@ -1847,7 +1865,13 @@ function dash(g: Game, keys: Keys) {
   return true;
 }
 
-function hurt(g: Game, amount: number, color = "#ff5a4a") {
+function ignitePlayer(g: Game, duration: number) {
+  if (eliteSet(g.stats.setBonus)) return false;
+  g.player.burnUntil = Math.max(g.player.burnUntil, g.now + duration);
+  return true;
+}
+
+function hurt(g: Game, amount: number, color = "#ff5a4a", element?: "fire" | "cold") {
   const p = g.player;
   if (g.now < p.invulnUntil) {
     say(g, (p.x + 0.5) * T, (p.y - 1.5) * T, "Dodged!", "#9fe6ff", 600);
@@ -1855,9 +1879,10 @@ function hurt(g: Game, amount: number, color = "#ff5a4a") {
     if (p.hp < g.stats.maxHp * LOW_HP) feat(g, "notToday");
     return;
   }
+  const resisted = element !== undefined && eliteSet(g.stats.setBonus);
   const dmg = Math.max(
     1,
-    Math.round(amount * (g.pet?.key === "owlbear" ? 0.7 : 1) * (1 - g.stats.armor) * (blessed(g, "shield") ? 1 - SHIELD_CUT : 1)),
+    Math.round(amount * (g.pet?.key === "owlbear" ? 0.7 : 1) * (1 - g.stats.armor) * (blessed(g, "shield") ? 1 - SHIELD_CUT : 1) * (resisted ? 0.5 : 1)),
   );
   p.hp -= dmg;
   p.lastHurt = g.now;
@@ -2282,8 +2307,7 @@ function stepEmbers(g: Game) {
   if (!g.embers.size) return;
   const p = g.player;
   for (const [i, until] of g.embers) if (g.now >= until) g.embers.delete(i);
-  if (g.embers.has(p.y * g.W + p.x) && supported(g, p.x, p.y)) {
-    p.burnUntil = Math.max(p.burnUntil, g.now + 1500);
+  if (g.embers.has(p.y * g.W + p.x) && supported(g, p.x, p.y) && ignitePlayer(g, 1500)) {
     sayOnce(g, "embers", "Salamanders leave burning embers where they crawl.", "#ff8a2a");
   }
 }
@@ -2317,7 +2341,7 @@ function stepMagmaWorm(g: Game, m: Monster, body: Tween[], dt: number) {
       const pos = drawPos(part);
       return Math.abs(pos.x - x) < 0.6 && pos.y > y - 1.6 && pos.y < y + 0.6 && exposedWormPart(g, pos);
     })) {
-      p.burnUntil = Math.max(p.burnUntil, g.now + MAGMA_WORM_BURN_MS);
+      ignitePlayer(g, MAGMA_WORM_BURN_MS);
       sayOnce(g, "magmaWorm", "A Magma Worm! Stay clear of its glowing body as it passes.", "#ff8a2a");
     }
   }
@@ -2396,7 +2420,7 @@ function stepMonsters(g: Game, dt: number) {
           p.poisonUntil = g.now + POISON_MS;
           p.nextPoison = Math.max(p.nextPoison, g.now + POISON_TICK_MS);
         } else if (p.hp < before && m.kind === 3) p.slowUntil = g.now + 3000;
-        if (p.hp < before && m.kind === 7) p.burnUntil = g.now + 3000;
+        if (p.hp < before && m.kind === SALAMANDER_KIND) ignitePlayer(g, 3000);
         if (p.hp < before && m.kind === CUBE_KIND && g.now > p.rootUntil + ENGULF_GRACE_MS) {
           p.rootUntil = g.now + ENGULF_MS;
           say(g, (p.x + 0.5) * T, (p.y - 2) * T, "Engulfed!", "#9be07a", ENGULF_MS);
@@ -2520,7 +2544,7 @@ function stepLobs(g: Game, dt: number) {
     shake(g, 3, 200);
     g.sfx.push("smash");
     chipAround(g, b.x, b.y);
-    if (Math.hypot(p.x + 0.5 - b.x, p.y - 0.5 - b.y) <= LOB_RADIUS + 0.5) hurt(g, b.dmg, "#ffb347");
+    if (Math.hypot(p.x + 0.5 - b.x, p.y - 0.5 - b.y) <= LOB_RADIUS + 0.5) hurt(g, b.dmg, "#ffb347", "fire");
     else feat(g, "sidestep");
   }
   g.lobs = g.lobs.filter((b) => b.life > 0);
@@ -2539,12 +2563,12 @@ function stepElemental(g: Game, m: Monster) {
     const hit = cells.some((i) => i % g.W === p.x && [p.y, p.y - 1].includes(Math.floor(i / g.W)));
     if (!hit) return true;
     const before = p.hp;
-    hurt(g, m.dmg, "#ff8a2a");
+    hurt(g, m.dmg, "#ff8a2a", "fire");
     if (p.hp >= before) return true;
-    p.burnUntil = Math.max(p.burnUntil, g.now + BREATH_BURN_MS);
+    const burning = ignitePlayer(g, BREATH_BURN_MS);
     const d = m.breathDir;
     if (p.t >= p.dur && isOpen(g, p.x + d, p.y) && isOpen(g, p.x + d, p.y - 1)) tweenTo(p, p.x + d, p.y, 140);
-    say(g, (p.x + 0.5) * T, (p.y - 2) * T, "Scorched!", "#ff8a2a", 700);
+    if (burning) say(g, (p.x + 0.5) * T, (p.y - 2) * T, "Scorched!", "#ff8a2a", 700);
     return true;
   }
   if (g.now < m.nextHit) return false;
@@ -2658,9 +2682,9 @@ function stepSpits(g: Game, dt: number) {
     if (Math.abs(s.x - (p.x + 0.5)) < 0.55 && s.y > p.y - 1.9 && s.y < p.y + 1) {
       s.life = 0;
       const before = p.hp;
-      hurt(g, s.dmg, "#ff8a2a");
+      hurt(g, s.dmg, "#ff8a2a", "fire");
       if (p.hp < before) {
-        p.burnUntil = g.now + 3000;
+        ignitePlayer(g, 3000);
         if (p.hp > 0) feat(g, "dragonBreath");
       }
       burst(g, s.x * T, s.y * T, "#ff8a2a", 16, 2.2);
@@ -2766,11 +2790,13 @@ function stepPlayer(g: Game, dt: number, keys: Keys, aim: Aim) {
   const rest = light ? TORCH_REGEN * (light === "regular" ? 1 : 2) : 0;
   const poisoned = g.now < p.poisonUntil;
   const mending = blessed(g, "regen") || blessed(g, "christmas");
-  const regen = poisoned ? 0 : (g.pet?.key === "wisp" ? 0.03 : 0) + rest + (mending ? BLESSED_REGEN : 0);
+  const elite = eliteSet(g.stats.setBonus);
+  const regen = poisoned ? 0 : (g.pet?.key === "wisp" ? 0.03 : 0) + rest + (mending ? BLESSED_REGEN : 0) + (elite ? ELITE_REGEN : 0);
   p.hp = Math.min(max, p.hp + max * regen * (dt / 1000));
-  if (g.now < p.burnUntil && g.now >= p.nextBurn) {
+  if (elite) p.burnUntil = 0;
+  else if (g.now < p.burnUntil && g.now >= p.nextBurn) {
     p.nextBurn = g.now + 1000;
-    hurt(g, g.info.monsterDamage * 0.2, "#ff8a2a");
+    hurt(g, g.info.monsterDamage * 0.2, "#ff8a2a", "fire");
   }
   if (poisoned && g.now >= p.nextPoison) {
     p.nextPoison = g.now + POISON_TICK_MS;
@@ -2798,9 +2824,8 @@ function stepPlayer(g: Game, dt: number, keys: Keys, aim: Aim) {
     }
     p.fell = 0;
   }
-  if (grounded && g.hotOre >= 0 && cellAt(g, p.x, p.y + 1) === ORE0 + g.hotOre && !g.asleep) {
-    p.burnUntil = Math.max(p.burnUntil, g.now + 400);
-    sayOnce(g, "hotOre", "Flametouched Iron scorches your boots! Don't stand on it.", "#ff8a33");
+  if (grounded && g.hotOre >= 0 && cellAt(g, p.x, p.y + 1) === ORE0 + g.hotOre && !g.asleep && ignitePlayer(g, 400)) {
+    sayOnce(g, "hotOre", "Scorching Cinder scorches your boots! Don't stand on it.", "#ff8a33");
   }
   if ((p.hp < max * LOW_HP || encumbered(g)) && g.now >= p.nextSweat && !g.asleep) {
     p.nextSweat = g.now + SWEAT_MS;
@@ -2996,7 +3021,7 @@ function stepFrostVent(g: Game, t: Trap, cycle: number) {
     if (inCloud(pos) || inCloud({ x: pos.x, y: pos.y - 1 })) {
       t.hitCycle = cycle;
       const hp = p.hp;
-      hurt(g, Math.min(g.info.monsterDamage * 0.15, g.stats.maxHp * 0.05), FROST_COLOR);
+      hurt(g, Math.min(g.info.monsterDamage * 0.15, g.stats.maxHp * 0.05), FROST_COLOR, "cold");
       if (p.hp < hp) {
         p.chilledUntil = g.now + FROST_CHILL_MS;
         p.slowUntil = Math.max(p.slowUntil, p.chilledUntil);
@@ -3098,9 +3123,8 @@ function stepTraps(g: Game) {
       spawn(g, true);
     } else if (t.key === "magma" && on && g.now >= t.armedAt) {
       t.armedAt = g.now + 600;
-      hurt(g, hit * 0.2, "#ff8a2a");
-      p.burnUntil = Math.max(p.burnUntil, g.now + 1500);
-      sayOnce(g, "trap-magma", "The crust is burning through your boots!", "#ff8a2a");
+      hurt(g, hit * 0.2, "#ff8a2a", "fire");
+      if (ignitePlayer(g, 1500)) sayOnce(g, "trap-magma", "The crust is burning through your boots!", "#ff8a2a");
     } else {
       const cyc = trapCycle(g, t);
       if (!cyc?.active) continue;
@@ -3114,8 +3138,8 @@ function stepTraps(g: Game) {
       if (!caught) continue;
       t.hitCycle = cyc.n;
       if (t.key === "geyser") {
-        p.burnUntil = g.now + 3000;
-        hurt(g, hit * 0.5, "#ff8a2a");
+        ignitePlayer(g, 3000);
+        hurt(g, hit * 0.5, "#ff8a2a", "fire");
       } else {
         g.dimUntil = g.now + DIM_MS;
         tell(g, "Your lantern gutters!", "#c9b8ff");
@@ -3146,7 +3170,7 @@ export function step(g: Game, dt: number, keys: Keys, aim: Aim) {
   if (g.petActor && PET_LIGHT[g.petActor.key])
     markSeen(g, Math.round(g.petActor.px), Math.round(g.petActor.py), PET_LIGHT[g.petActor.key]);
   if (!g.camp && !g.asleep && g.now >= g.nextSpawn && g.now - g.startedAt > SPAWN_GRACE_MS) spawn(g);
-  if (!g.camp && g.now - g.startedAt > 4000 && !inTorchlight(g, p.x, p.y - 1))
+  if (!g.camp && !eliteSet(g.stats.setBonus) && g.now - g.startedAt > 4000 && !inTorchlight(g, p.x, p.y - 1))
     sayOnce(g, "dark", "Dark out here. Wounds only mend in torchlight, and monsters stir faster (T plants a torch).", "#ffc98a");
   stepBolts(g, dt);
   stepSpits(g, dt);

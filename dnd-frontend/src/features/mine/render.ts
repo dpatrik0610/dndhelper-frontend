@@ -1,11 +1,11 @@
-import { dwarfParts, type GearSlot, item, SETS, sleeper } from "./art/gear";
-import { type Grid, hex, mix, raster, tint, upscale } from "./art/pixel";
-import { FORGE_H, FORGE_LEVELS, FORGE_SPOTS, forgeSprite } from "./art/forge";
-import { HOUSE_H, HOUSE_LEVELS, houseSprite } from "./art/house";
-import { COIN, DIAMOND_GRID } from "./art/materials";
-import { captainSprite, gnomeSprite, merchantSprite, priestSprite, smithSprite, traderSprite, wickSprite } from "./art/npcs";
-import { petSprite, zGlyph } from "./art/pets";
-import { bombSprite, chestSprite, cracks, enemySprite, MAGMA_WORM_SEGMENT, oreTile, stoneTile, wyrmSprite } from "./art/world";
+import { dwarfParts, type GearSlot, item, SETS, sleeper } from "@features/mine/art/gear";
+import { type Grid, hex, mix, raster, tint, upscale } from "@features/mine/art/pixel";
+import { FORGE_H, FORGE_LEVELS, FORGE_SPOTS, forgeSprite } from "@features/mine/art/forge";
+import { HOUSE_H, HOUSE_LEVELS, houseSprite } from "@features/mine/art/house";
+import { COIN, DIAMOND_GRID } from "@features/mine/art/materials";
+import { captainSprite, gnomeSprite, merchantSprite, priestSprite, smithSprite, traderSprite, wickSprite } from "@features/mine/art/npcs";
+import { petSprite, zGlyph } from "@features/mine/art/pets";
+import { bombSprite, chestSprite, cracks, enemySprite, MAGMA_WORM_SEGMENT, oreTile, stoneTile, wyrmSprite } from "@features/mine/art/world";
 import {
   BEDROCK,
   BLESSING_KEYS,
@@ -76,9 +76,9 @@ import {
   stationAt,
   T,
 } from "@features/mine/engine";
-import { compact, hpColor } from "./mine";
-import { christmasTree, HARBOR_LIGHTS, harbor, islandBack, islandGround, islandLights, islandNear, islandSky, LANDMARKS, snowfall } from "./scenery";
-import { drawBurn, drawByeshkDash, drawConstellation, drawDash, drawFireTail, drawImpact, drawStatus, glow, spark } from "@features/mine/vfx";
+import { compact, hpColor } from "@features/mine/mine";
+import { christmasTree, HARBOR_LIGHTS, harbor, islandBack, islandGround, islandLights, islandNear, islandSky, LANDMARKS, snowfall } from "@features/mine/scenery";
+import { COSMIC_FIRE, drawBurn, drawByeshkDash, drawCleave, drawConstellation, drawDash, drawFireTail, drawImpact, drawStatus, glow, spark } from "@features/mine/vfx";
 
 const CRACK_ALL = cracks(4);
 const CRACK = CRACK_ALL.map((_, n) => CRACK_ALL[(n % 4) * 7 + Math.floor(n / 4)]);
@@ -116,8 +116,8 @@ const AURA: Record<number, { rgb: number[]; color: string; alt: string }> = {
   6: { rgb: [200, 140, 255], color: "#d9b8ff", alt: "#f0a8ff" },
   7: { rgb: [255, 150, 50], color: "#ffd23f", alt: "#ff7a2a" },
   8: { rgb: [200, 230, 255], color: "#ffffff", alt: "#bfe6ff" },
-  9: { rgb: [255, 60, 50], color: "#ffcf5a", alt: "#ff5a4a" },
-  10: { rgb: [170, 190, 255], color: "#ffffff", alt: "#cfe0ff" },
+  9: { rgb: [215, 15, 54], color: "#ff88a0", alt: "#bc1034" },
+  10: { rgb: [133, 153, 255], color: "#f4f3ff", alt: "#a493ff" },
 };
 
 const wave = (now: number, seed: number, period: number) => (((now + seed * 7919) % period) + period) % period / period;
@@ -125,8 +125,8 @@ const wave = (now: number, seed: number, period: number) => (((now + seed * 7919
 function gearAura(ctx: CanvasRenderingContext2D, x: number, y: number, tier: number, now: number, seed: number) {
   const a = AURA[tier];
   const flick = tier === 7 ? 0.75 + 0.25 * Math.sin(now / 70 + seed) * Math.sin(now / 23 + seed) : 1;
-  const pulse = tier === 9 ? 0.55 + 0.45 * Math.sin(now / 260 + seed) : 1;
-  glow(ctx, x, y, tier === 7 ? 11 : 9, a.rgb, (tier === 7 ? 0.16 : 0.08) * flick * pulse);
+  const pulse = tier >= 9 ? 0.75 + 0.25 * Math.sin(now / 240 + seed) : 1;
+  glow(ctx, x, y, tier >= 9 ? 14 : tier === 7 ? 11 : 9, a.rgb, (tier >= 9 ? 0.21 : tier === 7 ? 0.16 : 0.08) * flick * pulse);
 }
 
 function gearSparks(ctx: CanvasRenderingContext2D, x: number, y: number, tier: number, now: number, seed: number) {
@@ -147,12 +147,16 @@ function gearSparks(ctx: CanvasRenderingContext2D, x: number, y: number, tier: n
       ctx.fillRect(Math.round(x), Math.round(y) - 2, 1, 5);
     }
   } else if (tier === 9) {
-    const t = wave(now, seed, 1850);
-    ctx.globalAlpha = Math.sin(t * Math.PI) * 0.82;
-    ctx.fillStyle = a.alt;
-    ctx.fillRect(Math.round(x + (t - 0.5) * 9), Math.round(y + 2 - t * 8), 3, 1);
-    ctx.fillStyle = a.color;
-    ctx.fillRect(Math.round(x - (t - 0.5) * 7), Math.round(y + 3 - t * 6), 1, 1);
+    for (let k = 0; k < 3; k++) {
+      const t = wave(now, seed * 3 + k, 930 + k * 170);
+      const sx = x + Math.sin(t * 4 + seed + k * 2) * (4 + t * 8);
+      const sy = y + 3 - t * (13 + k * 2);
+      ctx.globalAlpha = Math.sin(t * Math.PI) * 0.86;
+      ctx.fillStyle = a.alt;
+      ctx.fillRect(Math.round(sx) - 1, Math.round(sy) + 1, 3, 3);
+      ctx.fillStyle = a.color;
+      spark(ctx, sx, sy, k === 0 ? 2 : 1);
+    }
   } else if (tier === 10) {
     for (let k = 0; k < 2; k++) {
       const t = wave(now, seed * 5 + k * 3, 1300 + k * 400);
@@ -160,7 +164,7 @@ function gearSparks(ctx: CanvasRenderingContext2D, x: number, y: number, tier: n
       ctx.globalAlpha = Math.sin((t / 0.35) * Math.PI);
       ctx.fillStyle = k ? a.alt : a.color;
       const ang = seed * 2.4 + k * 2.1 + Math.floor(now / (1300 + k * 400));
-      ctx.fillRect(Math.round(x + Math.cos(ang) * 6), Math.round(y + Math.sin(ang) * 5), 1, 1);
+      spark(ctx, x + Math.cos(ang) * 9, y + Math.sin(ang) * 7, k === 0 ? 2 : 1);
     }
   }
   ctx.globalAlpha = 1;
@@ -168,14 +172,14 @@ function gearSparks(ctx: CanvasRenderingContext2D, x: number, y: number, tier: n
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * Math.max(0, Math.min(1, t));
 
-export function pickSwing(e: number, heavy: boolean) {
-  const raised = heavy ? -1.6 : -1.25;
-  const hit = heavy ? 1.1 : 0.6;
+export function pickSwing(e: number, heavy: boolean, cleaving = false) {
+  const raised = cleaving ? -1.85 : heavy ? -1.6 : -1.25;
+  const hit = cleaving ? 1.55 : heavy ? 1.1 : 0.6;
   if (e < 0 || e >= RAISE_MS + STRIKE_MS + SETTLE_MS) return { active: false, off: PICK_REST, trail: false, spark: false };
   if (e < RAISE_MS) return { active: true, off: lerp(PICK_REST, raised, e / RAISE_MS), trail: false, spark: false };
   if (e < RAISE_MS + STRIKE_MS) {
     const t = (e - RAISE_MS) / STRIKE_MS;
-    return { active: true, off: lerp(raised, hit, t * t), trail: true, spark: heavy && t > 0.7 };
+    return { active: true, off: lerp(raised, hit, cleaving ? t * t * (3 - 2 * t) : t * t), trail: true, spark: heavy && t > 0.7 };
   }
   const t = (e - RAISE_MS - STRIKE_MS) / SETTLE_MS;
   return { active: true, off: lerp(hit, PICK_REST, 1 - (1 - t) ** 3), trail: false, spark: heavy && t < 0.3 };
@@ -1267,15 +1271,15 @@ export function createRenderer(canvas: HTMLCanvasElement, overlay?: HTMLCanvasEl
     for (const b of g.bolts) {
       const bx = Math.round(b.x * T + ox);
       const by = Math.round(b.y * T + oy);
-      drawFireTail(ctx, bx, by, b.vx, b.vy, b.big ? 27 : 14, fxNow);
+      drawFireTail(ctx, bx, by, b.vx, b.vy, b.big ? 27 : 14, fxNow, b.cosmic);
       if (b.big) {
-        ctx.fillStyle = "#c22a1a";
+        ctx.fillStyle = b.cosmic ? COSMIC_FIRE.shadow : "#c22a1a";
         ctx.fillRect(bx - 4, by - 2, 9, 5);
         ctx.fillRect(bx - 2, by - 4, 5, 9);
         ctx.fillRect(bx - 3, by - 3, 7, 7);
-        ctx.fillStyle = "#ff6a2a";
+        ctx.fillStyle = b.cosmic ? COSMIC_FIRE.flame : "#ff6a2a";
         ctx.fillRect(bx - 2, by - 2, 5, 5);
-        ctx.fillStyle = "#fff3a0";
+        ctx.fillStyle = b.cosmic ? COSMIC_FIRE.core : "#fff3a0";
         ctx.fillRect(bx - 1, by - 1, 3, 3);
         continue;
       }
@@ -1362,11 +1366,12 @@ export function createRenderer(canvas: HTMLCanvasElement, overlay?: HTMLCanvasEl
         const fx = Math.round(face < 0 ? px + 17 : px - 4);
         const fy = feet - 3;
         const hot = g.fireball;
+        const cosmic = hot && g.stats.setBonus === 10;
         const pal: Record<string, string> = ready
-          ? { a: hot ? "#d8301a" : "#ff6a2a", b: hot ? "#ff7a2a" : "#ffb347", c: "#fff3a0" }
-          : { a: "#7a3a22", b: "#a8582a", c: "#c88a4a" };
+          ? cosmic ? { a: COSMIC_FIRE.shadow, b: COSMIC_FIRE.flame, c: COSMIC_FIRE.core } : { a: hot ? "#d8301a" : "#ff6a2a", b: hot ? "#ff7a2a" : "#ffb347", c: "#fff3a0" }
+          : cosmic ? { a: "#26264b", b: "#4a4b86", c: "#808bc7" } : { a: "#7a3a22", b: "#a8582a", c: "#c88a4a" };
         const sway = ready ? Math.round(Math.sin(g.now / 90)) : 0;
-        if (ready && since < 250) glow(ctx, fx + 0.5, fy - 3, 14 - since / 30, hot ? [255, 80, 40] : [255, 150, 60], 0.35);
+        if (ready && since < 250) glow(ctx, fx + 0.5, fy - 3, 14 - since / 30, cosmic ? COSMIC_FIRE.rgb : hot ? [255, 80, 40] : [255, 150, 60], 0.35);
         ctx.globalAlpha = ready ? Math.max(0, 1 - since / 350) : 0.85;
         for (let r = 0; r < rows; r++) {
           const line = FLAME[FLAME.length - 1 - r];
@@ -1411,7 +1416,7 @@ export function createRenderer(canvas: HTMLCanvasElement, overlay?: HTMLCanvasEl
       }
       if (pose.dashing && !calm) {
         const setTier = g.stats.setBonus;
-        const trail = setTier === 10 ? "#9daeff" : setTier === 9 ? "#f05745" : dashColor(setTier);
+        const trail = dashColor(setTier);
         const from = (p.fromX + 0.5) * T + ox;
         const progress = Math.min(1, p.t / p.dur);
         if (setTier === WARD_SET) drawByeshkDash(ctx, from, px + 8, feet - 8, progress);
@@ -1436,7 +1441,7 @@ export function createRenderer(canvas: HTMLCanvasElement, overlay?: HTMLCanvasEl
       const dx = (g.aimPoint.x * T + ox - pivotX) * face;
       const dy = g.aimPoint.y * T + oy - pivotY;
       const aimAng = Math.max(-Math.PI / 2, Math.min(Math.PI / 2, Math.atan2(dy, Math.max(0.1, dx))));
-      const swing = pickSwing(g.now - p.swingAt, g.now - p.heavyAt < 320);
+      const swing = pickSwing(g.now - p.swingAt, g.now - p.heavyAt < 320, p.cleaving);
       const carry =
         PICK_REST +
         pose.stride * 0.22 +
@@ -1451,7 +1456,9 @@ export function createRenderer(canvas: HTMLCanvasElement, overlay?: HTMLCanvasEl
       ctx.translate(Math.round(pivotX), Math.round(pivotY));
       ctx.scale(face, 1);
       if (swing.trail) {
-        const blur = cached(`pick${tiers.pickaxe}blur`, () => tint(pick, AURA[tiers.pickaxe]?.color ?? "#fff3d0"));
+        const trailColor = AURA[tiers.pickaxe]?.color ?? "#fff3d0";
+        if (p.cleaving && !calm) drawCleave(ctx, ang + Math.atan2(HEAD_DY, HEAD_DX), trailColor, tiers.pickaxe);
+        const blur = cached(`pick${tiers.pickaxe}blur`, () => tint(pick, trailColor));
         for (const [back, a] of [
           [0.28, 0.35],
           [0.56, 0.16],
@@ -1671,7 +1678,7 @@ export function createRenderer(canvas: HTMLCanvasElement, overlay?: HTMLCanvasEl
       glow(ctx, lx + 23, ly - 24, 18, [255, 220, 140], 0.3);
     }
     glow(ctx, headX, headY - 4, 22, [255, 215, 130], 0.1);
-    for (const b of g.bolts) glow(ctx, b.x * T + ox, b.y * T + oy, b.big ? 22 : 14, b.big ? [255, 90, 40] : [255, 140, 50], b.big ? 0.6 : 0.45);
+    for (const b of g.bolts) glow(ctx, b.x * T + ox, b.y * T + oy, b.big ? 22 : 14, b.cosmic ? COSMIC_FIRE.rgb : b.big ? [255, 90, 40] : [255, 140, 50], b.big ? 0.6 : 0.45);
     if (pet?.art.light) glow(ctx, pet.px * T + ox + 8, (pet.py + 0.5) * T + oy, 14, hex(pet.art.light), 0.3);
     if (pet?.key === "dragon") glow(ctx, pet.px * T + ox + 9, (pet.py + 0.5) * T + oy, 12, [255, 120, 40], 0.18);
     for (const a of auras) gearAura(ctx, a.x, a.y, a.tier, fxNow, a.seed);

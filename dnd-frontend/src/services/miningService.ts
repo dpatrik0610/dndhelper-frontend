@@ -18,6 +18,7 @@ export interface MiningStats {
   reach: number;
   wide: boolean;
   vein: boolean;
+  cleave: boolean;
   oreSight: number;
   setBonus: number;
   armor: number;
