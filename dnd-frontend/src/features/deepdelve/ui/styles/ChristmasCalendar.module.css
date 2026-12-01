@@ -1,0 +1,200 @@
+.calendar {
+  --calendar-pixel: "Pixelify Delve", "Pixelify Sans", "Courier New", monospace;
+  --pine: #122a23;
+  --brass: #e9bf7e;
+  --frost: #eef5eb;
+  border: 1px solid #b68b53;
+  border-radius: 8px;
+  background: #0e201b;
+  color: var(--frost);
+  box-shadow:
+    0 24px 70px #000b,
+    inset 0 0 0 4px #664f37;
+}
+
+.header {
+  min-height: 0;
+  padding: clamp(14px, 4vw, 23px) clamp(14px, 5vw, 28px);
+  border-bottom: 1px solid #9a764a;
+  background: var(--pine);
+}
+
+.title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #fff1d2;
+  font-family: var(--calendar-pixel);
+  font-size: clamp(1.35rem, 5vw, 2rem);
+  line-height: 1;
+}
+
+.title svg {
+  flex: none;
+  color: var(--brass);
+}
+
+.close {
+  color: var(--frost);
+}
+
+.close:hover {
+  background: #ffffff19;
+}
+
+.body {
+  padding: 16px clamp(14px, 5vw, 28px) 18px;
+}
+
+.calendarInfo {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+  color: #d7e2d6;
+  font-family: var(--calendar-pixel);
+  font-size: clamp(0.8rem, 3.4vw, 1rem);
+}
+
+.calendarInfo p {
+  margin: 0;
+}
+
+.calendarInfo span {
+  color: #a7bdb1;
+  font-size: 0.84em;
+}
+
+.progress {
+  display: block;
+  width: 100%;
+  height: 4px;
+  margin-block: 9px 12px;
+  appearance: none;
+  border: 0;
+  border-radius: 2px;
+  overflow: hidden;
+  background: #33564a;
+  color: var(--brass);
+}
+
+.progress::-webkit-progress-bar {
+  background: #33564a;
+}
+
+.progress::-webkit-progress-value {
+  background: var(--brass);
+}
+
+.progress::-moz-progress-bar {
+  background: var(--brass);
+}
+
+.instructions,
+.message {
+  margin: 0;
+  font-size: clamp(0.75rem, 3.25vw, 0.9rem);
+  line-height: 1.45;
+}
+
+.doors {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: clamp(4px, 1.5vw, 8px);
+  margin-block: 12px;
+  padding: clamp(5px, 2vw, 10px);
+  border: 1px solid #638476;
+  background: #1d382e;
+}
+
+.door {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  min-height: clamp(46px, 12vw, 64px);
+  padding: 4px;
+  border: 1px solid #658176;
+  border-radius: 3px;
+  background: #1c332d;
+  color: #aebfb7;
+  box-shadow: inset 0 0 0 2px #12211b;
+  font-family: var(--calendar-pixel);
+}
+
+.date {
+  position: absolute;
+  top: 4px;
+  left: 6px;
+  font-size: clamp(0.8rem, 3.5vw, 1.05rem);
+  line-height: 1;
+}
+
+.doorIcon {
+  margin: 5px 0 0 8px;
+}
+
+.reward {
+  position: absolute;
+  bottom: 3px;
+  right: 4px;
+  color: #c7e0d0;
+  font-size: clamp(0.57rem, 2.45vw, 0.75rem);
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.door[data-state="opened"] .doorIcon,
+.door[data-bonus] .doorIcon {
+  margin-top: 0;
+}
+
+.door[data-state="opened"] {
+  background: #122820;
+  color: #9bd6ac;
+}
+
+.door[data-state="ready"] {
+  border-color: #b8825b;
+  background: #7d3540;
+  color: #fff2ce;
+  box-shadow:
+    inset 0 0 0 2px #5d2731,
+    inset 0 -3px 0 #5d2731;
+}
+
+.door[data-bonus] {
+  border-color: #c9ab74;
+}
+
+.door[data-bonus] .reward {
+  color: #ffdc92;
+}
+
+.door[data-state="ready"]:not(:disabled) {
+  cursor: pointer;
+}
+
+.door[data-state="ready"]:not(:disabled):hover {
+  background: #974654;
+}
+
+.door[data-today] {
+  outline: 1px solid #ffdc92;
+  outline-offset: -3px;
+}
+
+.door:focus-visible,
+.close:focus-visible {
+  outline: 2px solid #fff2b5;
+  outline-offset: 2px;
+}
+
+.message {
+  min-height: 1.45em;
+  color: #e8c88e;
+}
+
+.message[role="alert"] {
+  color: #ffb1a6;
+}

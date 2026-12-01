@@ -1,0 +1,312 @@
+.forgeHead,
+.forgeUpgrade {
+  padding-bottom: 10px;
+  margin-bottom: 10px;
+  border-bottom: 1px solid #3a3346;
+}
+
+.forgeHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+}
+
+.forgeUpgrade {
+  display: grid;
+  gap: 8px;
+}
+
+.forgeUpgrade .gearCard {
+  padding-top: 22px;
+}
+
+.forgeUpgrade .gearCard canvas {
+  max-width: 100%;
+  object-fit: contain;
+}
+
+.forgeInfo {
+  flex: 1;
+  min-width: min(220px, 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  font-size: 0.875rem;
+}
+
+.slots {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr));
+  gap: 10px;
+}
+
+.slot {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 6px;
+  border: 1px solid #3a3346;
+  background: rgba(255, 255, 255, 0.04);
+  min-width: 0;
+}
+
+.compare {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: stretch;
+  gap: 8px;
+}
+
+.compare > .dim {
+  grid-column: 2 / 4;
+  align-self: center;
+}
+
+.compareArrow {
+  align-self: center;
+  color: var(--torch);
+}
+
+.gearCard {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 14px 8px 10px;
+  border-radius: 6px;
+  border: 1px solid #3a3346;
+  background: rgba(0, 0, 0, 0.25);
+  text-align: center;
+  min-width: 0;
+  opacity: 0.75;
+}
+
+.gearNext {
+  opacity: 1;
+  border-color: color-mix(in srgb, var(--glow, var(--gold)) 70%, transparent);
+  background:
+    radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--glow, var(--gold)) 22%, transparent), transparent 70%),
+    rgba(0, 0, 0, 0.25);
+  box-shadow: 0 0 14px -4px var(--glow, var(--gold));
+}
+
+.gearTag {
+  position: absolute;
+  top: 4px;
+  left: 6px;
+  font-family: var(--pixel);
+  font-size: 0.75rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  opacity: 0.7;
+}
+
+.gearNext .gearTag {
+  color: var(--glow, var(--gold));
+  opacity: 1;
+}
+
+.gearName {
+  font-family: var(--pixel);
+  font-weight: 600;
+  font-size: 0.8125rem;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.tier {
+  font-size: 0.75rem;
+  color: var(--torch);
+}
+
+.deltaTable {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.deltaTable th,
+.deltaTable td {
+  padding: 3px 4px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  text-align: left;
+  font-weight: 400;
+  opacity: 0.6;
+}
+
+.deltaTable th {
+  opacity: 0.75;
+}
+
+.deltaTable td:nth-child(3) {
+  opacity: 0.4;
+}
+
+.deltaUp th,
+.deltaUp td,
+.deltaPerk th,
+.deltaPerk td {
+  opacity: 1;
+}
+
+.deltaNext {
+  font-weight: 600;
+}
+
+.deltaGain {
+  text-align: right !important;
+  white-space: nowrap;
+}
+
+.deltaUp .deltaGain,
+.deltaPerk .deltaGain {
+  color: #9fe09a;
+  font-family: var(--pixel);
+}
+
+.deltaPerk th {
+  color: #ffd77a;
+}
+
+.costs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+}
+
+.cost {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.6;
+}
+
+.costOk {
+  opacity: 1;
+  color: #9fe09a;
+}
+
+.costSpecial {
+  color: #ffb070;
+}
+
+.costSpecial.costOk {
+  color: #9fe09a;
+}
+
+.oreSpecial .oreName {
+  color: #ffb070;
+}
+
+.actBtn {
+  margin-top: 4px;
+  padding: 6px 14px;
+  font-family: var(--pixel);
+}
+
+.pets {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(250px, 100%), 1fr));
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.pet {
+  display: grid;
+  grid-template-columns: 66px minmax(0, 1fr);
+  gap: 10px;
+  padding: 10px;
+  border-radius: 6px;
+  border: 1px solid #3a3346;
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.petActive {
+  border-color: var(--torch);
+}
+
+.petBody {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  min-width: 0;
+}
+
+.petMeta {
+  font-family: var(--pixel);
+  font-size: 0.75rem;
+  letter-spacing: 0.06em;
+  color: var(--torch);
+}
+
+.mythic {
+  grid-column: 1 / -1;
+  border-color: #8a9aff;
+  background: linear-gradient(100deg, #1a1838, transparent 60%);
+  box-shadow: 0 0 24px -8px #8a9aff;
+}
+
+.mythic .petMeta {
+  color: #c8d4ff;
+}
+
+.pouch {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.oreCell {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.8125rem;
+}
+
+.oreUnknown {
+  opacity: 0.4;
+  filter: grayscale(1) brightness(0.6);
+}
+
+.oreName {
+  font-family: var(--pixel);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.oreCount {
+  font-family: var(--pixel);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 900px) {
+  .page {
+    height: auto;
+    overflow: visible;
+  }
+  .frame {
+    display: flex;
+    flex-direction: column;
+  }
+  .stage {
+    order: -1;
+    height: 62dvh;
+    flex: none;
+  }
+  .side:first-child,
+  .side:last-child {
+    border: none;
+    border-top: 1px solid var(--theme-border-subtle);
+  }
+}

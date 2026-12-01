@@ -1,0 +1,354 @@
+// Self-check: bunx esbuild src/features/deepdelve/checks/mining.check.ts --bundle --platform=node --tsconfig=tsconfig.app.json | node
+import assert from "node:assert/strict";
+import { at, foe, newGame, run, stats, W } from "@features/deepdelve/checks/gameFixture";
+import { boltHit } from "@features/deepdelve/domain/progression";
+import { dreamsFor, engraving, PAGES, SEALS, wickLines } from "@features/deepdelve/domain/story";
+import { stationAt } from "@features/deepdelve/engine/camp";
+import { MIMIC_KIND } from "@features/deepdelve/engine/monsterKinds";
+import { drinkPotion } from "@features/deepdelve/engine/playerEffects";
+import { castBolt } from "@features/deepdelve/engine/projectiles";
+import { GEODE, isGeode, OPEN } from "@features/deepdelve/engine/tiles";
+
+const vault = newGame(-1, ["############", "#...*......#", "#..........#", "#0000000000#", "############"]);
+
+vault.monsters = [];
+
+run(vault, 8000, {}, { x: 4.5, y: 1.5 });
+
+assert.equal(vault.found, 1, "breaking a ledger block hands you that depth's page");
+
+assert.equal(vault.map[W + 4], OPEN);
+
+assert.equal(PAGES.length, 10);
+
+assert.equal(SEALS.length, 9);
+
+assert.equal(engraving(10), engraving(11), "below the last seal the floor just hums");
+
+const camp = { deepestDepth: 1, pages: [] as number[], foxRevealed: false };
+
+assert.ok(wickLines(camp as never).length >= 3);
+
+assert.ok(
+  wickLines({ ...camp, deepestDepth: 10, pages: PAGES.map((_, i) => i + 1) } as never).some((l) => l.includes("bell")),
+);
+
+const den = ["############", "#..........#", "#...&.....$#", "#0000000000#", "############"];
+
+const lair = newGame(-1, den);
+
+lair.monsters = [];
+
+lair.nextSpawn = 1e12;
+
+run(lair, 700, {}, { x: 4.5, y: 2.5 });
+
+const mimic = lair.monsters.find((m) => m.kind === MIMIC_KIND);
+
+assert.ok(mimic && lair.map[2 * W + 4] === OPEN, "hitting a mimic chest wakes it up");
+
+run(lair, 3000, {}, { x: 4.5, y: 2.5 });
+
+assert.equal(mimic.hp, mimic.maxHp, "a pickaxe only staggers a mimic");
+
+assert.equal(castBolt(lair, { x: 4.5, y: 2.5 }), false, "no firebolt until you learn it");
+
+lair.firebolt = true;
+
+lair.stats = { ...stats, critZone: 0 };
+
+assert.ok(castBolt(lair, { x: 4.5, y: 2.5 }));
+
+run(lair, 300);
+
+assert.equal(mimic.hp, mimic.maxHp - stats.power * 3, "fire burns it for 3x pick damage");
+
+assert.equal(castBolt(lair, { x: 4.5, y: 2.5 }), false, "the bolt has a cooldown");
+
+mimic.hp = 1;
+
+lair.nextBolt = 0;
+
+castBolt(lair, { x: mimic.x + 0.5, y: mimic.y + 0.5 });
+
+run(lair, 300);
+
+assert.deepEqual(lair.pending.mimics, [2 * W + 4], "a slain mimic is reported for its loot");
+
+assert.equal(lair.pending.kills, 0);
+
+for (const setBonus of [0, 9, 10]) {
+  const fb = newGame(-1, ["############", "#..........#", "#..........#", "############"]);
+  fb.monsters = [];
+  fb.firebolt = true;
+  fb.fireball = true;
+  fb.stats = { ...stats, critZone: 0, setBonus };
+  const hit = [foe(fb, 1, 6, 2), foe(fb, 1, 7, 2), foe(fb, 1, 10, 2)];
+  for (const m of hit) {
+    m.hp = m.maxHp = 1e6;
+    m.nextMove = m.nextHit = 1e12;
+  }
+  castBolt(fb, { x: 6.5, y: 2.5 });
+  assert.equal(fb.bolts[0].cosmic, setBonus === 10, "only the Starmetal set casts a blue Fireball");
+  run(fb, 500);
+  assert.equal(hit[0].hp, 1e6 - stats.power * 5, "a fireball hits for 5x pick damage");
+  assert.equal(hit[1].hp, 1e6 - stats.power * 5, "and bursts on its neighbours");
+  assert.equal(hit[2].hp, 1e6, "but not on monsters out of range");
+  assert.ok(
+    fb.impacts.some((fx) => fx.style === (setBonus === 10 ? "singularity" : "blast")),
+    "the cosmic blast changes the impact visual",
+  );
+  assert.equal(boltHit({ ...stats, setBonus: 7 }), Math.round(stats.power * 3 * 1.5), "the fire set stokes the bolt");
+  assert.equal(boltHit(stats, false, true), Math.round(stats.power * 3 * stats.critMult), "bolts can crit");
+}
+
+const bolt = newGame(-1);
+
+bolt.firebolt = true;
+
+const before = bolt.map.join();
+
+castBolt(bolt, { x: 3.5, y: 6 });
+
+run(bolt, 600);
+
+assert.ok(!bolt.bolts.length && bolt.map.join() === before, "firebolt fizzles on rock without breaking it");
+
+const sip = newGame(-1);
+
+sip.player.hp = 2;
+
+assert.equal(drinkPotion(sip), false, "no potion, no sip");
+
+sip.potions = 1;
+
+assert.ok(drinkPotion(sip) && sip.player.hp === 14 && sip.potions === 0 && sip.pending.drank === 1);
+
+sip.player.hp = 2;
+
+sip.greater = 1;
+
+sip.nextPotion = 0;
+
+assert.ok(
+  drinkPotion(sip) && sip.player.hp === sip.stats.maxHp && sip.greater === 0 && sip.pending.drankGreater === 1,
+  "with no draughts left, Q falls back to a greater potion, which heals fully",
+);
+
+assert.equal(sip.pending.feats.greaterDrink, 1, "drinking a greater draught records the feat");
+
+const pick = newGame(-1);
+
+pick.player.hp = 2;
+
+pick.potions = 1;
+
+pick.greater = 1;
+
+pick.drink = "greater";
+
+assert.ok(drinkPotion(pick) && pick.greater === 0 && pick.potions === 1, "Q drinks the potion picked on the hotbar");
+
+const chest = newGame(-1, den);
+
+chest.monsters = [];
+
+chest.player.x = chest.player.fromX = 9;
+
+run(chest, 3000, {}, { x: 10.5, y: 2.5 });
+
+assert.equal(chest.map[2 * W + 10], OPEN, "a chest breaks open");
+
+assert.ok(chest.pending.breaks.some((b) => b.i === 2 * W + 10));
+
+chest.trader = chest.player.y * W + chest.player.x - 2;
+
+assert.equal(stationAt(chest), "trader", "walk up to Moss to trade");
+
+assert.equal(dreamsFor(1).length, 4);
+
+assert.equal(dreamsFor(10).length, 14);
+
+const reachy = newGame(-1);
+
+reachy.monsters = [];
+
+reachy.nextSpawn = 1e12;
+
+reachy.stats = { ...stats, reach: 2 };
+
+run(reachy, 300, {}, null);
+
+reachy.hover = { x: 3.5, y: 4.5 };
+
+run(reachy, 20);
+
+assert.notEqual(reachy.target, 4 * W + 3, "reach never mines through solid rock");
+
+for (let t = 0; t < 1400 && reachy.map[3 * W + 5] !== OPEN; t += 1000 / 60)
+  run(reachy, 1000 / 60, {}, { x: 5.5, y: 3.5 });
+
+assert.equal(reachy.map[3 * W + 5], OPEN, "a tier 6+ pick mines a block two cells away");
+
+assert.equal(reachy.player.x, 3, "without walking to it");
+
+const wide = newGame(-1);
+
+wide.monsters = [];
+
+wide.nextSpawn = 1e12;
+
+wide.stats = { ...stats, reach: 2, wide: true };
+
+wide.player.x = wide.player.fromX = 6;
+
+const start = Uint8Array.from(wide.map);
+
+run(wide, 1400, {}, { x: 7.5, y: 2.5 });
+
+for (const [cx, cy] of [
+  [7, 2],
+  [8, 2],
+  [7, 1],
+  [8, 1],
+])
+  assert.equal(wide.map[cy * W + cx], OPEN, `a 2x2 pick clears ${cx},${cy} too`);
+
+const replay = Uint8Array.from(start);
+
+for (const b of wide.pending.breaks) {
+  const n = [b.i - 1, b.i + 1, b.i - W, b.i + W];
+  assert.ok(
+    n.some((k) => replay[k] === OPEN),
+    "every 2x2 break touches open space when the server replays it",
+  );
+  replay[b.i] = OPEN;
+}
+
+const seam = newGame(-1, [
+  "############",
+  "#..........#",
+  "#..........#",
+  "#00AAAAA000#",
+  "#0000000000#",
+  "############",
+]);
+
+seam.monsters = [];
+
+seam.nextSpawn = 1e12;
+
+seam.stats = { ...stats, power: 20, vein: true, swingMs: 100 };
+
+seam.player.x = seam.player.fromX = 3;
+
+const seamStart = Uint8Array.from(seam.map);
+
+run(seam, 380, { down: true });
+
+for (let x = 3; x <= 7; x++) assert.equal(seam.map[3 * W + x], OPEN, `a starmetal pick cracks the whole vein (${x})`);
+
+assert.equal(seam.map[3 * W + 8], seamStart[3 * W + 8], "but not the stone around it");
+
+const seamReplay = Uint8Array.from(seamStart);
+
+for (const b of seam.pending.breaks) {
+  assert.ok(
+    [b.i - 1, b.i + 1, b.i - W, b.i + W].some((k) => seamReplay[k] === OPEN),
+    "vein breaks stay server-valid",
+  );
+  seamReplay[b.i] = OPEN;
+}
+
+import { cave } from "@features/deepdelve/checks/gameFixture";
+
+const rich = newGame(-1, cave);
+
+rich.monsters = [];
+
+rich.nextSpawn = 1e12;
+
+rich.stats = { ...rich.stats, critZone: 0 };
+
+run(rich, 14_000, {}, { x: 4.5, y: 1.5 });
+
+assert.equal(rich.map[W + 4], OPEN, "a saved single-block geode still shatters");
+
+assert.ok(
+  rich.pending.breaks.some((b) => b.i === W + 4),
+  "and is reported for its loot",
+);
+
+assert.equal(rich.richFound, false, "no motherlode on this map");
+
+{
+  const formation = [
+    "############",
+    "#..........#",
+    "#..........#",
+    "#...:::....#",
+    "#..:::::...#",
+    "#..::%::...#",
+    "#..:::::...#",
+    "#...:::....#",
+    "#0000000000#",
+    "############",
+  ];
+  const geode = newGame(-1, formation, 7);
+  geode.nextSpawn = 1e12;
+  geode.stats = { ...geode.stats, critZone: 0 };
+  const center = at(5, 5);
+  const initial = geode.map.slice();
+  const hit = (playerX: number, shellX: number) => {
+    geode.player.x = geode.player.fromX = playerX;
+    geode.player.nextSwing = 0;
+    run(geode, 16, {}, { x: shellX + 0.5, y: 6.5 });
+  };
+  for (let i = 0; i < 10; i++) hit(2, 3);
+  for (let i = 0; i < 9; i++) hit(8, 7);
+  assert.equal(geode.dmg.size, 1, "both sides share one damage entry");
+  assert.equal(geode.dmg.get(center)?.d, 57, "19 starter swings leave the geode intact");
+  assert.equal(geode.map[center], GEODE);
+  hit(8, 7);
+  assert.deepEqual(
+    geode.map,
+    initial.map((cell) => (isGeode(cell) ? OPEN : cell)),
+    "the whole geode opens together",
+  );
+  assert.deepEqual(
+    geode.pending.breaks,
+    [{ i: at(7, 6), s: 20, c: 0 }],
+    "one break reports the exposed finishing face",
+  );
+  assert.equal(geode.pending.feats.geode, 1);
+  assert.equal(geode.dmg.size, 0);
+
+  const blast = newGame(-1, formation, 7);
+  blast.fuses.push({ i: at(1, 1), at: 0 });
+  run(blast, 16);
+  assert.ok(!blast.map.some(isGeode), "a blast that clips the shell shatters the entire geode");
+  assert.equal(blast.pending.feats.geode, 1);
+  assert.equal(blast.pending.breaks.length, 0, "the bomb alone reports the shatter");
+}
+
+const lode = newGame(-1, cave);
+
+lode.monsters = [];
+
+lode.nextSpawn = 1e12;
+
+lode.motherlode = W + 8;
+
+lode.player.x = lode.player.fromX = 6;
+
+run(lode, 50);
+
+assert.ok(lode.warned.has("hum"), "the rock hums when a motherlode is near");
+
+lode.sfx.length = 0;
+
+run(lode, 4000, {}, { x: 7.5, y: 1.5 });
+
+assert.ok(lode.richFound && lode.sfx.includes("motherlode"), "the first ore broken in it calls out the motherlode");
+
+console.log("rewards ok");

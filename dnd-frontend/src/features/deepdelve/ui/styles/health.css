@@ -1,0 +1,76 @@
+.hpDock {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.hpBar {
+  position: relative;
+  flex: 1;
+  height: 12px;
+}
+
+.hpBar > div {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  height: 100%;
+}
+
+.hpLag {
+  background: #ffe6a0;
+  transition: width 500ms ease-out 300ms;
+}
+
+.hpBar[data-low]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgba(255, 120, 100, 0.55);
+  opacity: 0;
+  animation: lowPulse 700ms ease-in-out infinite alternate;
+}
+
+@keyframes lowPulse {
+  to {
+    opacity: 1;
+  }
+}
+
+.hurtFlash {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+  box-shadow: inset 0 0 90px 24px rgba(220, 30, 20, 0.75);
+}
+
+.stage::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+  pointer-events: none;
+  box-shadow: inset 0 0 clamp(28px, 7vmin, 100px) rgba(230, 59, 19, 0.62);
+  opacity: 0;
+  transition: opacity 160ms ease-out;
+}
+
+.stage[data-burning]::after {
+  opacity: 1;
+}
+
+.stage[data-burning] .hurtFlash {
+  box-shadow: inset 0 0 64px 12px rgba(255, 100, 21, 0.72);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hpLag,
+  .stage::after {
+    transition: none;
+  }
+
+  .hpBar[data-low]::after {
+    animation: none;
+  }
+}

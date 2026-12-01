@@ -1,0 +1,158 @@
+.page {
+  --torch: #ffb347;
+  --gold: #f5c542;
+  --pixel: "Pixelify Delve", "Pixelify Sans", "Courier New", monospace;
+  --hud: rgba(12, 10, 18, 0.9);
+  --zoom: 1.2;
+  zoom: var(--zoom);
+  width: 100%;
+  height: calc(100dvh / var(--zoom));
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  color: var(--theme-color-text-primary);
+}
+
+.failed {
+  height: auto;
+  padding: 32px;
+  text-align: center;
+  opacity: 0.8;
+}
+
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 20px;
+  padding: 8px max(14px, env(safe-area-inset-right, 0px)) 8px max(14px, env(safe-area-inset-left, 0px));
+  border-bottom: 1px solid var(--theme-border-subtle);
+  background: color-mix(in srgb, var(--theme-bg-panel-opaque, var(--theme-bg-panel)) 90%, transparent);
+}
+
+.eyebrow {
+  font-family: var(--pixel);
+  font-size: 1rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--torch);
+}
+
+.stat .eyebrow {
+  font-size: 0.75rem;
+}
+
+.h1 {
+  margin: 0;
+  font-family: var(--pixel);
+  font-weight: 700;
+  font-size: clamp(1.2rem, 3vw, 1.6rem);
+  line-height: 1.05;
+}
+
+.h2 {
+  margin: 0;
+  font-family: var(--pixel);
+  font-weight: 600;
+  font-size: 1.25rem;
+}
+
+.pixel {
+  font-family: var(--pixel);
+  font-weight: 600;
+}
+
+.dim {
+  font-size: 0.8125rem;
+  opacity: 0.68;
+}
+
+.stats {
+  flex: 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.stat {
+  display: flex;
+  flex-direction: column;
+  padding: 3px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--theme-border-subtle);
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.statHelp {
+  cursor: help;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+}
+
+.statHelp:focus-visible {
+  outline: 2px solid var(--theme-color-accent-primary);
+  outline-offset: 2px;
+}
+
+.renownTip {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 4px 2px;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  white-space: normal;
+}
+
+.renownTip p {
+  margin: 0;
+  opacity: 0.85;
+}
+
+.renownTip table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.renownTip td {
+  padding: 2px 4px;
+  vertical-align: middle;
+}
+
+.renownTip td:first-child {
+  width: 20px;
+  padding-left: 0;
+}
+
+.renownTip .tipCalc {
+  opacity: 0.7;
+}
+
+.renownTip td:last-child {
+  text-align: right;
+  font-weight: 600;
+}
+
+.renownTip tfoot td {
+  padding-top: 5px;
+  border-top: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+  font-weight: 700;
+}
+
+.statValue {
+  font-family: var(--pixel);
+  font-size: 0.95rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.linkBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  font-size: 0.8125rem;
+  text-decoration: none;
+}

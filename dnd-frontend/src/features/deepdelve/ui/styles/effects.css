@@ -1,0 +1,112 @@
+.talkBtn {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  font-family: var(--pixel);
+  animation: menuIn 160ms ease-out;
+}
+
+.talkBtn kbd {
+  padding: 0 5px;
+  border-radius: 3px;
+  border: 1px solid currentColor;
+  font-size: 0.75rem;
+}
+
+.effects {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 8px);
+  display: flex;
+  flex-direction: row-reverse;
+  flex-wrap: wrap-reverse;
+  gap: 6px;
+  max-width: 100%;
+}
+
+.effect {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 26px;
+  padding: 0 9px 0 5px;
+  border: 1px solid var(--fx);
+  border-radius: 999px;
+  background:
+    radial-gradient(ellipse at 22% 110%, color-mix(in srgb, var(--fx) 35%, transparent), transparent 76%), var(--hud);
+  box-shadow:
+    0 4px 14px rgba(0, 0, 0, 0.55),
+    0 0 8px -3px var(--fx);
+  overflow: hidden;
+  animation: effectIn 180ms ease-out;
+}
+
+.effect[data-effect="burn"] {
+  background: linear-gradient(110deg, #641e15, #331016 77%);
+  box-shadow:
+    0 4px 14px #190a07,
+    0 0 11px -2px #ef4e25,
+    inset 0 -2px #be3724;
+}
+
+.recoveryEffect {
+  padding-inline: 8px;
+}
+
+.recoveryEffect[data-paused] {
+  background: var(--hud);
+}
+
+.recoveryGlyph {
+  color: var(--fx);
+  font: 700 1rem / 1 var(--pixel);
+  text-shadow: 1px 1px 0 #000;
+}
+
+.effect canvas,
+.effectName,
+.effectTime {
+  position: relative;
+}
+
+.effectLeft {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(3, 2, 6, 0.55);
+  pointer-events: none;
+}
+
+.effectName,
+.effectTime {
+  font-family: var(--pixel);
+  font-size: 0.6875rem;
+  line-height: 1;
+  color: #f1e6cf;
+  text-shadow: 1px 1px 0 #000;
+  font-variant-numeric: tabular-nums;
+}
+
+.effectName {
+  color: #ffd3a0;
+}
+
+@keyframes effectIn {
+  from {
+    transform: scale(0.4);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .effect {
+    animation: none;
+  }
+}
