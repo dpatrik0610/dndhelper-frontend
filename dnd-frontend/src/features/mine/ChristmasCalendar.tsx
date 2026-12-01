@@ -1,18 +1,23 @@
 import { Modal } from "@mantine/core";
 import { IconCheck, IconChristmasTree, IconGift, IconLock } from "@tabler/icons-react";
 import { useState } from "react";
+import { DIAMOND } from "@features/mine/art/materials";
+import { christmasGiftText } from "@features/mine/christmas";
 import { play } from "@features/mine/sound";
-import { claimChristmasGift, getMiningState, type MiningChristmasCalendar, type MiningState } from "@services/miningService";
+import { YULETIDE_BLESSING } from "@features/mine/story";
+import { claimChristmasGift, getMiningState, type MiningChristmasCalendar, type MiningConfig, type MiningState } from "@services/miningService";
 import styles from "./ChristmasCalendar.module.css";
 
 export function ChristmasCalendar({
   opened,
+  config,
   calendar,
   today,
   onState,
   onClose,
 }: {
   opened: boolean;
+  config: MiningConfig;
   calendar: MiningChristmasCalendar;
   today: number;
   onState: (state: MiningState) => void;
@@ -29,8 +34,9 @@ export function ChristmasCalendar({
     try {
       const state = await claimChristmasGift(day);
       onState(state);
-      play("chest");
-      setMessage({ text: `Opened December ${day}. Your gift is ${calendar.gifts[day - 1]} coins.` });
+      const current = state.christmas ?? calendar;
+      play(current.bonusGifts?.[day] || current.blessingDay === day ? "jackpot" : "chest");
+      setMessage({ text: `Opened December ${day}. You received ${christmasGiftText(current, day, config.ores)}.` });
     } catch (error) {
       if ((error as { status?: number }).status === 409) {
         const latest = await getMiningState().catch(() => undefined);
@@ -64,12 +70,19 @@ export function ChristmasCalendar({
         <p>{claimed.size} of {calendar.gifts.length} opened</p>
       </div>
       <progress className={styles.progress} value={claimed.size} max={calendar.gifts.length} aria-label="Calendar doors opened" />
-      <p className={styles.instructions}>Open any unlocked door to collect its coin gift.</p>
+      <p className={styles.instructions}>Open any unlocked door to collect its gift. One random door hides the six-hour {YULETIDE_BLESSING.name}.</p>
       <div className={styles.doors} aria-busy={busy}>
         {calendar.gifts.map((coins, i) => {
           const day = i + 1;
           const opened = claimed.has(day);
           const locked = day > today;
+          const bonus = calendar.bonusGifts?.[day];
+          const blessing = calendar.blessingDay === day;
+          const rewards = opened || bonus ? christmasGiftText(calendar, day, config.ores) : undefined;
+          const ore = Object.entries(bonus ?? {}).reduce((sum, [key, count]) => key === DIAMOND ? sum : sum + count, 0);
+          const badge = blessing ? "Blessing" : bonus?.[DIAMOND]
+            ? (ore ? "Ore + gem" : "Diamond")
+            : ore ? `${ore.toLocaleString("en")} ore` : opened ? `${coins.toLocaleString("en")} coins` : null;
           const Icon = opened ? IconCheck : locked ? IconLock : IconGift;
           return (
             <button
@@ -78,15 +91,16 @@ export function ChristmasCalendar({
               className={styles.door}
               data-state={opened ? "opened" : locked ? "locked" : "ready"}
               data-today={day === today || undefined}
-              data-finale={day === calendar.gifts.length || undefined}
+              data-bonus={!!bonus || blessing || undefined}
               disabled={busy || locked || opened}
               aria-current={day === today ? "date" : undefined}
-              aria-label={`December ${day}, ${opened ? `opened, ${coins} coins` : locked ? "locked" : "open gift"}`}
+              aria-label={`December ${day}, ${opened ? "opened" : locked ? "locked" : "open gift"}${rewards ? `, ${rewards}` : ""}`}
+              title={rewards}
               onClick={() => void claim(day)}
             >
               <span className={styles.date}>{day}</span>
               <Icon className={styles.doorIcon} size={20} aria-hidden />
-              {opened && <span className={styles.coins}>{coins} coins</span>}
+              {badge && <span className={styles.reward}>{badge}</span>}
             </button>
           );
         })}

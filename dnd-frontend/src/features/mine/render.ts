@@ -8,6 +8,7 @@ import { petSprite, zGlyph } from "./art/pets";
 import { bombSprite, chestSprite, cracks, enemySprite, MAGMA_WORM_SEGMENT, oreTile, stoneTile, wyrmSprite } from "./art/world";
 import {
   BEDROCK,
+  BLESSING_KEYS,
   blessed,
   BOLT_MS,
   CAMP,
@@ -1735,7 +1736,7 @@ export function createRenderer(canvas: HTMLCanvasElement, overlay?: HTMLCanvasEl
       const margin = fx.radius * 1.5 + 30;
       if (x >= -margin && y >= -margin && x <= VW + margin && y <= VH + margin) drawImpact(ctx, fx, x, y, g.now, calm);
     }
-    for (const status of ["shield", "regen", "glow"] as const)
+    for (const status of BLESSING_KEYS)
       if (blessed(g, status)) drawStatus(ctx, status, headX, feet, fxNow);
     if (!g.camp && !g.fainted) {
       if (g.now < p.rootUntil) drawStatus(ctx, "root", headX, feet, fxNow);

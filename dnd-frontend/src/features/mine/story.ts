@@ -129,6 +129,11 @@ export const BLESSINGS: Record<"shield" | "regen" | "glow", { name: string; blur
   },
 };
 
+export const YULETIDE_BLESSING = {
+  name: "Yuletide Blessing",
+  blurb: "For six real-time hours, recover 2% of your health per second and gain one extra ore per mined block. Poison stops the healing.",
+};
+
 export const WARES: Record<string, { name: string; blurb: string }> = {
   greater: {
     name: "Greater Healing Potion",

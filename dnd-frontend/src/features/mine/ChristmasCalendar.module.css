@@ -132,16 +132,18 @@
   margin: 5px 0 0 8px;
 }
 
-.coins {
+.reward {
   position: absolute;
   bottom: 3px;
   right: 4px;
   color: #c7e0d0;
   font-size: clamp(0.57rem, 2.45vw, 0.75rem);
   line-height: 1;
+  white-space: nowrap;
 }
 
-.door[data-state="opened"] .doorIcon {
+.door[data-state="opened"] .doorIcon,
+.door[data-bonus] .doorIcon {
   margin-top: 0;
 }
 
@@ -157,8 +159,12 @@
   box-shadow: inset 0 0 0 2px #5d2731, inset 0 -3px 0 #5d2731;
 }
 
-.door[data-finale] {
+.door[data-bonus] {
   border-color: #c9ab74;
+}
+
+.door[data-bonus] .reward {
+  color: #ffdc92;
 }
 
 .door[data-state="ready"]:not(:disabled) {

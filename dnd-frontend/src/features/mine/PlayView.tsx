@@ -46,6 +46,7 @@ import {
 } from "./CampMenus";
 import {
   type Aim,
+  BLESSING_KEYS,
   blessed,
   BOLT_MS,
   castBolt,
@@ -366,11 +367,10 @@ export function PlayView({
   useEffect(() => {
     const g = gameRef.current;
     if (!g) return;
-    const blessings = ["shield", "regen", "glow"] as const;
-    const fresh = blessings.find((key) => !!state.blessings?.[key] && !blessed(g, key));
+    const fresh = BLESSING_KEYS.find((key) => !!state.blessings?.[key] && !blessed(g, key));
     setBlessings(g, state.blessings);
     if (fresh) {
-      const colors = { shield: "#9ad8ff", regen: "#ff9fc6", glow: "#ffe795" };
+      const colors = { shield: "#9ad8ff", regen: "#ff9fc6", glow: "#ffe795", christmas: "#bce5b2" };
       const { x, y } = g.player;
       impact(g, (x + 0.5) * T, (y + 1) * T - 1, "forge", 18, colors[fresh]);
     }
@@ -647,6 +647,7 @@ export function PlayView({
         oreColors: config.ores.map((o) => o.color),
         depths: config.depths,
         stats: s.stats,
+        blessingClock: Date.now,
         tiers: tiersOf(s),
         pet: petSetup(config, s.pet),
         forgeLevel: s.forgeLevel,
@@ -1200,6 +1201,7 @@ export function PlayView({
           {showChristmas && state.christmas && (
             <ChristmasCalendar
               opened={panel === "christmas"}
+              config={config}
               calendar={state.christmas}
               today={christmasDay}
               onState={onState}

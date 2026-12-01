@@ -82,7 +82,8 @@ export type Station = "lift" | "christmas" | "forge" | "smith" | "market" | "sho
 export type Drink = "potion" | "greater";
 export type TorchKind = "regular" | "holy";
 export const GREATER_HEAL = 1;
-export type Blessing = "shield" | "regen" | "glow";
+export const BLESSING_KEYS = ["shield", "regen", "glow", "christmas"] as const;
+export type Blessing = typeof BLESSING_KEYS[number];
 export const SHIELD_CUT = 0.3;
 export const BOMB_RADIUS = 7;
 export const BOMB_FUSE_MS = 2000;
@@ -283,6 +284,7 @@ export interface GameSetup {
   firebolt: boolean;
   fireball?: boolean;
   blessings?: Partial<Record<Blessing, number>>;
+  blessingClock?: () => number;
   bombs?: number;
   greater?: number;
   drink?: Drink;
@@ -554,24 +556,18 @@ export type EffectKey = "poison" | "burn" | "slow" | "chill" | "grab" | "root" |
 
 export function effects(g: Game): { key: EffectKey; left: number }[] {
   const p = g.player;
-  const b = g.blessings ?? {};
-  const all: [EffectKey, number][] = [
-    ["shield", b.shield ?? 0],
-    ["regen", b.regen ?? 0],
-    ["glow", b.glow ?? 0],
-    ...(g.camp
-      ? []
-      : ([
-          ["poison", p.poisonUntil],
-          ["burn", p.burnUntil],
-          ["slow", g.now < p.chilledUntil ? 0 : p.slowUntil],
-          ["chill", p.chilledUntil],
-          ["grab", g.grab?.until ?? 0],
-          ["root", p.rootUntil],
-          ["dim", g.dimUntil],
-        ] as [EffectKey, number][])),
+  const now = blessingNow(g);
+  const blessings = BLESSING_KEYS.map((key) => ({ key, left: (g.blessings?.[key] ?? 0) - now }));
+  const hazards: [EffectKey, number][] = g.camp ? [] : [
+    ["poison", p.poisonUntil],
+    ["burn", p.burnUntil],
+    ["slow", g.now < p.chilledUntil ? 0 : p.slowUntil],
+    ["chill", p.chilledUntil],
+    ["grab", g.grab?.until ?? 0],
+    ["root", p.rootUntil],
+    ["dim", g.dimUntil],
   ];
-  return all.filter(([, until]) => g.now < until).map(([key, until]) => ({ key, left: until - g.now }));
+  return [...blessings, ...hazards.map(([key, until]) => ({ key, left: until - g.now }))].filter(({ left }) => left > 0);
 }
 
 export function stretch(g: Game): [number, number] {
@@ -923,10 +919,12 @@ export const lightRadius = (g: Game) =>
       (g.now < g.dimUntil ? 0.5 : 1) *
       (blessed(g, "glow") ? GLOW_BOOST : 1);
 
-export const blessed = (g: Game, b: Blessing) => g.now < (g.blessings?.[b] ?? 0);
+const blessingNow = (g: Game) => g.blessingClock?.() ?? g.now;
+export const blessed = (g: Game, b: Blessing) => blessingNow(g) < (g.blessings?.[b] ?? 0);
 
 export const setBlessings = (g: Game, left: Partial<Record<Blessing, number>> | undefined) => {
-  g.blessings = Object.fromEntries(Object.entries(left ?? {}).map(([k, ms]) => [k, g.now + (ms ?? 0)]));
+  const now = blessingNow(g);
+  g.blessings = Object.fromEntries(Object.entries(left ?? {}).map(([k, ms]) => [k, now + (ms ?? 0)]));
 };
 
 export const CHARTED = [CHEST, IRON_CHEST, GILDED_CHEST, MIMIC, GEODE, DIAMOND_CELL, LEDGER];
@@ -1206,7 +1204,8 @@ function breakCell(g: Game, face: number, e: { s: number; c: number } | null) {
       scatterOre(g, cx, cy, color);
       if (e) say(g, cx, cy - 6, `+ ${g.oreNames[ore]}`, color);
       const was = encumbered(g);
-      g.carried += Math.floor(g.stats.yield) + (g.pet?.key === "ferret" ? 1 : 0);
+      const amount = Math.floor(g.stats.yield) + (g.pet?.key === "ferret" ? 1 : 0) + (blessed(g, "christmas") ? 1 : 0);
+      g.carried = Math.min(hardCap(g), g.carried + amount);
       if (!was && encumbered(g)) {
         g.sfx.push("full");
         sayOnce(g, "heavy", "Your satchel is overstuffed. You'll move slowly until you bank it.", "#ffb347");
@@ -2765,7 +2764,8 @@ function stepPlayer(g: Game, dt: number, keys: Keys, aim: Aim) {
   const light = g.now > torchRestUntil(g) ? torchlightAt(g, p.x, p.y - 1) : null;
   const rest = light ? TORCH_REGEN * (light === "regular" ? 1 : 2) : 0;
   const poisoned = g.now < p.poisonUntil;
-  const regen = poisoned ? 0 : (g.pet?.key === "wisp" ? 0.03 : 0) + rest + (blessed(g, "regen") ? BLESSED_REGEN : 0);
+  const mending = blessed(g, "regen") || blessed(g, "christmas");
+  const regen = poisoned ? 0 : (g.pet?.key === "wisp" ? 0.03 : 0) + rest + (mending ? BLESSED_REGEN : 0);
   p.hp = Math.min(max, p.hp + max * regen * (dt / 1000));
   if (g.now < p.burnUntil && g.now >= p.nextBurn) {
     p.nextBurn = g.now + 1000;

@@ -3,7 +3,7 @@ import { Tooltip } from "@mantine/core";
 import { type Grid, raster } from "@features/mine/art/pixel";
 import { type EffectKey, effects, type Game, torchlightAt, type Torchlight, torchRestLeft } from "@features/mine/engine";
 import { Sprite } from "./Sprite";
-import { BLESSINGS } from "./story";
+import { BLESSINGS, YULETIDE_BLESSING } from "./story";
 import styles from "./Mine.module.css";
 
 export const EFFECT_ART: Record<EffectKey, { name: string; does: string; color: string; grid: Grid }> = {
@@ -35,6 +35,17 @@ export const EFFECT_ART: Record<EffectKey, { name: string; does: string; color: 
       y: "#c9a04a",
       Y: "#ffe066",
       W: "#ffffff",
+    }),
+  },
+  christmas: {
+    name: YULETIDE_BLESSING.name,
+    does: YULETIDE_BLESSING.blurb,
+    color: "#bce5b2",
+    grid: raster(["...g....", "..ggg...", ".gGggg..", "..grg...", "gggGggg.", ".ggrgg..", "....b...", "...bbb.."], {
+      g: "#489464",
+      G: "#bce5b2",
+      r: "#f0a360",
+      b: "#98704a",
     }),
   },
   poison: {
@@ -118,7 +129,13 @@ const RECOVERY_ART = {
   holy: { name: "Holy torchlight", color: "#7dd3fc", glyph: "++" },
 };
 
-const clock = (ms: number) => (ms >= 60_000 ? `${Math.ceil(ms / 60_000)}m` : `${Math.ceil(ms / 1000)}`);
+const clock = (ms: number) => {
+  if (ms < 60_000) return `${Math.ceil(ms / 1000)}`;
+  const minutes = Math.ceil(ms / 60_000);
+  if (minutes < 60) return `${minutes}m`;
+  const hours = `${Math.floor(minutes / 60)}h`;
+  return minutes % 60 ? `${hours} ${minutes % 60}m` : hours;
+};
 
 function RecoveryBadge({ light, poisoned, wait }: Recovery) {
   const { name, color, glyph } = RECOVERY_ART[light];

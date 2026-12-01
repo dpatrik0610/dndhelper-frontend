@@ -788,6 +788,34 @@ assert.equal(dull.dmg.size, 1, "a plain crit stays on its block");
   assert.equal(fallen.impacts.length, 0, "effects from the previous floor are cleared");
 }
 {
+  const hall = newGame(-1, ["############", "#..........#", "#...A......#", "#0000000000#", "############"]);
+  hall.nextSpawn = Infinity;
+  hall.stats = { ...hall.stats, critZone: 0 };
+  hall.player.hp = 10;
+  hall.player.lastHurt = hall.now;
+  const sixHours = 6 * 60 * 60 * 1000;
+  let realTime = 1000;
+  hall.blessingClock = () => realTime;
+  setBlessings(hall, { christmas: sixHours, regen: 60_000 });
+  step(hall, 1000, none, null);
+  assert.ok(Math.abs(hall.player.hp - 10.4) < 1e-9, "Yuletide and Mending heal at the same rate without stacking");
+  assert.equal(effects(hall).find(({ key }) => key === "christmas")?.left, sixHours);
+  setBlessings(hall, { christmas: sixHours });
+  const hp = hall.player.hp;
+  hall.player.poisonUntil = hall.now + 1000;
+  hall.player.nextPoison = Infinity;
+  step(hall, 16, none, null);
+  assert.equal(hall.player.hp, hp, "poison blocks Yuletide healing");
+  run(hall, 2700, {}, { x: 4.5, y: 2.5 });
+  assert.equal(hall.carried, 2, "the active blessing adds one to the client's ore count");
+  realTime += sixHours;
+  assert.ok(!effects(hall).some(({ key }) => key === "christmas"), "the blessing expires even if the game clock was paused");
+  hall.map[at(4, 2)] = ORE0;
+  hall.player.nextSwing = 0;
+  run(hall, 2700, {}, { x: 4.5, y: 2.5 });
+  assert.equal(hall.carried, 3, "the ore bonus expires with the blessing");
+}
+{
   const field = ["############", "#......0000#", "#......0000#", ...Array.from({ length: 15 }, (_, y) => (y === 6 ? "#.000000000#" : "#0000000000#")), "############"];
   const boom = newGame(-1, field);
   boom.monsters = [];

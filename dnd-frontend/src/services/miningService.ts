@@ -168,6 +168,8 @@ export interface MiningChristmasCalendar {
   serverNow: number;
   gifts: number[];
   claimed: number[];
+  bonusGifts?: Record<number, OreCounts>;
+  blessingDay?: number | null;
 }
 
 export interface MiningState {

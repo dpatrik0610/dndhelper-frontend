@@ -1,6 +1,6 @@
 // Self-check: bunx esbuild src/features/mine/christmas.check.ts --bundle --platform=node --tsconfig=tsconfig.app.json | node
 import assert from "node:assert/strict";
-import { christmasDay } from "@features/mine/christmas";
+import { christmasDay, christmasGiftText } from "@features/mine/christmas";
 import { snowfall } from "@features/mine/scenery";
 
 const startsAt = Date.UTC(2026, 11, 1);
@@ -12,6 +12,17 @@ assert.equal(christmasDay(calendar, Date.UTC(2026, 11, 2)), 2);
 assert.equal(christmasDay(calendar, Date.UTC(2026, 11, 25, 23, 59, 59, 999)), 25);
 assert.equal(christmasDay(calendar, Date.UTC(2026, 11, 26)), 0);
 console.log("Christmas calendar dates ok");
+
+const rewards = {
+  ...calendar,
+  gifts: calendar.gifts.map((_, i) => i === 24 ? 10_000 : 1000),
+  bonusGifts: { 5: { copper: 1000 }, 25: { platinum: 1000, diamond: 1 } },
+  blessingDay: 3,
+};
+const ores = [{ key: "copper", name: "Copper" }, { key: "platinum", name: "Platinum" }];
+assert.equal(christmasGiftText(rewards, 5, ores), "1,000 coins, 1,000 Copper");
+assert.equal(christmasGiftText(rewards, 25, ores), "10,000 coins, 1,000 Platinum, 1 diamond");
+assert.equal(christmasGiftText(rewards, 3, ores), "1,000 coins, six-hour Yuletide Blessing");
 
 const flakesAt = (time: number, ground: number, calm = false) => {
   const flakes: { x: number; y: number }[] = [];

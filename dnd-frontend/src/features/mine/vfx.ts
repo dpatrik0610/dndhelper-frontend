@@ -153,6 +153,7 @@ const STATUS_COLORS = {
   shield: "#c3edff",
   regen: "#ff9fc6",
   glow: "#ffe795",
+  christmas: "#bce5b2",
   poison: "#a3ef56",
   slow: "#9fe6ff",
   root: "#b3ed84",
