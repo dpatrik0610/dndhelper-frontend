@@ -1,4 +1,4 @@
-export type ImpactStyle = "strike" | "fire" | "blast" | "ward" | "heal" | "treasure" | "forge" | "wyrm";
+export type ImpactStyle = "strike" | "fire" | "blast" | "ward" | "heal" | "treasure" | "forge" | "wyrm" | "byeshkDash";
 
 export interface Impact {
   x: number;
@@ -18,6 +18,7 @@ const PALETTE = {
   treasure: ["#f5bd52", "#fff6d6", 920, 12],
   forge: ["#b49aff", "#fff7db", 1100, 10],
   wyrm: ["#ff7140", "#ffe0a2", 1300, 24],
+  byeshkDash: ["#a866ff", "#f6d5ff", 420, 6],
 } as const satisfies Record<ImpactStyle, readonly [string, string, number, number]>;
 
 export const impactDuration = (style: ImpactStyle) => PALETTE[style][2];
@@ -60,6 +61,10 @@ export function drawImpact(
   const [base, light, duration, count] = PALETTE[fx.style];
   const t = (now - fx.at) / duration;
   if (t < 0 || t >= 1) return;
+  if (fx.style === "byeshkDash") {
+    if (!calm) drawByeshkRune(ctx, x, y, fx.radius, t);
+    return;
+  }
   const color = fx.color ?? base;
   const fade = 1 - t;
   const spread = calm ? 0.7 : 1 - fade ** 2;
@@ -187,6 +192,74 @@ export function drawStatus(
     ctx.globalAlpha = 0.27 + 0.63 * Math.sin(t * Math.PI);
     if (status === "poison" || status === "dim") ctx.fillRect(Math.round(sx), Math.round(sy), (k % 2) + 1, (k % 2) + 1);
     else spark(ctx, sx, sy, status === "glow" || status === "regen" ? 2 : 1);
+  }
+  ctx.restore();
+}
+
+function drawByeshkRune(ctx: CanvasRenderingContext2D, x: number, y: number, radius: number, t: number) {
+  const [violet, light, , count] = PALETTE.byeshkDash;
+  const r = radius * (0.55 + 0.65 * (1 - (1 - t) ** 2));
+  ctx.save();
+  ctx.globalAlpha = (1 - t) ** 1.5;
+  glow(ctx, x, y, r + 4, [132, 52, 255], 0.42);
+  ctx.strokeStyle = violet;
+  ctx.beginPath();
+  ctx.ellipse(x, y, r, r * 0.42, 0, 0, TURN);
+  ctx.moveTo(x + r * 0.7, y);
+  ctx.ellipse(x, y, r * 0.7, r * 0.29, 0, 0, TURN);
+  ctx.stroke();
+  ctx.strokeStyle = light;
+  for (let k = 0; k < count; k++) {
+    const angle = (k / count) * TURN + t * 1.4;
+    const gx = Math.round(x + Math.cos(angle) * r);
+    const gy = Math.round(y + Math.sin(angle) * r * 0.42);
+    ctx.beginPath();
+    ctx.moveTo(gx, gy - 2);
+    ctx.lineTo(gx + 1.5, gy);
+    ctx.lineTo(gx, gy + 2);
+    ctx.lineTo(gx - 1.5, gy);
+    ctx.closePath();
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+export function drawByeshkDash(ctx: CanvasRenderingContext2D, from: number, to: number, y: number, progress: number) {
+  const span = to - from;
+  if (Math.abs(span) < 1) return;
+  const [violet, light] = PALETTE.byeshkDash;
+  const fade = 1 - progress * 0.5;
+  const ribbon = ctx.createLinearGradient(from, y, to, y);
+  ribbon.addColorStop(0, "#7938d8");
+  ribbon.addColorStop(0.55, violet);
+  ribbon.addColorStop(1, light);
+
+  ctx.save();
+  ctx.lineCap = "round";
+  glow(ctx, to, y, 15, [161, 67, 255], 0.55 * fade);
+  for (const side of [-1, 1]) {
+    const curl = side * (8 + 5 * progress);
+    ctx.beginPath();
+    ctx.moveTo(from, y);
+    ctx.bezierCurveTo(from + span * 0.3, y + curl, to - span * 0.25, y - curl * 1.7, to, y);
+    ctx.strokeStyle = "#8e37f5";
+    ctx.lineWidth = 6;
+    ctx.globalAlpha = fade * 0.42;
+    ctx.stroke();
+    ctx.strokeStyle = ribbon;
+    ctx.lineWidth = 1.5;
+    ctx.globalAlpha = fade;
+    ctx.stroke();
+  }
+
+  ctx.globalAlpha = fade * 0.9;
+  const step = Math.sign(span) * 4;
+  const sparks = Math.min(12, Math.floor(Math.abs(span) / 4));
+  for (let k = 1; k <= sparks; k++) {
+    const x = to - k * step;
+    const offset = (k % 2 ? -1 : 1) * (4 + ((k * 7) % 8) * progress);
+    ctx.fillStyle = k % 3 === 0 ? light : violet;
+    spark(ctx, x, y + offset, k % 3 === 0 ? 2 : 1);
   }
   ctx.restore();
 }

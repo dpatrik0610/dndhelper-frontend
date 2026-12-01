@@ -34,6 +34,7 @@ import {
   playerPos,
   warded,
   WARD_RADIUS,
+  WARD_SET,
   stretch,
   isZombie,
   KINDS,
@@ -77,7 +78,7 @@ import {
 } from "@features/mine/engine";
 import { compact, hpColor } from "./mine";
 import { christmasTree, HARBOR_LIGHTS, harbor, islandBack, islandGround, islandLights, islandNear, islandSky, LANDMARKS, snowfall } from "./scenery";
-import { drawBurn, drawConstellation, drawDash, drawFireTail, drawImpact, drawStatus, glow, spark } from "@features/mine/vfx";
+import { drawBurn, drawByeshkDash, drawConstellation, drawDash, drawFireTail, drawImpact, drawStatus, glow, spark } from "@features/mine/vfx";
 
 const CRACK_ALL = cracks(4);
 const CRACK = CRACK_ALL.map((_, n) => CRACK_ALL[(n % 4) * 7 + Math.floor(n / 4)]);
@@ -1411,7 +1412,10 @@ export function createRenderer(canvas: HTMLCanvasElement, overlay?: HTMLCanvasEl
       if (pose.dashing && !calm) {
         const setTier = g.stats.setBonus;
         const trail = setTier === 10 ? "#9daeff" : setTier === 9 ? "#f05745" : dashColor(setTier);
-        drawDash(ctx, (p.fromX + 0.5) * T + ox, px + 8, feet - 8, trail, setTier, 1 - Math.min(1, p.t / p.dur) * 0.55);
+        const from = (p.fromX + 0.5) * T + ox;
+        const progress = Math.min(1, p.t / p.dur);
+        if (setTier === WARD_SET) drawByeshkDash(ctx, from, px + 8, feet - 8, progress);
+        else drawDash(ctx, from, px + 8, feet - 8, trail, setTier, 1 - progress * 0.55);
         const ghost = cached(`${key}ghost${trail}`, () => tint(parts.body, trail));
         for (const k of [0.66, 0.33]) {
           const gx = (p.fromX + (pos.x - p.fromX) * k) * T + ox;

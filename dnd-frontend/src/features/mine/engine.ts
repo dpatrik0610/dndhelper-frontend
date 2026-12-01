@@ -1835,6 +1835,7 @@ function dash(g: Game, keys: Keys) {
   g.sfx.push("dash");
   feat(g, "dash");
   tweenTo(p, to, p.y, DASH_MS);
+  if (set === WARD_SET) impact(g, (from + 0.5) * T, (p.y + 1) * T - 3, "byeshkDash", 13);
   if (set > 0)
     for (let x = from; x !== to + d; x += d) burst(g, (x + 0.5) * T, (p.y + 0.5) * T, dashColor(set), set >= 8 ? 5 : 3, 1.2);
   const lo = Math.min(from, to);
