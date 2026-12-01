@@ -134,7 +134,7 @@ const ignoreKeys = (e: KeyboardEvent) => {
   return (e.code === "Enter" || e.code === "Space" || e.code === "NumpadEnter") && !!t?.closest?.("button, a");
 };
 
-const MENU_TITLES: Record<Station, [string, string]> = {
+const MENU_TITLES: Record<Exclude<Station, "christmas">, [string, string]> = {
   lift: [
     "The lift",
     "Old Wick works the bell. Choose a depth or press its number key. Each trip starts in a new shaft.",
@@ -151,6 +151,7 @@ const MENU_TITLES: Record<Station, [string, string]> = {
 
 const TALK: Record<Station, string> = {
   lift: "Call the lift",
+  christmas: "Open calendar",
   forge: "Use the forge",
   smith: "Talk to Thora",
   market: "Talk to Hesk",
@@ -252,6 +253,12 @@ export function PlayView({
   };
   const hasJobs = (state.quests ?? []).some(isActive);
   const togglePanel = (p: Panel) => setPanel((cur) => (cur === p ? null : p));
+  const openChristmas = useCallback(() => {
+    keys.current = { ...NO_KEYS };
+    aim.current = null;
+    setOpened(null);
+    setPanel("christmas");
+  }, []);
   const showGoal = (open: boolean) => {
     setGoalOpen(open);
     localStorage.setItem(GOAL_OPEN_KEY, open ? "1" : "0");
@@ -746,7 +753,7 @@ export function PlayView({
         hpBar.current?.toggleAttribute("data-low", low);
       }
       if (hpText.current) hpText.current.textContent = `${compact(Math.ceil(g.player.hp))} / ${compact(g.stats.maxHp)}`;
-      const n = stationAt(g);
+      const n = stationAt(g, winter.current);
       if (n !== wasNear) {
         wasNear = n;
         setNear(n);
@@ -841,8 +848,9 @@ export function PlayView({
       if (e.code === "KeyR" && !g.camp && !g.fainted && (stateRef.current.recalls ?? 0) > 0) void finishRef.current(false, 0, true);
       const floor = /^Digit\d$/.test(e.code) ? Number(e.code.slice(5)) || 10 : 0;
       if (floor && stationAt(g) === "lift") void rideRef.current(floor);
-      const station = e.code === "KeyE" ? stationAt(g) : null;
-      if (station && !g.camp && station === "lift") void finishRef.current(false);
+      const station = e.code === "KeyE" ? stationAt(g, winter.current) : null;
+      if (station === "christmas") openChristmas();
+      else if (station === "lift" && !g.camp) void finishRef.current(false);
       else if (station) setOpened((cur) => (cur === station ? null : station));
     };
     const kd = onKey(true);
@@ -886,7 +894,7 @@ export function PlayView({
       if (rest && !leaving.current) void dig(rest).catch(() => undefined);
       gameRef.current = null;
     };
-  }, [config, trip, begin, plantTorch]);
+  }, [config, trip, begin, plantTorch, openChristmas]);
 
   const aimAt = (e: React.PointerEvent<HTMLCanvasElement>): Aim => {
     const c = e.currentTarget;
@@ -1098,12 +1106,12 @@ export function PlayView({
         <NoteLog />
         <div className={styles.hudRight} data-christmas={showChristmas || undefined}>
           <div className={styles.btnRow}>
-            {showChristmas && (
+            {showChristmas && near !== "christmas" && (
               <button
                 type="button"
                 className={`glass-btn-primary ${styles.hudBtn}`}
-                aria-pressed={panel === "christmas"}
-                onClick={() => togglePanel("christmas")}
+                aria-haspopup="dialog"
+                onClick={openChristmas}
               >
                 Christmas calendar
               </button>
@@ -1189,8 +1197,14 @@ export function PlayView({
 
           {panel === "settings" && <SoundSettings onClose={() => setPanel(null)} />}
 
-          {panel === "christmas" && showChristmas && state.christmas && (
-            <ChristmasCalendar calendar={state.christmas} today={christmasDay} onState={onState} onClose={() => setPanel(null)} />
+          {showChristmas && state.christmas && (
+            <ChristmasCalendar
+              opened={panel === "christmas"}
+              calendar={state.christmas}
+              today={christmasDay}
+              onState={onState}
+              onClose={() => setPanel(null)}
+            />
           )}
 
           {panel === "controls" && (
@@ -1266,12 +1280,18 @@ export function PlayView({
         </div>
 
         {near && !(report && !trip) && !(trip && near === "lift") && opened !== near && (
-          <button type="button" className={`glass-btn-primary ${styles.talkBtn}`} onClick={() => setOpened(near)}>
+          <button
+            type="button"
+            className={`glass-btn-primary ${styles.talkBtn}`}
+            aria-label={near === "christmas" ? "Open the Christmas calendar" : undefined}
+            aria-haspopup={near === "christmas" ? "dialog" : undefined}
+            onClick={() => near === "christmas" ? openChristmas() : setOpened(near)}
+          >
             <kbd>E</kbd> {TALK[near]}
           </button>
         )}
 
-        {near && !(report && !trip) && ((trip && near === "lift") || opened === near) && (
+        {near && near !== "christmas" && !(report && !trip) && ((trip && near === "lift") || opened === near) && (
           <section className={styles.menu} aria-label={MENU_TITLES[near][0]}>
             {trip && near === "trader" ? (
               <>

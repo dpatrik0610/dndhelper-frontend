@@ -733,13 +733,17 @@ export function createRenderer(canvas: HTMLCanvasElement, overlay?: HTMLCanvasEl
 
   const campBackdrop = (g: Game, ox: number, oy: number, VW: number, VH: number, flick: boolean, winter: boolean) => {
     const gy = CAMP.ground * T + oy;
-    const near = stationAt(g);
+    const near = stationAt(g, winter);
     islandSky(ctx, g.now, ox, gy, VW);
     islandBack(ctx, g.now, ox, gy, VW);
     islandGround(ctx, g.now, ox, gy, VW, VH, winter);
     islandNear(ctx, g.now, ox, gy, VW);
     harbor(ctx, g.now, ox, gy, VW, VH);
-    if (winter) christmasTree(ctx, ox, gy, VW);
+    if (winter) {
+      const tx = CAMP.christmas * T + 8 + ox;
+      christmasTree(ctx, tx, gy, VW);
+      if (near === "christmas") label("Christmas calendar", tx, gy - 59, true);
+    }
     const mx0 = CAMP.ship * T + 8 + ox;
     const morg = cached("captain", captainSprite);
     drawFine(morg, mx0 - 9, gy - morg.length / FINE - (Math.floor(g.now / 1500) % 6 === 0 ? 1 : 0), g.player.x > CAMP.ship);
@@ -1740,7 +1744,7 @@ export function createRenderer(canvas: HTMLCanvasElement, overlay?: HTMLCanvasEl
       if (g.now < g.dimUntil) drawStatus(ctx, "dim", headX, feet, fxNow);
       if (g.now < p.burnUntil) drawBurn(ctx, headX, feet, 20, 24, fxNow, calm);
     }
-    if (g.camp && winter) snowfall(ctx, fxNow, ox, CAMP.ground * T + oy, VW, calm);
+    if (g.camp && winter) snowfall(ctx, fxNow, ox, CAMP.ground * T + oy, VW, VH, calm);
     for (const t of g.texts) write(t.text, t.x + ox, t.y + oy, t.color, Math.min(1, t.life / 300));
     flushWords();
     return { camX: Math.round(camX), camY: Math.round(camY) };

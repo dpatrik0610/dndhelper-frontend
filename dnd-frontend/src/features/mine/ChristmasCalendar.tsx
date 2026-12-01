@@ -1,17 +1,18 @@
-import { IconCheck, IconGift, IconLock } from "@tabler/icons-react";
+import { Modal } from "@mantine/core";
+import { IconCheck, IconChristmasTree, IconGift, IconLock } from "@tabler/icons-react";
 import { useState } from "react";
-import { PanelHead } from "@features/mine/CampMenus";
 import { play } from "@features/mine/sound";
 import { claimChristmasGift, getMiningState, type MiningChristmasCalendar, type MiningState } from "@services/miningService";
 import styles from "./ChristmasCalendar.module.css";
-import mineStyles from "./Mine.module.css";
 
 export function ChristmasCalendar({
+  opened,
   calendar,
   today,
   onState,
   onClose,
 }: {
+  opened: boolean;
   calendar: MiningChristmasCalendar;
   today: number;
   onState: (state: MiningState) => void;
@@ -48,14 +49,23 @@ export function ChristmasCalendar({
   };
 
   return (
-    <section className={`${mineStyles.hudPanel} ${styles.calendar}`} aria-label="Christmas calendar" aria-busy={busy}>
-      <PanelHead title="Christmas calendar" onClose={onClose} />
+    <Modal
+      opened={opened}
+      onClose={onClose}
+      centered
+      size={580}
+      overlayProps={{ backgroundOpacity: 0.76 }}
+      closeButtonProps={{ "aria-label": "Close Christmas calendar" }}
+      classNames={{ content: styles.calendar, header: styles.header, title: styles.title, close: styles.close, body: styles.body }}
+      title={<><IconChristmasTree size={30} aria-hidden /> Christmas calendar</>}
+    >
       <div className={styles.calendarInfo}>
-        <span>Dec 1–25 UTC</span>
-        <span>{claimed.size}/{calendar.gifts.length} opened</span>
+        <p>December 1–25 <span>UTC</span></p>
+        <p>{claimed.size} of {calendar.gifts.length} opened</p>
       </div>
+      <progress className={styles.progress} value={claimed.size} max={calendar.gifts.length} aria-label="Calendar doors opened" />
       <p className={styles.instructions}>Open any unlocked door to collect its coin gift.</p>
-      <div className={styles.doors}>
+      <div className={styles.doors} aria-busy={busy}>
         {calendar.gifts.map((coins, i) => {
           const day = i + 1;
           const opened = claimed.has(day);
@@ -68,17 +78,22 @@ export function ChristmasCalendar({
               className={styles.door}
               data-state={opened ? "opened" : locked ? "locked" : "ready"}
               data-today={day === today || undefined}
+              data-finale={day === calendar.gifts.length || undefined}
               disabled={busy || locked || opened}
+              aria-current={day === today ? "date" : undefined}
               aria-label={`December ${day}, ${opened ? `opened, ${coins} coins` : locked ? "locked" : "open gift"}`}
               onClick={() => void claim(day)}
             >
-              <span>{day}</span>
-              <Icon size={16} aria-hidden />
+              <span className={styles.date}>{day}</span>
+              <Icon className={styles.doorIcon} size={20} aria-hidden />
+              {opened && <span className={styles.coins}>{coins} coins</span>}
             </button>
           );
         })}
       </div>
-      {message && <p className={styles.message} role={message.error ? "alert" : "status"}>{message.text}</p>}
-    </section>
+      <p className={styles.message} role={message?.error ? "alert" : "status"}>
+        {message?.text ?? "Missed doors stay open through December 25."}
+      </p>
+    </Modal>
   );
 }

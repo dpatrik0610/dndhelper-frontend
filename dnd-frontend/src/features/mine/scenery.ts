@@ -187,8 +187,21 @@ export function islandGround(ctx: Ctx, now: number, ox: number, gy: number, VW: 
   }
 }
 
-export function christmasTree(ctx: Ctx, ox: number, gy: number, VW: number) {
-  const x = LIFT_X + 74 + ox;
+const CHRISTMAS_STAR = [
+  "......g......",
+  ".....gwg.....",
+  ".....gwg.....",
+  "gggggwwwggggg",
+  ".gwwwwwwwwwg.",
+  "..gwwwwwwwg..",
+  "...gwwwwwg...",
+  "...gwwgwwg...",
+  "..gwg...gwg..",
+  "..gg.....gg..",
+  "..g.......g..",
+];
+
+export function christmasTree(ctx: Ctx, x: number, gy: number, VW: number) {
   if (x < -28 || x > VW + 28) return;
   ctx.fillStyle = "#795044";
   ctx.fillRect(x - 2, gy - 11, 5, 11);
@@ -210,9 +223,13 @@ export function christmasTree(ctx: Ctx, ox: number, gy: number, VW: number) {
     ctx.fillStyle = color;
     ctx.fillRect(x + dx, gy + dy, 2, 2);
   }
-  ctx.fillStyle = "#ffe097";
-  ctx.fillRect(x, gy - 51, 1, 8);
-  ctx.fillRect(x - 3, gy - 48, 7, 2);
+  for (const [dy, row] of CHRISTMAS_STAR.entries()) {
+    for (let dx = 0; dx < row.length; dx++) {
+      if (row[dx] === ".") continue;
+      ctx.fillStyle = row[dx] === "w" ? "#fff3c6" : "#e4ae52";
+      ctx.fillRect(x + dx - 6, gy + dy - 54, 1, 1);
+    }
+  }
   for (const [dx, width, height, paper] of [[-16, 10, 7, "#b94d4c"], [7, 11, 9, "#3d769e"]] as const) {
     ctx.fillStyle = paper;
     ctx.fillRect(x + dx, gy - height - 1, width, height);
@@ -222,17 +239,18 @@ export function christmasTree(ctx: Ctx, ox: number, gy: number, VW: number) {
   }
 }
 
-export function snowfall(ctx: Ctx, now: number, ox: number, gy: number, VW: number, calm: boolean) {
-  if (gy < 1) return;
+export function snowfall(ctx: Ctx, now: number, ox: number, gy: number, VW: number, VH: number, calm: boolean) {
+  if (gy < 1 || VH < 1) return;
   const time = calm ? 0 : now;
   const span = VW + 12;
-  const count = Math.min(140, Math.ceil((VW * Math.min(gy, 280)) / (calm ? 2400 : 1100)));
+  const count = Math.min(240, Math.ceil((VW * VH) / (calm ? 2400 : 1100)));
   ctx.fillStyle = "#edf6ff";
   for (let i = 0; i < count; i++) {
     const layer = hash(i, 101);
     const drift = hash(i, 102) * span + ox * (0.25 + layer * 0.6) + time * (0.004 + layer * 0.01) + 3 * Math.sin(time / 740 + i);
     const x = Math.floor(((drift % span) + span) % span) - 6;
-    const y = Math.floor((hash(i, 103) * gy + time * (0.014 + layer * 0.026)) % gy);
+    const y = Math.floor((hash(i, 103) * VH + time * (0.014 + layer * 0.026)) % VH);
+    if (y >= gy) continue;
     const size = layer > 0.84 ? 2 : 1;
     ctx.globalAlpha = 0.42 + layer * 0.53;
     ctx.fillRect(x, y, size, size);

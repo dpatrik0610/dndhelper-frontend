@@ -77,8 +77,8 @@ export type Keys = {
 };
 export type Aim = { x: number; y: number } | null;
 
-export const CAMP = { W: 112, H: 10, ground: 8, lift: 5, forge: 19, smith: 25, market: 31, shop: 42, house: 54, church: 67, ship: 91 };
-export type Station = "lift" | "forge" | "smith" | "market" | "shop" | "house" | "church" | "ship" | "trader";
+export const CAMP = { W: 112, H: 10, ground: 8, lift: 5, christmas: 10, forge: 19, smith: 25, market: 31, shop: 42, house: 54, church: 67, ship: 91 };
+export type Station = "lift" | "christmas" | "forge" | "smith" | "market" | "shop" | "house" | "church" | "ship" | "trader";
 export type Drink = "potion" | "greater";
 export type TorchKind = "regular" | "holy";
 export const GREATER_HEAL = 1;
@@ -795,7 +795,7 @@ function place(g: Game, x: number) {
     : null;
 }
 
-export const stationAt = (g: Game): Station | null => {
+export const stationAt = (g: Game, winter = false): Station | null => {
   const x = g.player.x;
   if (!g.camp) {
     if (atLift(g)) return "lift";
@@ -803,6 +803,7 @@ export const stationAt = (g: Game): Station | null => {
     return t >= 0 && Math.abs((t % g.W) - x) <= 2 && Math.abs(Math.floor(t / g.W) - g.player.y) <= 1 ? "trader" : null;
   }
   if (Math.abs(x - CAMP.lift) <= 2) return "lift";
+  if (winter && Math.abs(x - CAMP.christmas) <= 2) return "christmas";
   if (Math.abs(x - CAMP.forge) <= 2) return "forge";
   if (Math.abs(x - CAMP.smith) <= 2) return "smith";
   if (Math.abs(x - CAMP.market) <= 2) return "market";

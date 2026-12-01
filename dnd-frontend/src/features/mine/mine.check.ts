@@ -7,6 +7,7 @@ import { PET_ART, petSprite } from "./art/pets";
 import { ENEMIES, ORE_ART, oreTile, stoneTile } from "./art/world";
 import {
   castBolt,
+  CAMP,
   createGame,
   drinkPotion,
   type Game,
@@ -156,6 +157,17 @@ const run = (g: Game, ms: number, keys: Partial<Keys> = {}, aim: { x: number; y:
   }
 };
 const at = (x: number, y: number) => y * W + x;
+
+{
+  const tree = newGame(-1);
+  tree.player.x = CAMP.christmas;
+  assert.equal(stationAt(tree, true), null, "the Christmas tree is not an underground station");
+  tree.camp = true;
+  assert.equal(stationAt(tree), null, "the Christmas tree is unavailable outside the event");
+  assert.equal(stationAt(tree, true), "christmas", "the calendar can be opened at the tree during the event");
+  tree.player.x = CAMP.christmas + 3;
+  assert.equal(stationAt(tree, true), null, "the tree interaction requires proximity");
+}
 
 let g = newGame(-1);
 run(g, 4000, { right: true });
