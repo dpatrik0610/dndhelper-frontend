@@ -29,10 +29,10 @@ export const NPCS = {
   morg: {
     url: morg,
     name: "Captain Morg",
-    width: 17,
-    height: 22,
+    width: 29,
+    height: 38,
     idleMs: 570,
-    accent: { x: 10, y: 4, color: "#7fdfff" },
+    accent: { x: 17, y: 8, color: "#7fdfff" },
   },
   moss: {
     url: moss,

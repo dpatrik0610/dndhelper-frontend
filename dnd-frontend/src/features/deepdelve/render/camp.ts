@@ -42,7 +42,7 @@ export function drawCamp(frame: RenderFrame, surface: CanvasSurface, winter: boo
   const shipX = CAMP.ship * T + 8 + ox;
   if (shipX > -40 && shipX < VW + 40) {
     drawNpc(ctx, NPCS.morg, shipX, ground, VW, fxNow, g.player.x > CAMP.ship);
-    write(NPCS.morg.name, shipX, ground - 27, near === "ship" ? "#ffb347" : "#a59c8e");
+    write(NPCS.morg.name, shipX, ground - NPCS.morg.height - 5, near === "ship" ? "#ffb347" : "#a59c8e");
   }
   const playerX = (g.player.x + 0.5) * T;
   for (const landmark of LANDMARKS)
