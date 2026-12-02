@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { at, newGame, none, run, stats } from "@features/deepdelve/checks/gameFixture";
 import { step } from "@features/deepdelve/engine/clock";
 import { playerPos } from "@features/deepdelve/engine/coordinates";
-import { OPEN } from "@features/deepdelve/engine/tiles";
+import { OPEN, STONE } from "@features/deepdelve/engine/tiles";
 
 const ledge = [
   "############",
@@ -85,6 +85,19 @@ plain.monsters = [];
 plain.nextSpawn = 1e12;
 
 assert.equal(run(plain, 400, { jump: true }), 3, "everyone else jumps one");
+
+{
+  const combo = newGame(-1, ledge, 4);
+  combo.map[at(5, 2)] = STONE;
+  const p = combo.player;
+  step(combo, 16, { ...none, jump: true, dash: true }, null);
+  assert.deepEqual([p.x, p.y, p.nextDash], [3, 3, 0], "pressing both starts the jump before spending the dash");
+  run(combo, 200, { dash: true });
+  assert.deepEqual([p.x, p.y], [4, 3], "jump dash travels horizontally and stops at the wall");
+  assert.ok(p.nextDash > combo.now, "jump dash uses the regular cooldown");
+  run(combo, 500);
+  assert.equal(p.y, 4, "gravity resumes after the jump dash");
+}
 
 {
   const arc = newGame(-1, ["############", "#..........#", "#..........#", "#..........#", "############"], 3);

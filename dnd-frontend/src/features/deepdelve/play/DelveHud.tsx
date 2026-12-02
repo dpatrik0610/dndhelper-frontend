@@ -192,7 +192,8 @@ export function DelveHud({
               <kbd>Click</kbd> or <kbd>Enter</kbd> attack and mine
             </span>
             <span>
-              <kbd>X</kbd> or <kbd>Shift</kbd> dash, dodges hits and strikes anything you pass through
+              <kbd>X</kbd> or <kbd>Shift</kbd> dash on the ground or at the top of a jump. Dodges hits and strikes
+              enemies in your path.
             </span>
             <span>
               <kbd>T</kbd> plant the selected torch{canSwitchTorch && ". Click the torch slot to switch."}

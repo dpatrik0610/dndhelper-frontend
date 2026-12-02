@@ -111,9 +111,11 @@ function act(g: Game, keys: Keys, aim: Aim, grounded: boolean) {
   const moving = keys.left || keys.right || keys.up || keys.down || keys.jump;
 
   const heavy = encumbered(g) && burden(g) >= OVERLOADED;
+  const canJump = grounded && !heavy && g.now >= p.rootUntil && isOpen(g, x, y - 2);
   if ((keys.jump || keys.dash) && heavy && grounded)
     sayOnce(g, "nojump", "Overloaded: too heavy to jump or dash. Bank the ore, or sell some to Moss.", "#ffb347");
-  if (keys.dash && grounded && !heavy && g.now >= p.nextDash && dash(g, keys)) return;
+  const startingJump = keys.jump && canJump && g.now >= p.hangUntil;
+  if (keys.dash && !heavy && !startingJump && g.now >= p.nextDash && dash(g, keys)) return;
 
   if (aim) {
     const dx = aim.x - (x + 0.5);
@@ -131,7 +133,7 @@ function act(g: Game, keys: Keys, aim: Aim, grounded: boolean) {
   if (g.now < p.rootUntil && (keys.jump || keys.left || keys.right || keys.up || keys.down)) return;
   const pace = g.now < p.chilledUntil ? 1.5 : 1;
 
-  if (keys.jump && grounded && !heavy && isOpen(g, x, y - 2)) {
+  if (keys.jump && canJump) {
     const high = g.stats.setBonus === 8 && isOpen(g, x, y - 3);
     const h = high ? 2 : 1;
     const d = keys.left ? -1 : keys.right ? 1 : 0;
