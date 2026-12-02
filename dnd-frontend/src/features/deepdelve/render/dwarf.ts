@@ -1,23 +1,22 @@
-import { dwarfParts, item, sleeper } from "@features/deepdelve/art/gear";
-import { type Grid, tint } from "@features/deepdelve/art/pixel";
-import type { GearSlot } from "@features/deepdelve/domain/gear";
-import { WARD_SET } from "@features/deepdelve/engine/playerEffects";
-import { dashColor, dashCooldown } from "@features/deepdelve/engine/combat";
+import { DELVER_TOOL_HAND } from "@features/deepdelve/art/delver/body";
+import type { Grid } from "@features/deepdelve/art/pixel";
+import { gearAuraTier, SETS } from "@features/deepdelve/domain/gear";
 import { GRAB_MS, GRAB_NEED } from "@features/deepdelve/engine/monsterKinds";
-import { burden, encumbered, OVERLOADED } from "@features/deepdelve/engine/playerMotion";
+import { burden, DASH_MS, encumbered, OVERLOADED } from "@features/deepdelve/engine/playerMotion";
 import { dwarfPose } from "@features/deepdelve/engine/movement";
 import { stretch } from "@features/deepdelve/engine/coordinates";
+import { WARD_SET } from "@features/deepdelve/engine/playerEffects";
 import { BOLT_MS } from "@features/deepdelve/engine/projectiles";
 import { T } from "@features/deepdelve/engine/tiles";
 import type { RenderFrame } from "@features/deepdelve/render/camera";
 import type { CanvasSurface } from "@features/deepdelve/render/canvasSurface";
-import { drawByeshkDash, drawCleave, drawDash, glow } from "@features/deepdelve/render/effects";
-import { COSMIC_FIRE } from "@features/deepdelve/domain/impacts";
-import { AURA, type GearAura } from "@features/deepdelve/render/gearEffects";
-import { cached, toCanvas } from "@features/deepdelve/render/sprites";
-import { FLAME } from "@features/deepdelve/render/trapEffects";
-
-const partsCache = new Map<string, ReturnType<typeof dwarfParts>>();
+import { drawDashRecharge, drawDashTrail } from "@features/deepdelve/render/dashEffects";
+import { delverSprites, drawDelverSprite, tintDelverSprite } from "@features/deepdelve/render/delverSprites";
+import { drawCleave } from "@features/deepdelve/render/effects";
+import { drawGearAura } from "@features/deepdelve/render/gearAuras";
+import { FINE } from "@features/deepdelve/render/sprites";
+import { drawSpellCharge } from "@features/deepdelve/render/spellSprites";
+import { drawStarmetalAura } from "@features/deepdelve/render/starmetalEffects";
 
 export const shrink = (grid: Grid, k: number): Grid =>
   Array.from({ length: Math.max(1, Math.round(grid.length * k)) }, (_, y) =>
@@ -27,17 +26,7 @@ export const shrink = (grid: Grid, k: number): Grid =>
     ),
   );
 
-const HAND_X = 14;
-
-const HAND_Y = 13;
-
-const GRIP_X = 3;
-
-const GRIP_Y = 12;
-
-const HEAD_DX = 6;
-
-const HEAD_DY = -9;
+const FALLBACK_HAND = { x: 14.5, y: 14 };
 
 const PICK_REST = -0.55;
 
@@ -46,15 +35,6 @@ const RAISE_MS = 40;
 const STRIKE_MS = 70;
 
 const SETTLE_MS = 150;
-
-const GEAR_ANCHORS: [GearSlot, number, number][] = [
-  ["helm", 8, 2],
-  ["charm", 8, 12],
-  ["gauntlets", 1, 14],
-  ["gauntlets", 14, 14],
-  ["satchel", 11, 16],
-  ["boots", 8, 19],
-];
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * Math.max(0, Math.min(1, t));
 
@@ -78,37 +58,35 @@ export function pickSwing(e: number, heavy: boolean, cleaving = false) {
 }
 
 export function drawDwarf(frame: RenderFrame, surface: CanvasSurface) {
-  const { g, p, calm, ox, oy, pos } = frame;
-  const { draw, write, ctx } = surface;
+  const { g, p, calm, ox, oy, pos, fxNow } = frame;
+  const { write, ctx } = surface;
   const { tiers } = g;
-  const auras: GearAura[] = [];
+  const auraTier = gearAuraTier(g.stats.setBonus);
   const px = pos.x * T + ox;
   const feet = (pos.y + 1) * T + oy;
+  const auraX = px + T / 2;
+  const auraY = feet - T;
+  const dashTier = !calm && !g.asleep && g.now < p.dashUntil ? p.dashTrail?.tier : undefined;
+  const fold = dashTier === 10 ? Math.sin(Math.PI * Math.min(1, p.t / DASH_MS)) ** 2 : 0;
+  const galaxyOpacity = 1 - fold * 0.65;
+  const { parts, pick, pickAnchors } = delverSprites(tiers);
+  if (auraTier === 10) drawStarmetalAura(ctx, auraX, auraY, fxNow / 1000, galaxyOpacity);
+  else if (auraTier) drawGearAura(ctx, auraTier, auraX, feet, frame);
   if (g.asleep) {
-    draw(
-      cached(`pick${tiers.pickaxe}`, () => item("pickaxe", tiers.pickaxe)),
-      px + 13,
-      feet - 16,
-    );
-    draw(
-      cached(`sleep${JSON.stringify(tiers)}`, () => sleeper(tiers)),
-      px,
-      feet - 19,
-    );
+    drawDelverSprite(ctx, pick, px + 13, feet - 16);
+    drawDelverSprite(ctx, parts.sleep, px, feet - parts.sleep.height / FINE);
   } else {
     const hurt = g.now < p.hurtUntil;
     const pose = dwarfPose(g);
-    const key = `d${JSON.stringify(tiers)}`;
-    let parts = partsCache.get(key);
-    if (!parts) {
-      parts = dwarfParts(tiers);
-      partsCache.set(key, parts);
-    }
-    const look = (grid: Grid, name: string) => (hurt ? cached(`${key}${name}hurt`, () => tint(grid, "#ff6a5a")) : grid);
+    const tint = hurt ? "#ff6a5a" : dashTier === 7 ? "#ffc462" : undefined;
+    const look = (image: HTMLCanvasElement) => (tint ? tintDelverSprite(image, tint, 0.6) : image);
     const face = pose.glance ? -p.face : p.face;
-    const bx = (face < 0 ? px - 14 : px) + pose.lean * face;
-    const top = feet - 20;
-    const alpha = pose.flicker ? 0.45 : 1;
+    const flip = face < 0;
+    const bodyWidth = parts.body.width / FINE;
+    const bodyLeft = (flip ? px + T - bodyWidth : px) + pose.lean * face;
+    const bx = Math.round(bodyLeft * FINE) / FINE;
+    const top = feet - parts.body.height / FINE;
+    const bodyY = Math.round((top + pose.bodyDy) * FINE) / FINE;
     if (encumbered(g)) {
       const over = burden(g) >= OVERLOADED;
       write(
@@ -120,56 +98,12 @@ export function drawDwarf(frame: RenderFrame, surface: CanvasSurface) {
         7,
       );
     }
-    const recharge = (p.nextDash - g.now) / dashCooldown(g);
-    const sinceReady = g.now - p.nextDash;
-    if (recharge > 0 || (p.nextDash > 0 && sinceReady < 300)) {
-      const bx0 = Math.round(px + 1);
-      const by0 = top - 4;
-      ctx.globalAlpha = recharge > 0 ? 0.9 : 1 - sinceReady / 300;
-      ctx.fillStyle = "#1c1410";
-      ctx.fillRect(bx0 - 1, by0 - 1, 14, 4);
-      ctx.fillStyle = recharge > 0 ? "#4a7f96" : "#e8fbff";
-      ctx.fillRect(bx0, by0, Math.round(12 * (1 - Math.max(0, recharge))), 2);
-      ctx.globalAlpha = 1;
-    }
+    drawDashRecharge(ctx, frame, px + 7, top - 4);
     if (g.firebolt && !g.camp && g.now - g.nextBolt < 350) {
       const charge = Math.min(1, Math.max(0, 1 - (g.nextBolt - g.now) / BOLT_MS));
-      const ready = charge >= 1;
-      const since = g.now - g.nextBolt;
-      const rows = Math.max(1, Math.ceil(FLAME.length * charge));
-      const fx = Math.round(face < 0 ? px + 17 : px - 4);
-      const fy = feet - 3;
-      const hot = g.fireball;
-      const cosmic = hot && g.stats.setBonus === 10;
-      const pal: Record<string, string> = ready
-        ? cosmic
-          ? { a: COSMIC_FIRE.shadow, b: COSMIC_FIRE.flame, c: COSMIC_FIRE.core }
-          : { a: hot ? "#d8301a" : "#ff6a2a", b: hot ? "#ff7a2a" : "#ffb347", c: "#fff3a0" }
-        : cosmic
-          ? { a: "#26264b", b: "#4a4b86", c: "#808bc7" }
-          : { a: "#7a3a22", b: "#a8582a", c: "#c88a4a" };
-      const sway = ready ? Math.round(Math.sin(g.now / 90)) : 0;
-      if (ready && since < 250)
-        glow(
-          ctx,
-          fx + 0.5,
-          fy - 3,
-          14 - since / 30,
-          cosmic ? COSMIC_FIRE.rgb : hot ? [255, 80, 40] : [255, 150, 60],
-          0.35,
-        );
-      ctx.globalAlpha = ready ? Math.max(0, 1 - since / 350) : 0.85;
-      for (let r = 0; r < rows; r++) {
-        const line = FLAME[FLAME.length - 1 - r];
-        const dx = r >= 4 ? sway : 0;
-        for (let i = 0; i < line.length; i++) {
-          const c = pal[line[i]];
-          if (!c) continue;
-          ctx.fillStyle = c;
-          ctx.fillRect(fx - Math.floor(line.length / 2) + i + dx, fy - r, 1, 1);
-        }
-      }
-      ctx.globalAlpha = 1;
+      const fade = 1 - Math.max(0, g.now - g.nextBolt) / 350;
+      const x = Math.round(face < 0 ? px + 19 : px - 4);
+      drawSpellCharge(ctx, x, feet - 11, charge, fade, fxNow, !!g.fireball, !!g.fireball && g.stats.setBonus === 10);
     }
     if (g.grab) {
       const grab = g.grab;
@@ -200,30 +134,25 @@ export function drawDwarf(frame: RenderFrame, surface: CanvasSurface) {
       ctx.fillRect(cx - 27, by + 3, Math.round(54 * Math.max(0, (grab.until - g.now) / GRAB_MS)), 1);
       write("BREAK FREE!", cx, cy - 4, "#ff6a5a", 0.8 + 0.2 * Math.sin(g.now / 120), 7);
     }
-    if (pose.dashing && !calm) {
-      const setTier = g.stats.setBonus;
-      const trail = dashColor(setTier);
-      const from = (p.fromX + 0.5) * T + ox;
-      const progress = Math.min(1, p.t / p.dur);
-      if (setTier === WARD_SET) drawByeshkDash(ctx, from, px + 8, feet - 8, progress);
-      else drawDash(ctx, from, px + 8, feet - 8, trail, setTier, 1 - progress * 0.55);
-      const ghost = cached(`${key}ghost${trail}`, () => tint(parts.body, trail));
-      for (const k of [0.66, 0.33]) {
-        const gx = (p.fromX + (pos.x - p.fromX) * k) * T + ox;
-        draw(ghost, face < 0 ? gx - 14 : gx, top, face < 0, 0.25 * k);
-      }
+    const trailTier = drawDashTrail(ctx, frame);
+    const alpha = pose.flicker ? (trailTier === 10 ? 0.85 : 0.45) : 1;
+    if (trailTier === WARD_SET) {
+      const ghost = tintDelverSprite(parts.body, SETS[WARD_SET].gem ?? SETS[WARD_SET].base);
+      const from = p.fromX * T + ox + (flip ? T - bodyWidth : 0);
+      for (const fraction of [0.66, 0.33])
+        drawDelverSprite(ctx, ghost, lerp(from, bx, fraction), top, flip, 0.25 * fraction);
     }
     const [sx, sy] = stretch(g);
     ctx.save();
     ctx.translate(px + 7, feet);
     ctx.scale(sx, sy);
     ctx.translate(-(px + 7), -feet);
-    draw(look(parts.left, "l"), bx + pose.leftDx * face, top + pose.leftDy, face < 0, alpha);
-    draw(look(parts.right, "r"), bx + pose.rightDx * face, top + pose.rightDy, face < 0, alpha);
-    draw(look(pose.blink ? parts.blink : parts.body, pose.blink ? "k" : "b"), bx, top + pose.bodyDy, face < 0, alpha);
-    const pick = cached(`pick${tiers.pickaxe}`, () => item("pickaxe", tiers.pickaxe));
-    const pivotX = (face < 0 ? bx + 29 - HAND_X : bx + HAND_X) + 0.5;
-    const pivotY = top + HAND_Y + pose.bodyDy;
+    drawDelverSprite(ctx, look(parts.left), bx + pose.leftDx * face, top + pose.leftDy, flip, alpha);
+    drawDelverSprite(ctx, look(parts.right), bx + pose.rightDx * face, top + pose.rightDy, flip, alpha);
+    drawDelverSprite(ctx, look(pose.blink ? parts.blink : parts.body), bx, bodyY, flip, alpha);
+    const hand = parts.hand ? DELVER_TOOL_HAND : FALLBACK_HAND;
+    const pivotX = bx + (flip ? bodyWidth - hand.x : hand.x);
+    const pivotY = bodyY + hand.y;
     const dx = (g.aimPoint.x * T + ox - pivotX) * face;
     const dy = g.aimPoint.y * T + oy - pivotY;
     const aimAng = Math.max(-Math.PI / 2, Math.min(Math.PI / 2, Math.atan2(dy, Math.max(0.1, dx))));
@@ -237,14 +166,17 @@ export function drawDwarf(frame: RenderFrame, surface: CanvasSurface) {
       (pose.dashing ? -0.9 : 0) +
       (hurt ? 0.3 : 0);
     const ang = aimAng + Math.PI / 4 + (swing.active ? swing.off : carry);
-    const pickImg = hurt ? cached(`pick${tiers.pickaxe}hurt`, () => tint(pick, "#ff6a5a")) : pick;
+    const pickImg = look(pick);
+    const { gripX, gripY, headX, headY } = pickAnchors;
+    const headDx = headX - gripX;
+    const headDy = headY - gripY;
     ctx.save();
-    ctx.translate(Math.round(pivotX), Math.round(pivotY));
+    ctx.translate(pivotX, pivotY);
     ctx.scale(face, 1);
     if (swing.trail) {
-      const trailColor = AURA[tiers.pickaxe]?.color ?? "#fff3d0";
-      if (p.cleaving && !calm) drawCleave(ctx, ang + Math.atan2(HEAD_DY, HEAD_DX), trailColor, tiers.pickaxe);
-      const blur = cached(`pick${tiers.pickaxe}blur`, () => tint(pick, trailColor));
+      const trailColor = SETS[tiers.pickaxe]?.accent ?? "#fff3d0";
+      if (p.cleaving && !calm) drawCleave(ctx, ang + Math.atan2(headDy, headDx), trailColor, tiers.pickaxe);
+      const blur = tintDelverSprite(pick, trailColor);
       for (const [back, a] of [
         [0.28, 0.35],
         [0.56, 0.16],
@@ -252,31 +184,25 @@ export function drawDwarf(frame: RenderFrame, surface: CanvasSurface) {
         ctx.save();
         ctx.globalAlpha = a * alpha;
         ctx.rotate(aimAng + Math.PI / 4 + swing.off - back);
-        ctx.drawImage(toCanvas(blur), -GRIP_X, -GRIP_Y);
+        ctx.drawImage(blur, -gripX, -gripY, blur.width / FINE, blur.height / FINE);
         ctx.restore();
       }
     }
     ctx.globalAlpha = alpha;
     ctx.rotate(ang);
-    ctx.drawImage(toCanvas(pickImg), -GRIP_X, -GRIP_Y);
+    ctx.drawImage(pickImg, -gripX, -gripY, pickImg.width / FINE, pickImg.height / FINE);
     ctx.restore();
+    if (parts.hand) drawDelverSprite(ctx, look(parts.hand), bx, bodyY, flip, alpha);
     ctx.restore();
-    const hx = pivotX + face * (Math.cos(ang) * HEAD_DX - Math.sin(ang) * HEAD_DY);
-    const hy = pivotY + Math.sin(ang) * HEAD_DX + Math.cos(ang) * HEAD_DY;
-    if (!pose.flicker) {
-      if (tiers.pickaxe >= 6) auras.push({ x: hx, y: hy, tier: tiers.pickaxe, seed: 9 });
-      GEAR_ANCHORS.forEach(([slot, ax, ay], k) => {
-        if (tiers[slot] >= 6)
-          auras.push({ x: face < 0 ? bx + 29 - ax : bx + ax, y: top + ay + pose.bodyDy, tier: tiers[slot], seed: k });
-      });
-    }
+    const hx = pivotX + face * (Math.cos(ang) * headDx - Math.sin(ang) * headDy);
+    const hy = pivotY + Math.sin(ang) * headDx + Math.cos(ang) * headDy;
     if (swing.spark) {
       ctx.fillStyle = Math.floor(g.now / 40) % 2 ? "#fff3a0" : "#ffffff";
       ctx.fillRect(Math.round(hx) - 3, Math.round(hy), 7, 1);
       ctx.fillRect(Math.round(hx), Math.round(hy) - 3, 1, 7);
     }
   }
-  return { auras, feet, headX: px + 8, headY: feet - 24 };
+  return { auraTier, feet, headX: auraX, headY: feet - 24 };
 }
 
 export type DwarfFrame = ReturnType<typeof drawDwarf>;

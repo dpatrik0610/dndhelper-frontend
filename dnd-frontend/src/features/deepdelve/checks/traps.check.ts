@@ -9,6 +9,7 @@ import { ELEMENTAL_KIND } from "@features/deepdelve/engine/monsterKinds";
 import { effects } from "@features/deepdelve/engine/playerEffects";
 import { OPEN, STONE } from "@features/deepdelve/engine/tiles";
 import { placeTraps } from "@features/deepdelve/engine/traps";
+import { trapBasePose } from "@features/deepdelve/render/traps/poses";
 
 {
   const TW = 40;
@@ -42,8 +43,13 @@ import { placeTraps } from "@features/deepdelve/engine/traps";
     },
   ];
   const before = p.hp;
+  assert.equal(trapBasePose(g.traps[0], g.now), 0);
   step(g, 16, none, null);
   assert.ok(p.hp < before, "a spike plate jabs");
+  assert.equal(trapBasePose(g.traps[0], g.now), 2);
+  assert.equal(trapBasePose(g.traps[0], g.now + 200), 1);
+  assert.equal(trapBasePose(g.traps[0], g.now + 600), 3);
+  assert.equal(trapBasePose(g.traps[0], g.traps[0].armedAt), 0);
   const after = p.hp;
   step(g, 16, none, null);
   assert.equal(p.hp, after, "and needs a moment to re-arm");

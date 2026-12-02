@@ -10,7 +10,8 @@ import { GEAR_SLOTS, type GearSlot, SETS, type Tiers } from "@features/deepdelve
 
 type Detail = { from: number; shape: number; rows: Record<number, string> };
 
-type DollSlot = "helm" | "gauntlets" | "satchel" | "charm";
+const DOLL_SLOTS = ["satchel", "charm", "helm"] as const;
+type DollSlot = (typeof DOLL_SLOTS)[number];
 
 const G: Record<GearSlot, string[][]> = { pickaxe, gauntlets, helm, charm, satchel, boots };
 
@@ -105,46 +106,6 @@ const DOLL: Record<DollSlot, (string | number)[][]> = {
       "...ohlmmmmmmdo..",
       "...olmmoGommdo..",
       "..ohhllGgmmddo..",
-    ],
-  ],
-  gauntlets: [
-    [13, "ol............lo", "olm..........mlo", ".dd..........dd."],
-    [12, "o..............o", "ol............lo", "olm..........mlo", ".dd..........dd."],
-    [
-      9,
-      "a..............a",
-      "Aa............aA",
-      "oo............oo",
-      "ol............lo",
-      "olm..........mlo",
-      ".aa..........aa.",
-    ],
-    [
-      9,
-      "A..............A",
-      "AA............AA",
-      "oA............Ao",
-      "ol............lo",
-      "olm..........mlo",
-      ".hh..........hh.",
-    ],
-    [
-      9,
-      "a..............a",
-      "ao............oa",
-      "oao..........oao",
-      "ol............lo",
-      "olm..........mlo",
-      ".aa..........aa.",
-    ],
-    [
-      9,
-      "A..............A",
-      "o..............o",
-      "oa............ao",
-      "ol............lo",
-      "olG..........Glo",
-      ".dd..........dd.",
     ],
   ],
   satchel: [
@@ -269,7 +230,7 @@ const dwarfBase = (tiers: Tiers) => {
 export const dwarfOnly = (tiers: Tiers) => {
   const out = blank(30, 20);
   blit(out, dwarfBase(tiers), 0, 0);
-  for (const slot of ["gauntlets", "satchel", "charm", "helm"] as DollSlot[]) {
+  for (const slot of DOLL_SLOTS) {
     const t = tiers[slot];
     const o = overlay(DOLL[slot][shapeOf(t)], paletteFor(slot, t));
     blit(out, o.px, 0, o.y);

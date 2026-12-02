@@ -9,6 +9,8 @@ import { isOpen, OPEN, rand, T } from "@features/deepdelve/engine/tiles";
 
 export type TrapKey = "spikes" | "tripwire" | "frost" | "geyser" | "draft" | "magma" | "bones" | "rune" | "shards";
 
+export const SHARD_WARN_MS = 700;
+
 export interface Trap {
   i: number;
   key: TrapKey;
@@ -220,7 +222,7 @@ function stepShards(g: Game, t: Trap, tx: number, ty: number) {
     while (y < g.H - 1 && isOpen(g, x, y + 1)) y++;
     if (!isOpen(g, x, y)) return;
     t.target = y * g.W + x;
-    t.armedAt = g.now + 700;
+    t.armedAt = g.now + SHARD_WARN_MS;
     return;
   }
   const sx = t.target % g.W;

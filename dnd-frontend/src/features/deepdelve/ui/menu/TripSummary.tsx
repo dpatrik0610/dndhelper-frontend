@@ -7,7 +7,7 @@ import { FallScreen } from "@features/deepdelve/ui/FallScreen";
 import { Cost } from "@features/deepdelve/ui/menu/Cost";
 import type { MenuProps, TripReport } from "@features/deepdelve/ui/menu/types";
 import { useMenuAction } from "@features/deepdelve/ui/menu/useMenuAction";
-import { Sprite } from "@features/deepdelve/ui/Sprite";
+import { MaterialSprite } from "@features/deepdelve/ui/MaterialSprite";
 import styles from "@features/deepdelve/ui/styles/Deepdelve.module.css";
 import { useState } from "react";
 
@@ -46,7 +46,7 @@ export function TripSummary({
               const fresh = report.fresh.includes(key);
               return (
                 <span key={key} className={`${styles.satchelItem} ${fresh ? styles.freshOre : ""}`} title={r.name}>
-                  <Sprite grid={r.grid} scale={2} />
+                  <MaterialSprite art={r.art} scale={2} />
                   {compact(n)} {r.name}
                   {fresh && " · NEW"}
                 </span>

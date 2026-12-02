@@ -95,7 +95,7 @@ function boltImpact(g: Game, b: Bolt, foe: Monster | null) {
     return Math.hypot(mp.x + 0.5 - b.x, mp.y + 0.5 - b.y) <= FIREBALL_RADIUS;
   };
   const targets = b.big ? liveMonsters(g).filter(near) : foe ? [foe] : [];
-  impact(g, b.x * T, b.y * T, b.cosmic ? "singularity" : b.big ? "blast" : "fire", b.big ? FIREBALL_RADIUS * T : 13);
+  impact(g, b.x * T, b.y * T, b.cosmic ? "singularity" : b.big ? "fireball" : "fire", b.big ? FIREBALL_RADIUS * T : 13);
   if (b.big) {
     burst(g, b.x * T, b.y * T, b.cosmic ? COSMIC_FIRE.flame : "#ff5a2a", 36, 4);
     burst(g, b.x * T, b.y * T, b.cosmic ? COSMIC_FIRE.core : "#ffe066", 18, 2.4);
@@ -190,6 +190,7 @@ export function stepLobs(g: Game, dt: number) {
     b.life = 0;
     const bx = b.x * T;
     const by = b.y * T;
+    impact(g, bx, by, "bomb", LOB_RADIUS * T);
     for (const color of ["#fff3a0", "#ff8a2a", "#5a5060"]) burst(g, bx, by, color, 14, 2);
     shake(g, 3, 200);
     g.sfx.push("smash");

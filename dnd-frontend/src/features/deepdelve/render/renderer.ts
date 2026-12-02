@@ -2,7 +2,7 @@ import { CAMP } from "@features/deepdelve/engine/camp";
 import type { Game } from "@features/deepdelve/engine/model";
 import { T } from "@features/deepdelve/engine/tiles";
 import { projectFrame } from "@features/deepdelve/render/camera";
-import { createCampBackdrop } from "@features/deepdelve/render/camp";
+import { drawCamp } from "@features/deepdelve/render/camp";
 import { CanvasSurface } from "@features/deepdelve/render/canvasSurface";
 import { drawCompanions } from "@features/deepdelve/render/companions";
 import { drawDarkness } from "@features/deepdelve/render/darkness";
@@ -15,13 +15,12 @@ import { snowfall } from "@features/deepdelve/render/scenery/winter";
 
 export function createRenderer(canvas: HTMLCanvasElement, overlay?: HTMLCanvasElement, calm = false) {
   const surface = new CanvasSurface(canvas, overlay);
-  const drawCamp = createCampBackdrop(surface);
 
   return (g: Game, winter = false) => {
     const frame = projectFrame(g, surface, calm);
-    const { ox, oy, VW, VH, flick, fxNow, camX, camY } = frame;
+    const { ox, oy, VW, VH, fxNow, camX, camY } = frame;
     let glints: number[] = [];
-    if (g.camp) drawCamp(g, ox, oy, VW, VH, flick, winter);
+    if (g.camp) drawCamp(frame, surface, winter);
     else glints = drawMineFloor(frame, surface);
 
     drawMonsters(frame, surface);

@@ -4,31 +4,36 @@ import { T } from "@features/deepdelve/engine/tiles";
 import type { RenderFrame } from "@features/deepdelve/render/camera";
 import type { CanvasSurface } from "@features/deepdelve/render/canvasSurface";
 import { drawFireTail } from "@features/deepdelve/render/effects";
-import { COSMIC_FIRE } from "@features/deepdelve/domain/impacts";
+import { drawFireProjectile } from "@features/deepdelve/render/spellSprites";
 import { cached } from "@features/deepdelve/render/sprites";
+import { drawBomb } from "@features/deepdelve/render/supplySprites";
 
 export function drawProjectiles(frame: RenderFrame, surface: CanvasSurface) {
   const { g, ox, oy, fxNow } = frame;
   const { ctx, draw } = surface;
   const ring = (i: number, color: string, alpha: number) => {
+    ctx.save();
     ctx.beginPath();
     ctx.arc((i % g.W) * T + 8 + ox, Math.floor(i / g.W) * T + 8 + oy, (BOMB_RADIUS + 0.5) * T, 0, Math.PI * 2);
     ctx.globalAlpha = alpha;
     ctx.strokeStyle = color;
     ctx.lineWidth = 1;
+    ctx.setLineDash([6, 3]);
+    ctx.lineDashOffset = -fxNow / 33;
     ctx.stroke();
-    ctx.globalAlpha = 1;
+    ctx.restore();
   };
   for (const f of g.fuses) {
     const left = f.at - g.now;
-    const blink = Math.floor(g.now / (left < 700 ? 70 : 180)) % 2 === 0;
+    const urgent = left < 700;
+    const blink = Math.floor(fxNow / (urgent ? 70 : 180)) % 2 === 0;
     ring(f.i, "#ff5a3a", blink ? 0.7 : 0.3);
-    const fx = (f.i % g.W) * T + ox + 4;
-    const fy = Math.floor(f.i / g.W) * T + oy + 8;
-    draw(cached("bomb", bombSprite), fx, fy);
-    if (blink) {
+    const x = (f.i % g.W) * T + ox + 8;
+    const y = Math.floor(f.i / g.W) * T + oy + 11;
+    if (!drawBomb(ctx, x, y, fxNow, true, urgent)) {
+      draw(cached("bomb", bombSprite), x - 4, y - 3);
       ctx.fillStyle = "#fff3a0";
-      ctx.fillRect(fx + 6, fy - 1, 2, 2);
+      if (blink) ctx.fillRect(x + 2, y - 4, 2, 2);
     }
   }
   if (g.bombArmed && !g.camp) {
@@ -36,42 +41,26 @@ export function drawProjectiles(frame: RenderFrame, surface: CanvasSurface) {
     const h = g.hover;
     const hi = h ? Math.floor(h.y) * g.W + Math.floor(h.x) : -1;
     if (hi >= 0) {
-      ring(hi, at >= 0 ? "#ffb347" : "#8a8494", 0.5 + 0.25 * Math.sin(g.now / 120));
-      draw(
-        cached("bomb", bombSprite),
-        (hi % g.W) * T + ox + 4,
-        Math.floor(hi / g.W) * T + oy + 8,
-        false,
-        at >= 0 ? 0.8 : 0.35,
-      );
+      ring(hi, at >= 0 ? "#ffb347" : "#8a8494", 0.5 + 0.25 * Math.sin(fxNow / 120));
+      const x = (hi % g.W) * T + ox + 8;
+      const y = Math.floor(hi / g.W) * T + oy + 11;
+      const alpha = at >= 0 ? 0.8 : 0.35;
+      ctx.globalAlpha = alpha;
+      if (!drawBomb(ctx, x, y, fxNow, false)) draw(cached("bomb", bombSprite), x - 4, y - 3, false, alpha);
+      ctx.globalAlpha = 1;
     }
   }
 
   for (const b of g.bolts) {
     const bx = Math.round(b.x * T + ox);
     const by = Math.round(b.y * T + oy);
-    drawFireTail(ctx, bx, by, b.vx, b.vy, b.big ? 27 : 14, fxNow, b.cosmic);
-    if (b.big) {
-      ctx.fillStyle = b.cosmic ? COSMIC_FIRE.shadow : "#c22a1a";
-      ctx.fillRect(bx - 4, by - 2, 9, 5);
-      ctx.fillRect(bx - 2, by - 4, 5, 9);
-      ctx.fillRect(bx - 3, by - 3, 7, 7);
-      ctx.fillStyle = b.cosmic ? COSMIC_FIRE.flame : "#ff6a2a";
-      ctx.fillRect(bx - 2, by - 2, 5, 5);
-      ctx.fillStyle = b.cosmic ? COSMIC_FIRE.core : "#fff3a0";
-      ctx.fillRect(bx - 1, by - 1, 3, 3);
-      continue;
-    }
-    ctx.fillStyle = "#ff8a2a";
-    ctx.fillRect(bx - 2, by - 1, 5, 3);
-    ctx.fillRect(bx - 1, by - 2, 3, 5);
-    ctx.fillStyle = "#fff3a0";
-    ctx.fillRect(bx - 1, by - 1, 3, 3);
+    drawFireProjectile(ctx, bx, by, b.vx, b.vy, fxNow, b.big, b.cosmic);
   }
   for (const b of g.lobs) {
     const bx = Math.round(b.x * T + ox);
     const by = Math.round(b.y * T + oy);
-    const spin = Math.floor(g.now / 60) % 4;
+    if (drawBomb(ctx, bx, by, fxNow, true, true)) continue;
+    const spin = Math.floor(fxNow / 60) % 4;
     ctx.fillStyle = "#1a1418";
     ctx.fillRect(bx - 2, by - 2, 5, 5);
     ctx.fillStyle = "#4a4250";

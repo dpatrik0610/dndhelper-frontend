@@ -4,6 +4,13 @@ export type GearSlot = (typeof GEAR_SLOTS)[number];
 
 export type Tiers = Record<GearSlot, number>;
 
+const AURA_TIERS = [6, 7, 8, 9, 10] as const;
+export type AuraTier = (typeof AURA_TIERS)[number];
+
+export function gearAuraTier(setBonus: number): AuraTier | undefined {
+  return AURA_TIERS.find((tier) => tier === setBonus);
+}
+
 export const SETS: {
   tier: number;
   name: string;

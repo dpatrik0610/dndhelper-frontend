@@ -1,10 +1,11 @@
 import { upgradeHouse } from "@features/deepdelve/api/client";
-import { HOUSE_LEVELS, houseIcon } from "@features/deepdelve/art/house";
+import { homeArt } from "@features/deepdelve/art/buildings/sprites";
+import { HOUSE_LEVELS } from "@features/deepdelve/art/house";
 import { compact } from "@features/deepdelve/domain/progression";
 import { Purse } from "@features/deepdelve/ui/menu/Purse";
 import type { MenuProps } from "@features/deepdelve/ui/menu/types";
 import { useMenuAction } from "@features/deepdelve/ui/menu/useMenuAction";
-import { Sprite } from "@features/deepdelve/ui/Sprite";
+import { RasterPreview } from "@features/deepdelve/ui/RasterPreview";
 import styles from "@features/deepdelve/ui/styles/Deepdelve.module.css";
 import { IconArrowRight } from "@tabler/icons-react";
 
@@ -23,7 +24,7 @@ export function HouseMenu({ config, state, onState }: MenuProps) {
       <div className={styles.compare}>
         <div className={styles.gearCard}>
           <span className={styles.gearTag}>Now</span>
-          <Sprite grid={houseIcon(lv)} scale={2} label={now.name} />
+          <RasterPreview art={homeArt(lv)} label={now.name} />
           <b className={styles.gearName}>{now.name}</b>
           <span className={styles.dim}>{now.perk}</span>
         </div>
@@ -32,7 +33,7 @@ export function HouseMenu({ config, state, onState }: MenuProps) {
             <IconArrowRight size={22} className={styles.compareArrow} aria-hidden />
             <div className={`${styles.gearCard} ${styles.gearNext}`}>
               <span className={styles.gearTag}>Next</span>
-              <Sprite grid={houseIcon(lv + 1)} scale={2} label={next.name} />
+              <RasterPreview art={homeArt(lv + 1)} label={next.name} />
               <b className={styles.gearName}>{next.name}</b>
               <span className={styles.dim}>{next.perk}</span>
             </div>

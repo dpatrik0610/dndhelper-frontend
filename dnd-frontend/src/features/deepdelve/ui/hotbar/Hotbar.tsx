@@ -1,8 +1,11 @@
 import type { MiningConfig, MiningState, SlotKey } from "@features/deepdelve/api/types";
-import { item } from "@features/deepdelve/art/gear";
+import { companionIcon } from "@features/deepdelve/art/companionSprites";
+import { BOMB_ICON, HOLY_TORCH_ICON, TORCH_ICON } from "@features/deepdelve/art/effectSprites";
+import { useGearArt } from "@features/deepdelve/ui/gear/useGearArt";
 import { itemName } from "@features/deepdelve/domain/gear";
 import { PET_ART, petSprite } from "@features/deepdelve/art/pets";
 import { tint } from "@features/deepdelve/art/pixel";
+import { shopIcon } from "@features/deepdelve/art/shopSprites";
 import {
   bombSprite,
   greaterPotionSprite,
@@ -74,6 +77,7 @@ export function Hotbar({
   onPet: (key: string | null) => Promise<void>;
   onRecall?: () => void;
 }) {
+  const item = useGearArt();
   const tiers = tiersOf(state);
   const forged = forgedOf(state);
   const holding = wearsHolding(state);
@@ -95,8 +99,8 @@ export function Hotbar({
   const swapTip = inMine ? "Swap gear at camp." : "Click to swap to another piece you've forged.";
   const ownedPets = config.pets.map((p, i) => ({ ...p, i })).filter((p) => state.pets.includes(p.key));
   const torchOptions = [
-    { kind: "regular", name: "Torch", grid: TORCH[1], count: torchesLeft },
-    { kind: "holy", name: "Holy Torch", grid: HOLY_TORCH[1], count: holyTorchesLeft },
+    { kind: "regular", name: "Torch", grid: TORCH[1], art: TORCH_ICON, count: torchesLeft },
+    { kind: "holy", name: "Holy Torch", grid: HOLY_TORCH[1], art: HOLY_TORCH_ICON, count: holyTorchesLeft },
   ] as const;
   const selectedTorch = torch === "holy" ? torchOptions[1] : torchOptions[0];
 
@@ -107,10 +111,11 @@ export function Hotbar({
       {pick === "torch" && canSwitchTorch && (
         <OptionPicker
           label="T places"
-          options={torchOptions.map(({ kind, name, grid, count }) => ({
+          options={torchOptions.map(({ kind, name, grid, art, count }) => ({
             id: kind,
             name,
             grid,
+            art,
             count,
             title: `${name}, ${count} left`,
             empty: count <= 0,
@@ -149,6 +154,7 @@ export function Hotbar({
           ).map(([id, grid, name, count]) => ({
             id,
             grid,
+            art: shopIcon(id),
             name,
             count,
             title: `${name}, ${count} on your belt`,
@@ -187,7 +193,7 @@ export function Hotbar({
           label="Follow"
           options={[
             { id: null, grid: tint(petSprite(PET_ART[0]), "#000000"), name: "No pet", empty: true },
-            ...ownedPets.map(({ key, i, name }) => ({ id: key, grid: petSprite(PET_ART[i]), name })),
+            ...ownedPets.map(({ key, i, name }) => ({ id: key, grid: petSprite(PET_ART[i]), art: companionIcon(key), name })),
           ]}
           selected={petIdx < 0 ? null : state.pet}
           disabled={busy}
@@ -240,6 +246,7 @@ export function Hotbar({
         <div className={styles.hotGroup}>
           <HotbarSlot
             grid={selectedTorch.grid}
+            art={selectedTorch.art}
             hotkey="T"
             empty={selectedTorch.count <= 0}
             count={String(selectedTorch.count)}
@@ -263,6 +270,7 @@ export function Hotbar({
           />
           <HotbarSlot
             grid={scrollSprite(!!state.fireball)}
+            art={shopIcon(state.fireball ? "fireball" : "firebolt")}
             hotkey="F"
             empty={!state.firebolt}
             label={state.fireball ? "Fireball" : state.firebolt ? "Firebolt" : "Firebolt, not learned"}
@@ -287,6 +295,7 @@ export function Hotbar({
           </HotbarSlot>
           <HotbarSlot
             grid={drink === "greater" ? greaterPotionSprite() : potionSprite()}
+            art={shopIcon(drink)}
             hotkey="Q"
             empty={(drink === "greater" ? greater : potions) <= 0}
             count={
@@ -317,6 +326,7 @@ export function Hotbar({
         <div className={styles.hotGroup}>
           <HotbarSlot
             grid={bombSprite()}
+            art={BOMB_ICON}
             hotkey="B"
             empty={bombs <= 0}
             count={bombs > 0 ? `×${bombs}` : undefined}
@@ -331,6 +341,7 @@ export function Hotbar({
           />
           <HotbarSlot
             grid={recallScroll()}
+            art={shopIcon("recall")}
             hotkey="R"
             empty={!state.recalls}
             count={state.recalls ? `×${state.recalls}` : undefined}
@@ -347,6 +358,7 @@ export function Hotbar({
           />
           <HotbarSlot
             grid={reviveScroll()}
+            art={shopIcon("revive")}
             empty={!state.revives}
             count={state.revives ? `×${state.revives}` : undefined}
             label={`Scrolls of Second Breath, ${state.revives ?? 0}`}
@@ -363,6 +375,7 @@ export function Hotbar({
         <div className={styles.hotGroup}>
           <HotbarSlot
             grid={petSprite(PET_ART[Math.max(0, petIdx)])}
+            art={petIdx >= 0 ? companionIcon(config.pets[petIdx].key) : undefined}
             empty={petIdx < 0}
             label={petIdx >= 0 ? config.pets[petIdx].name : "No pet"}
             active={pick === "pet"}

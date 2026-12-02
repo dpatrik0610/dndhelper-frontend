@@ -1,68 +1,35 @@
-import { hash } from "@features/deepdelve/render/scenery/layout";
-import type { Ctx } from "@features/deepdelve/render/scenery/layout";
+import treeUrl from "@features/deepdelve/assets/environment/saltbell/winter/christmas-tree.webp";
+import { drawRasterSprite } from "@features/deepdelve/render/rasterSprites";
+import { hash, type Ctx } from "@features/deepdelve/render/scenery/layout";
+import { FINE } from "@features/deepdelve/render/sprites";
 
-const CHRISTMAS_STAR = [
-  "......g......",
-  ".....gwg.....",
-  ".....gwg.....",
-  "gggggwwwggggg",
-  ".gwwwwwwwwwg.",
-  "..gwwwwwwwg..",
-  "...gwwwwwg...",
-  "...gwwgwwg...",
-  "..gwg...gwg..",
-  "..gg.....gg..",
-  "..g.......g..",
-];
+const TREE = { url: treeUrl, width: 56, height: 62 };
+const LIGHTS = [
+  [27.5, 4],
+  [31.5, 17.5],
+  [20.5, 23.5],
+  [35.5, 27.5],
+  [30, 31.5],
+  [17.5, 34],
+  [14.5, 43],
+  [32.5, 44.5],
+  [38, 42],
+] as const;
 
-export function christmasTree(ctx: Ctx, x: number, gy: number, VW: number) {
-  if (x < -28 || x > VW + 28) return;
-  ctx.fillStyle = "#795044";
-  ctx.fillRect(x - 2, gy - 11, 5, 11);
-  for (const [top, width] of [
-    [43, 21],
-    [34, 31],
-    [24, 43],
-  ] as const) {
-    for (let row = 0; row < 17; row++) {
-      const half = Math.floor((row * width) / 32);
-      ctx.fillStyle = row < 3 ? "#ebf5ff" : row > 13 ? "#183b33" : "#2f6d54";
-      ctx.fillRect(x - half, gy - top + row, half * 2 + 1, 1);
-      if (row > 4 && row < 13) {
-        ctx.fillStyle = "#9bb9bb";
-        ctx.fillRect(x - half, gy - top + row, 2, 1);
-      }
-    }
+export function drawChristmasTree(ctx: Ctx, x: number, ground: number, viewWidth: number, now: number) {
+  const left = Math.round(x - TREE.width / 2);
+  const top = Math.round(ground - TREE.height);
+  if (!drawRasterSprite(ctx, TREE, left, top, viewWidth)) return top;
+
+  ctx.save();
+  ctx.fillStyle = "#ffedb4";
+  for (const [index, [dx, dy]] of LIGHTS.entries()) {
+    const pulse = (1 + Math.cos(now / 420 + index * 1.9)) / 2;
+    ctx.globalAlpha = 0.12 + pulse * pulse * 0.73;
+    ctx.fillRect(left + dx, top + dy, 1 / FINE, 1 / FINE);
   }
-  for (const [dx, dy, color] of [
-    [-5, -31, "#f5c377"],
-    [4, -26, "#df7464"],
-    [-9, -22, "#df7464"],
-    [8, -18, "#f5c377"],
-    [-14, -12, "#d4e5ff"],
-    [3, -12, "#f5c377"],
-    [14, -10, "#df7464"],
-  ] as const) {
-    ctx.fillStyle = color;
-    ctx.fillRect(x + dx, gy + dy, 2, 2);
-  }
-  for (const [dy, row] of CHRISTMAS_STAR.entries()) {
-    for (let dx = 0; dx < row.length; dx++) {
-      if (row[dx] === ".") continue;
-      ctx.fillStyle = row[dx] === "w" ? "#fff3c6" : "#e4ae52";
-      ctx.fillRect(x + dx - 6, gy + dy - 54, 1, 1);
-    }
-  }
-  for (const [dx, width, height, paper] of [
-    [-16, 10, 7, "#b94d4c"],
-    [7, 11, 9, "#3d769e"],
-  ] as const) {
-    ctx.fillStyle = paper;
-    ctx.fillRect(x + dx, gy - height - 1, width, height);
-    ctx.fillStyle = "#e9c989";
-    ctx.fillRect(x + dx + 4, gy - height - 1, 2, height);
-    ctx.fillRect(x + dx, gy - height + 1, width, 1);
-  }
+  ctx.restore();
+  return top;
 }
 
 export function snowfall(

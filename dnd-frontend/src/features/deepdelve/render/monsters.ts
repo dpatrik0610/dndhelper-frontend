@@ -1,3 +1,4 @@
+import { enemyPose, wormFrame } from "@features/deepdelve/art/enemyAnimation";
 import { enemySprite, MAGMA_WORM_SEGMENT, wyrmSprite } from "@features/deepdelve/art/enemies";
 import { tint, upscale } from "@features/deepdelve/art/pixel";
 import type { Game, Monster } from "@features/deepdelve/engine/model";
@@ -22,10 +23,12 @@ import { T } from "@features/deepdelve/engine/tiles";
 import type { RenderFrame } from "@features/deepdelve/render/camera";
 import type { CanvasSurface } from "@features/deepdelve/render/canvasSurface";
 import { shrink } from "@features/deepdelve/render/dwarf";
-import { drawBurn, drawStatus, glow, spark } from "@features/deepdelve/render/effects";
+import { glow, spark } from "@features/deepdelve/render/effects";
+import { drawBurn, drawEnemyField, drawStatus } from "@features/deepdelve/render/statusAuras";
+import { drawEnemyFrame, enemyArt } from "@features/deepdelve/render/enemySprites";
 import { cached, toCanvas } from "@features/deepdelve/render/sprites";
 
-function drawMagmaWorm(ctx: CanvasRenderingContext2D, g: Game, m: Monster, ox: number, oy: number, now: number) {
+function drawMagmaWorm(ctx: CanvasRenderingContext2D, g: Game, m: Monster, ox: number, oy: number, now: number, calm: boolean) {
   const parts = magmaWormParts(m);
   const fade = m.leaving ? Math.max(0, 1 - (g.now - m.leaving) / 900) : 1;
   const points = parts.map((part) => {
@@ -74,13 +77,20 @@ function drawMagmaWorm(ctx: CanvasRenderingContext2D, g: Game, m: Monster, ox: n
         : i === parts.length - 1
           ? cached("magmaWormTail", () => shrink(MAGMA_WORM_SEGMENT, 0.8))
           : MAGMA_WORM_SEGMENT;
-    const sprite = g.now < m.flashUntil ? cached(`magmaWormFlash${i}`, () => tint(base, "#ffffff")) : base;
-    const frame = toCanvas(sprite);
+    const flash = g.now < m.flashUntil;
+    const key = i === 0 ? "magma-worm-head" : i === parts.length - 1 ? "magma-worm-tail" : "magma-worm-body";
+    const w = base[0].length;
+    const h = base.length;
+    const bx = -Math.floor(w / 2);
+    const by = -Math.floor(h / 2);
     ctx.save();
-    ctx.globalAlpha = fade;
     ctx.translate(x, y);
     ctx.rotate(Math.atan2(dy, dx));
-    ctx.drawImage(frame, -Math.floor(frame.width / 2), -Math.floor(frame.height / 2));
+    if (!drawEnemyFrame(ctx, key, wormFrame(now, i, calm), bx, by, w, h, false, fade, flash ? "#ffffff" : undefined)) {
+      ctx.globalAlpha = fade;
+      const sprite = flash ? cached(`magmaWormFlash${i}`, () => tint(base, "#ffffff")) : base;
+      ctx.drawImage(toCanvas(sprite), bx, by);
+    }
     ctx.restore();
   }
 }
@@ -90,7 +100,7 @@ export function drawMonsters(frame: RenderFrame, surface: CanvasSurface) {
   const { ctx, draw, write } = surface;
   for (const m of g.monsters) {
     if (m.wormBody) {
-      drawMagmaWorm(ctx, g, m, ox, oy, fxNow);
+      drawMagmaWorm(ctx, g, m, ox, oy, fxNow, calm);
       continue;
     }
     const mp = drawPos(m);
@@ -100,22 +110,23 @@ export function drawMonsters(frame: RenderFrame, surface: CanvasSurface) {
       const flash = g.now < m.flashUntil;
       const winding = m.windupUntil > g.now;
       const spitting = m.slamAt > g.now;
-      const shown = flash
-        ? cached(`wyrmf${flap ? 1 : 0}`, () => tint(base, "#ffffff"))
-        : winding && (calm || Math.floor(fxNow / 180) % 2)
-          ? cached(`wyrmw${flap ? 1 : 0}`, () => tint(base, "#ff8a6a"))
-          : base;
+      const color = flash ? "#ffffff" : winding && (calm || Math.floor(fxNow / 180) % 2) ? "#ff8a6a" : undefined;
       const left = p.x + 0.5 < mp.x + WYRM_W / 2;
-      const w = shown[0].length;
-      const h = shown.length;
+      const w = base[0].length;
+      const h = base.length;
       const bx = mp.x * T + ox + (WYRM_W * T - w) / 2 + (g.now < m.lungeUntil ? (left ? -4 : 4) : 0);
       const bob = m.awake ? Math.round(Math.sin(fxNow / 300) * 2) : 0;
       const by = (mp.y + 1) * T - h + oy + bob;
-      draw(shown, bx, by, left);
+      const pose = enemyPose(m, g.now, fxNow, calm);
+      const illustrated = drawEnemyFrame(ctx, "ashen-wyrm", pose, bx, by, w, h, left, 1, color);
+      if (!illustrated) {
+        draw(color ? cached(`wyrm:${flap}:${color}`, () => tint(base, color)) : base, bx, by, left);
+      }
       if (spitting) {
         const charge = Math.max(0, 1 - (m.slamAt - g.now) / WYRM_SPIT_WINDUP);
-        const mx = left ? bx + 3 : bx + w - 3;
-        const my = by + 17;
+        const mouthInset = illustrated ? 9 : 3;
+        const mx = bx + (left ? mouthInset : w - mouthInset);
+        const my = by + (illustrated ? 36 : 17);
         glow(ctx, mx, my, 10 + charge * 13, [255, 70, 22], 0.18 + charge * 0.36);
         ctx.fillStyle = "#a72518";
         spark(ctx, mx, my, 3 + Math.round(charge * 4));
@@ -146,28 +157,34 @@ export function drawMonsters(frame: RenderFrame, surface: CanvasSurface) {
       const big = upscale(enemySprite(m.def), MONSTER_SCALE[m.kind] ?? 1);
       return m.gen ? shrink(big, 0.7 ** m.gen) : big;
     });
-    const flash = g.now < m.flashUntil;
-    const body = flash ? cached(`ef${ek}`, () => tint(sprite, "#ffffff")) : sprite;
-    const w = body[0].length;
-    const h = body.length;
+    const w = sprite[0].length;
+    const h = sprite.length;
     const lunge = g.now < m.lungeUntil ? (p.x < m.x ? -3 : 3) : 0;
     const bob =
       m.kind === 5 || m.kind === ELEMENTAL_KIND
-        ? -4 + Math.round(Math.sin(g.now / (m.kind === 5 ? 160 : 110)) * 2)
-        : Math.floor(g.now / 200) % 2
+        ? -4 + Math.round(Math.sin(fxNow / (m.kind === 5 ? 160 : 110)) * 2)
+        : Math.floor(fxNow / 200) % 2
           ? 0
           : -1;
     const hidden = m.kind === 6 && Math.abs(m.x - p.x) > 2 ? 0.14 : 1;
     const winding = m.windupUntil > g.now;
     const fade = m.leaving ? Math.max(0, 1 - (g.now - m.leaving) / 900) : 1;
     const coil = winding ? (p.x < m.x ? 2 : -2) : 0;
-    const shownBody =
-      winding && (calm || Math.floor(fxNow / 180) % 2) ? cached(`ew${ek}`, () => tint(sprite, "#ff8a6a")) : body;
+    const color = winding && (calm || Math.floor(fxNow / 180) % 2)
+      ? "#ff8a6a"
+      : g.now < m.flashUntil ? "#ffffff" : undefined;
     const feet = (mp.y + 1) * T + oy + bob;
     const center = (mp.x + 0.5) * T + ox + lunge + coil;
-    draw(shownBody, center - w / 2, feet - h, p.x > m.x, hidden * fade);
+    const pose = enemyPose(m, g.now, fxNow, calm);
+    const art = enemyArt(m.kind, m.rare);
+    const breathing = m.kind === ELEMENTAL_KIND && (winding || m.breathUntil > g.now);
+    const flip = breathing ? m.breathDir > 0 : p.x > m.x;
+    if (!drawEnemyFrame(ctx, art, pose, center - w / 2, feet - h, w, h, flip, hidden * fade, color)) {
+      const fallback = color ? cached(`enemy:${ek}:${color}`, () => tint(sprite, color)) : sprite;
+      draw(fallback, center - w / 2, feet - h, flip, hidden * fade);
+    }
     if (hidden * fade > 0.5) {
-      if (g.now < m.burnUntil && m.kind !== ELEMENTAL_KIND) drawBurn(ctx, center, feet, w, h, fxNow + m.cell, calm);
+      if (g.now < m.burnUntil && m.kind !== ELEMENTAL_KIND) drawBurn(ctx, center, feet, w, h, calm ? 0 : fxNow + m.cell);
       if (g.now < m.slowUntil) drawStatus(ctx, "slow", center, feet, fxNow);
     }
     if (throws(m) && m.throwAt > g.now && hidden * fade > 0.5) {
@@ -184,7 +201,7 @@ export function drawMonsters(frame: RenderFrame, surface: CanvasSurface) {
       ctx.fillStyle = Math.floor(g.now / 70) % 2 ? "#ffd23f" : "#ff6a2a";
       ctx.fillRect(hx + 1, hy - 4, 1, 2);
     }
-    if (m.kind === ELEMENTAL_KIND && (winding || m.breathUntil > g.now)) {
+    if (breathing) {
       const cells = breathCells(g, m);
       const left = 1 - Math.max(0, m.breathUntil - g.now) / BREATH_MS;
       cells.forEach((i, k) => {
@@ -214,28 +231,14 @@ export function drawMonsters(frame: RenderFrame, surface: CanvasSurface) {
       });
     }
     if (m.ward > 0) {
-      const cx = mp.x * T + T / 2 + ox;
-      const cy = (mp.y + 1) * T - h / 2 + oy + bob;
-      const r = Math.max(w, h) / 2 + 3 + Math.sin(g.now / 180);
-      ctx.globalAlpha = hidden * fade;
-      ctx.fillStyle = "rgba(120,210,255,0.12)";
-      ctx.beginPath();
-      ctx.arc(cx, cy, r, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = m.ward > 1 ? "rgba(160,230,255,0.85)" : "rgba(160,230,255,0.45)";
-      ctx.setLineDash(m.ward > 1 ? [] : [3, 2]);
-      ctx.stroke();
-      ctx.setLineDash([]);
-      ctx.globalAlpha = 1;
+      const cy = feet - h / 2;
+      const size = Math.max(w, h) + 10 + Math.sin(fxNow / 180) * 2;
+      drawEnemyField(ctx, m.ward > 1 ? "ward" : "crackedWard", center, cy, size, hidden * fade * 0.85);
     }
     if (winding && isZombie(m)) {
       const left = Math.max(0, (m.windupUntil - g.now) / KINDS[m.kind].windup);
-      ctx.beginPath();
-      ctx.arc((mp.x + 0.5) * T + ox, (mp.y + 0.5) * T + oy, (ROT_RANGE + 0.5) * T * (1 - left * 0.6), 0, Math.PI * 2);
-      ctx.globalAlpha = 0.25 + 0.5 * (1 - left);
-      ctx.strokeStyle = "#c86aff";
-      ctx.stroke();
-      ctx.globalAlpha = 1;
+      const size = (ROT_RANGE + 0.5) * T * 2 * (1 - left * 0.6);
+      drawEnemyField(ctx, "rot", (mp.x + 0.5) * T + ox, (mp.y + 0.5) * T + oy, size, 0.8 - left * 0.45);
     }
     if (winding)
       write("!", (mp.x + 0.5) * T + ox, (mp.y + 1) * T - h + oy - 6, isZombie(m) ? "#c86aff" : "#ff5a4a", 1, 11);

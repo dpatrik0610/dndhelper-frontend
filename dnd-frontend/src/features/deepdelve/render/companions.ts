@@ -3,30 +3,35 @@ import { SWORD_SWING_MS } from "@features/deepdelve/engine/combat";
 import { T } from "@features/deepdelve/engine/tiles";
 import type { RenderFrame } from "@features/deepdelve/render/camera";
 import type { CanvasSurface } from "@features/deepdelve/render/canvasSurface";
+import { drawCompanionSprite } from "@features/deepdelve/render/companionSprites";
 import { cached, toCanvas } from "@features/deepdelve/render/sprites";
 
 export function drawCompanions(frame: RenderFrame, surface: CanvasSurface) {
-  const { g, ox, oy, calm } = frame;
+  const { g, ox, oy, calm, fxNow, p } = frame;
   const { ctx, draw } = surface;
   const pet = g.petActor;
   if (pet) {
     const sprite = cached(`pet${pet.key}`, () => petSprite(pet.art));
+    const w = sprite[0].length;
     const h = sprite.length;
     const fly = !!pet.art.fly && !g.asleep;
     const swinging = g.now < pet.hopUntil;
     const hop = swinging && !pet.art.cleave ? 3 : 0;
-    const bob = fly ? Math.round(Math.sin(g.now / 160) * 2) : 0;
+    const bob = fly ? Math.round(Math.sin(fxNow / 160) * 2) : 0;
     const x = pet.px * T + ox;
     const y = (pet.py + 1) * T - h + oy - hop + bob;
+    const moving = fly || p.t < p.dur || Math.abs(p.x - pet.px) > 1.6;
+    const pose = swinging ? 3 : calm || g.asleep || !moving ? 0 : 1 + (Math.floor(fxNow / 125) % 2);
     if (pet.art.cleave && swinging && !calm) {
-      const frame = toCanvas(sprite);
       const progress = 1 - (pet.hopUntil - g.now) / SWORD_SWING_MS;
       ctx.save();
-      ctx.translate(Math.round(x + frame.width / 2), Math.round(y + h / 2));
+      ctx.translate(Math.round(x + w / 2), Math.round(y + h / 2));
       ctx.rotate(pet.face * (-0.95 + 2.25 * progress));
-      ctx.drawImage(frame, -frame.width / 2, -h / 2);
+      if (!drawCompanionSprite(ctx, pet.key, pose, -w / 2, -h / 2, w, h, false)) {
+        ctx.drawImage(toCanvas(sprite), -w / 2, -h / 2);
+      }
       ctx.restore();
-    } else {
+    } else if (!drawCompanionSprite(ctx, pet.key, pose, x, y, w, h, pet.face < 0)) {
       draw(sprite, x, y, pet.face < 0);
     }
   }

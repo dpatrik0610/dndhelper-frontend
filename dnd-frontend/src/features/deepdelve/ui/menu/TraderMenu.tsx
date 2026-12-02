@@ -1,3 +1,4 @@
+import { NPCS } from "@features/deepdelve/art/npcs";
 import type { MiningConfig, MiningState, OreCounts } from "@features/deepdelve/api/types";
 import { MAGMA_CORE } from "@features/deepdelve/art/materials";
 import { potionSprite } from "@features/deepdelve/art/supplies";
@@ -8,7 +9,8 @@ import { Coins } from "@features/deepdelve/ui/menu/Coins";
 import { Purse } from "@features/deepdelve/ui/menu/Purse";
 import { MOSS_ONLY, SELL_STEPS, SPELLS, WARE_ART } from "@features/deepdelve/ui/menu/wares";
 import { pushNote } from "@features/deepdelve/ui/notes";
-import { Sprite } from "@features/deepdelve/ui/Sprite";
+import { RasterPreview } from "@features/deepdelve/ui/RasterPreview";
+import { MaterialSprite } from "@features/deepdelve/ui/MaterialSprite";
 import styles from "@features/deepdelve/ui/styles/Deepdelve.module.css";
 import { useState } from "react";
 
@@ -45,7 +47,10 @@ export function TraderMenu({
   };
   return (
     <>
-      <p className={styles.quote}>{line}</p>
+      <div className={styles.marketHead}>
+        <RasterPreview art={NPCS.moss} label={NPCS.moss.name} scale={3} />
+        <p className={styles.quote}>{line}</p>
+      </div>
       <div className={styles.traderHead}>
         <Purse coins={state.coins} />
         <span className={styles.eyebrow}>Sell from your satchel</span>
@@ -60,7 +65,7 @@ export function TraderMenu({
             const price = Math.max(1, Math.floor((state.prices[o.key] ?? 0) * config.mossBuys));
             return (
               <div key={o.key} className={styles.sellRow}>
-                <Sprite grid={resourceOf(config, o.key).grid} scale={1} />
+                <MaterialSprite art={resourceOf(config, o.key).art} />
                 <span className={styles.oreName}>{o.name}</span>
                 <span className={styles.dim}>
                   {compact(have)} · {compact(price)}c each
@@ -103,8 +108,8 @@ export function TraderMenu({
           const ware = WARES[key];
           return (
             <div key={key} className={`${styles.pet} ${SPELLS.has(key) || MOSS_ONLY.has(key) ? styles.petActive : ""}`}>
-              <Sprite
-                grid={WARE_ART[key]?.() ?? potionSprite()}
+              <MaterialSprite
+                art={WARE_ART[key]?.() ?? potionSprite()}
                 scale={key === "torch" || key === MAGMA_CORE ? 4 : 6}
                 label={ware?.name ?? key}
               />

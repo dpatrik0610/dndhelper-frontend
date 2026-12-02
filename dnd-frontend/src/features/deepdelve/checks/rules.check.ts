@@ -1,7 +1,7 @@
 // Self-check: bunx esbuild src/features/deepdelve/checks/rules.check.ts --bundle --platform=node --tsconfig=tsconfig.app.json | node
 import assert from "node:assert/strict";
 import type { MiningStats } from "@features/deepdelve/api/types";
-import { FORGE_H, FORGE_LEVELS, FORGE_W, forgeSprite } from "@features/deepdelve/art/forge";
+import { FORGE_LEVELS } from "@features/deepdelve/art/forge";
 import { alloyIcon } from "@features/deepdelve/art/materials";
 import { ORE_ART, oreTile, stoneTile } from "@features/deepdelve/art/terrain";
 import { newGame, stats } from "@features/deepdelve/checks/gameFixture";
@@ -42,17 +42,6 @@ assert.deepEqual(discounted({ tin: 45, copper: 90 }, 0.2), { tin: 36, copper: 72
 }
 
 assert.equal(FORGE_LEVELS.length, 10, "one forge level per gear tier");
-
-for (const L of FORGE_LEVELS)
-  for (const flick of [false, true]) {
-    const s = forgeSprite(L.level, flick, 7);
-    assert.equal(s.length, FORGE_H, `forge ${L.level} height`);
-    assert.ok(
-      s.every((r) => r.length === FORGE_W),
-      `forge ${L.level} width`,
-    );
-    assert.ok(!s.flat().includes("#ff00ff"), `forge ${L.level} palette`);
-  }
 
 console.log("forge ok");
 

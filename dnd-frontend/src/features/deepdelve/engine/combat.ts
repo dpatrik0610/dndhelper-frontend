@@ -33,7 +33,7 @@ import { isOpen, T } from "@features/deepdelve/engine/tiles";
 
 export const dashCooldown = (g: Game) => g.stats.dashMs ?? 1200;
 
-export const dashColor = (set: number) =>
+const dashColor = (set: number) =>
   eliteSet(set) ? SETS[set].base : set > 0 ? (SETS[set].gem ?? SETS[set].base) : "#9fe6ff";
 
 const IFRAME_MS = 380;
@@ -319,7 +319,9 @@ function dashStrike(g: Game, m: Monster) {
   const crit = set === 10;
   const dmg = dashHit(g.stats);
   say(g, (m.x + 0.5) * T, m.y * T - 12, "Dash strike!", SETS[set].gem ?? dashColor(set), 600);
-  if (eliteSet(set)) impact(g, (m.x + 0.5) * T, (m.y + 0.5) * T, crit ? "stellar" : "crimson", 28);
+  if (eliteSet(set)) {
+    impact(g, (m.x + 0.5) * T, (m.y + 0.5) * T, crit ? "starmetalDashHit" : "adamantineDashHit", 23);
+  }
   damageMonster(g, m, Math.round(dmg), crit, null, set === 7 ? "fire" : "physical");
   if (m.hp <= 0) {
     feat(g, "dashKill");
@@ -348,15 +350,17 @@ export function dash(g: Game, keys: Keys) {
   const from = p.x;
   p.nextDash = g.now + dashCooldown(g);
   p.dashUntil = g.now + DASH_MS;
+  p.dashTrail = { from, to, y: p.y, tier: set };
   p.invulnUntil = g.now + IFRAME_MS;
-  dust(g, p.x + 0.5, p.y + 1, 6);
   g.sfx.push("dash");
   feat(g, "dash");
   tweenTo(p, to, p.y, DASH_MS);
-  if (set === WARD_SET) impact(g, (from + 0.5) * T, (p.y + 1) * T - 3, "byeshkDash", 13);
-  if (set > 0)
+  if (set === WARD_SET) {
+    dust(g, from + 0.5, p.y + 1, 6);
+    impact(g, (from + 0.5) * T, (p.y + 1) * T - 3, "byeshkDash", 13);
     for (let x = from; x !== to + d; x += d)
-      burst(g, (x + 0.5) * T, (p.y + 0.5) * T, dashColor(set), set >= 8 ? 5 : 3, 1.2);
+      burst(g, (x + 0.5) * T, (p.y + 0.5) * T, dashColor(set), 3, 1.2);
+  }
   const lo = Math.min(from, to);
   const hi = Math.max(from, to);
   for (const m of liveMonsters(g)) {

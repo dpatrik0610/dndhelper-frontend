@@ -1,7 +1,7 @@
 import type { MiningConfig, OreCounts } from "@features/deepdelve/api/types";
 import { compact } from "@features/deepdelve/domain/progression";
 import { resourceOf } from "@features/deepdelve/domain/resources";
-import { Sprite } from "@features/deepdelve/ui/Sprite";
+import { MaterialSprite } from "@features/deepdelve/ui/MaterialSprite";
 import styles from "@features/deepdelve/ui/styles/Deepdelve.module.css";
 
 export function Cost({ cost, ores, config }: { cost: OreCounts; ores: OreCounts; config: MiningConfig }) {
@@ -16,7 +16,7 @@ export function Cost({ cost, ores, config }: { cost: OreCounts; ores: OreCounts;
             key={key}
             className={`${styles.cost} ${have >= need ? styles.costOk : ""} ${r.special ? styles.costSpecial : ""}`}
           >
-            <Sprite grid={r.grid} scale={1} />
+            <MaterialSprite art={r.art} />
             {format(Math.min(have, need))} / {format(need)} {r.name}
           </span>
         );

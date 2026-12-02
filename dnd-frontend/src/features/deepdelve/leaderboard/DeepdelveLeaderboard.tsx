@@ -1,14 +1,17 @@
 import { ListSkeleton } from "@components/common/Skeletons";
 import { getMiningScoreboard } from "@features/deepdelve/api/client";
 import type { MiningScore } from "@features/deepdelve/api/types";
-import { FORGE_LEVELS, forgeSprite } from "@features/deepdelve/art/forge";
-import { item } from "@features/deepdelve/art/gear";
+import { forgeArt, homeArt } from "@features/deepdelve/art/buildings/sprites";
+import { FORGE_LEVELS } from "@features/deepdelve/art/forge";
+import { useGearArt } from "@features/deepdelve/ui/gear/useGearArt";
 import { itemName } from "@features/deepdelve/domain/gear";
-import { HOUSE_LEVELS, houseIcon } from "@features/deepdelve/art/house";
+import { HOUSE_LEVELS } from "@features/deepdelve/art/house";
 import { COIN, DIAMOND_GRID } from "@features/deepdelve/art/materials";
-import type { Grid } from "@features/deepdelve/art/pixel";
+import { DIAMOND_ART } from "@features/deepdelve/art/mineTiles";
 import { GEAR_SLOTS } from "@features/deepdelve/domain/gear";
 import { compact } from "@features/deepdelve/domain/progression";
+import { RasterPreview } from "@features/deepdelve/ui/RasterPreview";
+import { MaterialSprite } from "@features/deepdelve/ui/MaterialSprite";
 import { Sprite } from "@features/deepdelve/ui/Sprite";
 import scoreboard from "@features/scoreboard/Scoreboard.module.css";
 import styles from "./DeepdelveLeaderboard.module.css";
@@ -21,25 +24,18 @@ import { Link } from "react-router";
 
 const byRenown = (a: MiningScore, b: MiningScore) => b.renown - a.renown;
 
-const sprites = new Map<string, Grid>();
-
-const cached = (key: string, make: () => Grid) => {
-  if (!sprites.has(key)) sprites.set(key, make());
-  return sprites.get(key)!;
-};
-
 const clampLevel = (n: number, max: number) => Math.max(1, Math.min(max, n || 1));
 
 function Estate({ house, forge }: { house: number; forge: number }) {
   const h = clampLevel(house, HOUSE_LEVELS.length);
   const f = clampLevel(forge, FORGE_LEVELS.length);
   const houseName = HOUSE_LEVELS[h - 1].name;
-  const forgeName = FORGE_LEVELS[f - 1].name;
+  const forgeName = FORGE_LEVELS[f - 1];
   return (
     <figure className={styles.estate}>
       <div className={styles.plot}>
-        <Sprite grid={cached(`h${h}`, () => houseIcon(h))} scale={1} label={houseName} />
-        <Sprite grid={cached(`f${f}`, () => forgeSprite(f))} scale={1} label={forgeName} />
+        <RasterPreview art={homeArt(h)} scale={1.5} label={houseName} />
+        <RasterPreview art={forgeArt(f)} scale={1.5} label={forgeName} />
       </div>
       <figcaption className={styles.estateCaption}>
         <span>
@@ -60,6 +56,7 @@ function Estate({ house, forge }: { house: number; forge: number }) {
 }
 
 export function DeepdelveLeaderboard() {
+  const item = useGearArt();
   const me = useUsername();
   const [scores, setScores] = useState<MiningScore[] | null>(null);
   const [failed, setFailed] = useState(false);
@@ -139,7 +136,7 @@ export function DeepdelveLeaderboard() {
                     <div>
                       <dt>Diamonds found</dt>
                       <dd>
-                        <Sprite grid={DIAMOND_GRID} scale={1} />
+                        <MaterialSprite art={DIAMOND_ART ?? DIAMOND_GRID} />
                         {compact(s.diamonds ?? 0)}
                       </dd>
                     </div>

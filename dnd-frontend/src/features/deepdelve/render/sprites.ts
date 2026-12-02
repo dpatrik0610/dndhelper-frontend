@@ -1,5 +1,4 @@
 import type { Grid } from "@features/deepdelve/art/pixel";
-import { oreTile } from "@features/deepdelve/art/terrain";
 
 const canvasCache = new WeakMap<Grid, HTMLCanvasElement>();
 
@@ -14,16 +13,19 @@ export const cached = (key: string, make: () => Grid) => {
   return g;
 };
 
-export const oreIcon = (i: number) => cached(`icon${i}`, () => oreTile(i, Math.floor(i / 2) + 1));
-
 export const FINE = 2;
+
+export function spriteCanvas(width: number, height: number) {
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  return canvas;
+}
 
 export const toCanvas = (grid: Grid) => {
   let c = canvasCache.get(grid);
   if (c) return c;
-  c = document.createElement("canvas");
-  c.width = grid[0]?.length || 1;
-  c.height = grid.length;
+  c = spriteCanvas(grid[0]?.length || 1, grid.length);
   const x = c.getContext("2d");
   if (x)
     grid.forEach((row, y) => {

@@ -53,7 +53,6 @@ export function createGame(setup: GameSetup, trip: MiningTrip | null, now: numbe
     charges: [],
     nextRad: 0,
     nextWard: 0,
-    wardPulse: -1e9,
     spits: [],
     lobs: [],
     grab: null,

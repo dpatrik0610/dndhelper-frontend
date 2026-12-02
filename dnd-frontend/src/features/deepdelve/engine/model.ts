@@ -60,6 +60,7 @@ export interface Player extends Tween {
   landAt: number;
   nextDash: number;
   dashUntil: number;
+  dashTrail?: { from: number; to: number; y: number; tier: number };
   invulnUntil: number;
   combo: number;
   comboUntil: number;
@@ -283,7 +284,6 @@ export interface Game extends GameSetup {
   charges: { i: number; at: number }[];
   nextRad: number;
   nextWard: number;
-  wardPulse: number;
   spits: Spit[];
   lobs: Lob[];
   grab: Grab | null;

@@ -1,6 +1,8 @@
 import { buyWare, sellOre } from "@features/deepdelve/api/client";
 import { DIAMOND, MATERIALS } from "@features/deepdelve/art/materials";
-import { merchantSprite } from "@features/deepdelve/art/npcs";
+import { TORCH_ICON } from "@features/deepdelve/art/effectSprites";
+import { NPCS } from "@features/deepdelve/art/npcs";
+import { shopIcon } from "@features/deepdelve/art/shopSprites";
 import { potionSprite, scrollSprite } from "@features/deepdelve/art/supplies";
 import { compact } from "@features/deepdelve/domain/progression";
 import { resourceOf } from "@features/deepdelve/domain/resources";
@@ -11,7 +13,8 @@ import { Purse } from "@features/deepdelve/ui/menu/Purse";
 import type { MenuProps } from "@features/deepdelve/ui/menu/types";
 import { useMenuAction } from "@features/deepdelve/ui/menu/useMenuAction";
 import { SELL_STEPS } from "@features/deepdelve/ui/menu/wares";
-import { Sprite } from "@features/deepdelve/ui/Sprite";
+import { RasterPreview } from "@features/deepdelve/ui/RasterPreview";
+import { MaterialSprite } from "@features/deepdelve/ui/MaterialSprite";
 import styles from "@features/deepdelve/ui/styles/Deepdelve.module.css";
 
 export function MarketMenu({ config, state, onState }: MenuProps) {
@@ -24,7 +27,7 @@ export function MarketMenu({ config, state, onState }: MenuProps) {
       key: "torch",
       name: "Torch",
       blurb: `Pitch and rag on a stick. Carry up to ${config.maxTorchStock} regular torches.`,
-      grid: TORCH[1],
+      grid: TORCH_ICON ?? TORCH[1],
       price: config.torchPrice,
       have: `REGULAR TORCHES · ${state.torchStock} / ${config.maxTorchStock}`,
       room: config.maxTorchStock - state.torchStock,
@@ -34,7 +37,7 @@ export function MarketMenu({ config, state, onState }: MenuProps) {
       key: "potion",
       name: WARES.potion.name,
       blurb: WARES.potion.blurb,
-      grid: potionSprite(),
+      grid: shopIcon("potion") ?? potionSprite(),
       price: config.potionPrice,
       have: `ON YOUR BELT · ${state.potions + (state.greaterPotions ?? 0)} / ${state.belt}`,
       room: state.belt - state.potions - (state.greaterPotions ?? 0),
@@ -47,7 +50,7 @@ export function MarketMenu({ config, state, onState }: MenuProps) {
             key: "firebolt",
             name: WARES.firebolt.name,
             blurb: WARES.firebolt.blurb,
-            grid: scrollSprite(),
+            grid: shopIcon("firebolt") ?? scrollSprite(),
             price: config.fireboltPrice,
             have: "ONE SCROLL, LEARNED FOR GOOD",
             room: 1,
@@ -58,7 +61,7 @@ export function MarketMenu({ config, state, onState }: MenuProps) {
   return (
     <>
       <div className={styles.marketHead}>
-        <Sprite grid={merchantSprite()} scale={2} label="Hesk Saltpenny" />
+        <RasterPreview art={NPCS.hesk} label={NPCS.hesk.name} scale={3} />
         <p className={styles.quote}>
           "I'll weigh the copper here. If you've got starmetal in that bag, put it on the small scale."
         </p>
@@ -72,7 +75,7 @@ export function MarketMenu({ config, state, onState }: MenuProps) {
             const price = state.prices[o.key] ?? 0;
             return (
               <div key={o.key} className={styles.sellRow}>
-                <Sprite grid={resourceOf(config, o.key).grid} scale={1} />
+                <MaterialSprite art={resourceOf(config, o.key).art} />
                 <span className={styles.oreName}>{o.name}</span>
                 <span className={styles.dim}>
                   {compact(have)} · {compact(price)}c each
@@ -110,7 +113,7 @@ export function MarketMenu({ config, state, onState }: MenuProps) {
       <div className={styles.pets}>
         {wares.map((w) => (
           <div key={w.key} className={styles.pet}>
-            <Sprite grid={w.grid} scale={w.key === "torch" ? 4 : 6} label={w.name} />
+            <MaterialSprite art={w.grid} scale={w.key === "torch" ? 4 : 6} label={w.name} />
             <div className={styles.petBody}>
               <b className={styles.pixel}>{w.name}</b>
               <span className={styles.dim}>{w.blurb}</span>

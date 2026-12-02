@@ -1,8 +1,9 @@
 // Self-check: bunx esbuild src/features/deepdelve/checks/enemies.check.ts --bundle --platform=node --tsconfig=tsconfig.app.json | node
 import assert from "node:assert/strict";
+import { enemyPose, wormFrame } from "@features/deepdelve/art/enemyAnimation";
 import { at, foe, newGame, none, reachedYou, rows, run, W, testTrip } from "@features/deepdelve/checks/gameFixture";
 import { addMonster } from "@features/deepdelve/engine/actors";
-import { BOMB_SELF_DMG, bombKey } from "@features/deepdelve/engine/charges";
+import { BOMB_SELF_DMG, bombKey, stepWard, WARD_RADIUS } from "@features/deepdelve/engine/charges";
 import { step } from "@features/deepdelve/engine/clock";
 import { SHOCK_FUSE_MS } from "@features/deepdelve/engine/mining";
 import type { Game } from "@features/deepdelve/engine/model";
@@ -21,7 +22,21 @@ import { effects, setBlessings, WARD_SET } from "@features/deepdelve/engine/play
 import { castBolt } from "@features/deepdelve/engine/projectiles";
 import { loadTrip } from "@features/deepdelve/engine/session";
 import { rarify } from "@features/deepdelve/engine/spawning";
-import { MIMIC, OPEN, ORE0 } from "@features/deepdelve/engine/tiles";
+import { MIMIC, OPEN, ORE0, T } from "@features/deepdelve/engine/tiles";
+
+{
+  const game = newGame(-1);
+  const enemy = foe(game, SKELETON_KIND, 5, 2);
+  Object.assign(enemy, { t: 15, dur: 100 });
+  assert.equal(enemyPose(enemy, 500, 500, false), 1);
+  enemy.t = 35;
+  assert.equal(enemyPose(enemy, 500, 500, false), 2);
+  assert.equal(enemyPose(enemy, 500, 500, true), 0);
+  enemy.throwAt = 600;
+  assert.equal(enemyPose(enemy, 500, 500, true), 3);
+  assert.equal(wormFrame(110, 0, false), 1);
+  assert.equal(wormFrame(110, 0, true), 0);
+}
 
 {
   const gr = newGame(-1);
@@ -189,11 +204,11 @@ assert.ok(reachedYou(gm, mephit), "a flier comes up the shaft");
   assert.equal(boom.player.hp, hp, "standing outside the ring keeps you safe");
   assert.equal(boom.feats.ownBlast, undefined, "an explosion outside reach gives no self-blast credit");
   assert.ok(
-    boom.impacts.some((fx) => fx.style === "blast" && fx.x === 24 && fx.y === 152),
+    boom.impacts.some((fx) => fx.style === "bomb" && fx.x === 24 && fx.y === 152),
     "the shockwave starts at the fuse",
   );
   run(boom, 650);
-  assert.ok(!boom.impacts.some((fx) => fx.style === "blast"), "the shockwave expires during normal play");
+  assert.ok(!boom.impacts.some((fx) => fx.style === "bomb"), "the shockwave expires during normal play");
   const close = newGame(-1, field);
   close.monsters = [];
   close.nextSpawn = 1e12;
@@ -267,11 +282,18 @@ assert.ok(reachedYou(gm, mephit), "a flier comes up the shaft");
   ward.stats = { ...ward.stats, setBonus: WARD_SET, power: 10 };
   const near = addMonster(ward, 1, 5, 2);
   const far = addMonster(ward, 1, 9, 2);
+  ward.monsters = [far];
+  stepWard(ward);
+  assert.equal(ward.impacts.length, 0, "the ward stays quiet with no targets in range");
   ward.monsters = [near, far];
   const [nearHp, farHp] = [near.hp, far.hp];
   run(ward, 50);
   assert.ok(near.hp < nearHp, "the Byeshk ward bites a monster two blocks away");
   assert.equal(far.hp, farHp, "monsters outside the ward are untouched");
+  const pulse = ward.impacts.find((fx) => fx.style === "byeshkPulse");
+  assert.ok(pulse, "damage triggers a visible ward pulse");
+  assert.deepEqual([pulse.x, pulse.y, pulse.radius], [3.5 * T, 2 * T, WARD_RADIUS * T]);
+  assert.equal(ward.impacts.filter((fx) => fx.style === "byeshkPulse").length, 1, "the pulse follows the damage cooldown");
   const shielded = newGame(
     -1,
     rows.map((r, y) => (y === 3 ? "#000A000000#" : r)),

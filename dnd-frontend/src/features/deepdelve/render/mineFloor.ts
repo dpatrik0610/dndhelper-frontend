@@ -1,13 +1,8 @@
-import { traderSprite } from "@features/deepdelve/art/npcs";
-import { mix } from "@features/deepdelve/art/pixel";
-import { chestSprite } from "@features/deepdelve/art/supplies";
-import { oreTile, stoneTile } from "@features/deepdelve/art/terrain";
+import { NPCS } from "@features/deepdelve/art/npcs";
 import { compact, hpColor } from "@features/deepdelve/domain/progression";
 import { stationAt } from "@features/deepdelve/engine/camp";
 import {
-  BEDROCK,
   CHEST,
-  CHESTS,
   DIAMOND_CELL,
   geodeCenter,
   GILDED_CHEST,
@@ -24,56 +19,27 @@ import {
 } from "@features/deepdelve/engine/tiles";
 import type { RenderFrame } from "@features/deepdelve/render/camera";
 import type { CanvasSurface } from "@features/deepdelve/render/canvasSurface";
-import { cached, FINE } from "@features/deepdelve/render/sprites";
-import {
-  CRACK,
-  diamondTile,
-  geodeGrid,
-  HOLY_TORCH,
-  LADDER,
-  ledgerTile,
-  sealTile,
-  TORCH,
-} from "@features/deepdelve/render/terrain";
-import { drawHazards, drawTraps } from "@features/deepdelve/render/trapEffects";
+import { drawMineLadder, drawMineTile, mineStone } from "@features/deepdelve/render/mineTiles";
+import { drawNpc } from "@features/deepdelve/render/npcs";
+import { drawTorch } from "@features/deepdelve/render/supplySprites";
+import { CRACK, HOLY_TORCH, LADDER, TORCH } from "@features/deepdelve/render/terrain";
+import { drawHazards } from "@features/deepdelve/render/trapEffects";
+import { drawTraps } from "@features/deepdelve/render/traps/draw";
 
 export function drawMineFloor(frame: RenderFrame, surface: CanvasSurface) {
-  const { g, r0, r1, c0, c1, d, ox, oy, flick, calm, lx, ly } = frame;
-  const { draw, ctx, write, drawFine } = surface;
+  const { g, r0, r1, c0, c1, ox, oy, flick, lx, ly, VW, fxNow } = frame;
+  const { draw, ctx, write } = surface;
   const glints: number[] = [];
   const targetCenter = geodeCenter(g, g.target);
+  const rock = mineStone();
   for (let r = r0; r <= r1; r++)
     for (let c = c0; c <= c1; c++) {
       const i = r * g.W + c;
       const cell = g.map[i];
       const center = geodeCenter(g, i);
       if (cell === LEDGER || cell === GILDED_CHEST || cell === DIAMOND_CELL) glints.push(i);
-      const v = (c * 7 + r * 13) % 4;
       const chest = isChest(cell);
-      const grid =
-        cell === OPEN || chest
-          ? cached(`w${d}-${v}`, () => stoneTile(d, v).map((row) => row.map((x) => mix(x as string, "#07060a", 0.74))))
-          : cell === BEDROCK
-            ? cached(`b${d}-${v}`, () =>
-                stoneTile(d, v + 21).map((row) => row.map((x) => mix(x as string, "#000000", 0.62))),
-              )
-            : cell === SEAL
-              ? cached(`seal${d}`, () => sealTile(d))
-              : cell === LEDGER
-                ? cached(`ledger${d}`, () => ledgerTile(d))
-                : isGeode(cell)
-                  ? geodeGrid(g, i, center)
-                  : cell === DIAMOND_CELL
-                    ? cached(`diamond${d}`, () => diamondTile(d))
-                    : oreOf(cell) >= 0
-                      ? cached(`o${d}-${oreOf(cell)}`, () => oreTile(oreOf(cell), d))
-                      : cached(`s${d}-${v}`, () => stoneTile(d, v + 11));
-      draw(grid, c * T + ox, r * T + oy);
-      if (chest) {
-        const tier = Math.max(0, CHESTS.indexOf(cell));
-        const box = cached(`chest${tier}`, () => chestSprite(tier));
-        draw(box, c * T + ox, (r + 1) * T + oy - box.length);
-      }
+      drawMineTile(surface, rock, frame, c, r, center, chest);
       if (cell !== OPEN && !chest) {
         const X = c * T + ox;
         const Y = r * T + oy;
@@ -84,7 +50,9 @@ export function drawMineFloor(frame: RenderFrame, surface: CanvasSurface) {
         ctx.fillStyle = "rgba(255,255,255,0.12)";
         if (r > 0 && g.map[i - g.W] === OPEN) ctx.fillRect(X, Y, T, 1);
       }
-      if (g.ladders.has(i)) draw(LADDER, c * T + ox, r * T + oy);
+      if (g.ladders.has(i) && !drawMineLadder(ctx, c * T + ox, r * T + oy)) {
+        draw(LADDER, c * T + ox, r * T + oy);
+      }
       const hit = g.dmg.get(center);
       if (hit) {
         const age = g.now - hit.t;
@@ -165,17 +133,21 @@ export function drawMineFloor(frame: RenderFrame, surface: CanvasSurface) {
   if (g.target >= 0) brackets(g.target, 1);
   for (const i of g.splash) brackets(i, 0.45);
   for (const i of g.torches) {
-    const torch = g.holyTorches.has(i) ? HOLY_TORCH : TORCH;
-    draw(torch[flick ? 1 : 0], (i % g.W) * T + ox + 6, Math.floor(i / g.W) * T + oy + 5);
+    const holy = g.holyTorches.has(i);
+    const x = (i % g.W) * T + ox + 8;
+    const y = Math.floor(i / g.W) * T + oy;
+    const torch = holy ? HOLY_TORCH : TORCH;
+    if (!drawTorch(ctx, x, y + 3, fxNow + (frame.calm ? 0 : i * 19), holy)) {
+      draw(torch[flick ? 1 : 0], x - 2, y + 5);
+    }
   }
-  drawTraps(ctx, g, ox, oy, calm);
+  drawTraps(ctx, frame);
   drawHazards(ctx, g, ox, oy);
   if (g.trader >= 0) {
-    const moss = cached("moss", traderSprite);
-    const X = (g.trader % g.W) * T + ox + 8 - Math.floor(moss[0].length / FINE / 2);
-    const Y = (Math.floor(g.trader / g.W) + 1) * T + oy - moss.length / FINE;
-    drawFine(moss, X, Y - (Math.floor(g.now / 700) % 4 === 0 ? 1 : 0));
-    if (stationAt(g) === "trader") write("Moss", X + moss[0].length / FINE / 2, Y - 4, "#ffb347", 1, 6);
+    const x = (g.trader % g.W) * T + ox + 8;
+    const ground = (Math.floor(g.trader / g.W) + 1) * T + oy;
+    drawNpc(ctx, NPCS.moss, x, ground, VW, fxNow);
+    if (stationAt(g) === "trader") write(NPCS.moss.name, x, ground - NPCS.moss.height - 4, "#ffb347", 1, 6);
   }
 
   ctx.fillStyle = "#4a3020";
@@ -185,6 +157,6 @@ export function drawMineFloor(frame: RenderFrame, surface: CanvasSurface) {
   ctx.fillRect(lx - 8, ly - 3, 32, 3);
   ctx.fillStyle = "#a8784a";
   ctx.fillRect(lx - 8, ly - 3, 32, 1);
-  draw(TORCH[flick ? 0 : 1], lx + 22, ly - 26);
+  if (!drawTorch(ctx, lx + 24, ly - 28, fxNow)) draw(TORCH[flick ? 0 : 1], lx + 22, ly - 26);
   return glints;
 }

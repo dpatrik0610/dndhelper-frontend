@@ -1,14 +1,16 @@
 import { smeltAlloy, upgradeForge } from "@features/deepdelve/api/client";
 import type { ForgeInfo } from "@features/deepdelve/api/types";
-import { forgeSprite } from "@features/deepdelve/art/forge";
+import { forgeArt } from "@features/deepdelve/art/buildings/sprites";
 import { alloyIcon } from "@features/deepdelve/art/materials";
+import { shopIcon } from "@features/deepdelve/art/shopSprites";
 import { forgeUpgradeCost, goalResources, nextGearCost } from "@features/deepdelve/domain/goals";
 import { canAfford, compact, forgedOf } from "@features/deepdelve/domain/progression";
+import { RasterPreview } from "@features/deepdelve/ui/RasterPreview";
 import { Cost } from "@features/deepdelve/ui/menu/Cost";
 import { PinButton } from "@features/deepdelve/ui/menu/PinButton";
 import type { MenuProps } from "@features/deepdelve/ui/menu/types";
 import { useMenuAction } from "@features/deepdelve/ui/menu/useMenuAction";
-import { Sprite } from "@features/deepdelve/ui/Sprite";
+import { MaterialSprite } from "@features/deepdelve/ui/MaterialSprite";
 import styles from "@features/deepdelve/ui/styles/Deepdelve.module.css";
 import { IconArrowRight, IconLock } from "@tabler/icons-react";
 import type { CSSProperties } from "react";
@@ -17,7 +19,7 @@ function ForgeCard({ forge, upgrade = false, alloy }: { forge: ForgeInfo; upgrad
   return (
     <div className={`${styles.gearCard} ${upgrade ? styles.gearNext : ""}`}>
       <span className={styles.gearTag}>{upgrade ? "Upgrade" : "Now"}</span>
-      <Sprite grid={forgeSprite(forge.level)} scale={2} />
+      <RasterPreview art={forgeArt(forge.level)} label={forge.name} />
       <b className={styles.gearName}>{forge.name}</b>
       <span className={styles.tier}>Level {forge.level}</span>
       <span className={styles.dim}>Gear up to tier {forge.maxTier}</span>
@@ -96,7 +98,7 @@ export function ForgeMenu({ config, state, onState }: MenuProps) {
               <span className={styles.eyebrow}>Tier {a.tier}</span>
               <div className={styles.forgeHead}>
                 <span className={styles.alloyGlow} style={{ "--glow": a.color } as CSSProperties}>
-                  <Sprite grid={alloyIcon(a.tier, a.color)} scale={3} label={a.name} />
+                  <MaterialSprite art={shopIcon(a.key) ?? alloyIcon(a.tier, a.color)} scale={3} label={a.name} />
                 </span>
                 <div className={styles.forgeInfo}>
                   <b className={styles.pixel}>

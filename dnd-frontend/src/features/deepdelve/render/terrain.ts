@@ -1,5 +1,5 @@
 import { DIAMOND_GRID } from "@features/deepdelve/art/materials";
-import { type Grid, mix } from "@features/deepdelve/art/pixel";
+import { blank, type Grid } from "@features/deepdelve/art/pixel";
 import { cracks, stoneTile } from "@features/deepdelve/art/terrain";
 import type { Game } from "@features/deepdelve/engine/model";
 import { GEODE_SHELL, T } from "@features/deepdelve/engine/tiles";
@@ -41,8 +41,8 @@ export const TORCH = [torchGrid(false), torchGrid(true)];
 
 export const HOLY_TORCH = [torchGrid(false, true), torchGrid(true, true)];
 
-export const sealTile = (depth: number): Grid => {
-  const g = stoneTile(depth, 99).map((row) => row.map((c) => mix(c as string, "#000000", 0.35)));
+export const sealMark = (() => {
+  const g = blank(T, T);
   for (let x = 0; x < 16; x++) if (x % 4 !== 3) g[2][x] = "#c9a04a";
   for (const [x, y] of [
     [2, 6],
@@ -59,10 +59,10 @@ export const sealTile = (depth: number): Grid => {
     g[y][x] = "#ffd77a";
   for (let x = 0; x < 16; x++) if (x % 4 !== 1) g[12][x] = "#c9a04a";
   return g;
-};
+})();
 
-export const ledgerTile = (depth: number): Grid => {
-  const g = stoneTile(depth, 77);
+export const ledgerMark = (() => {
+  const g = blank(T, T);
   const P = "#f4e2b8";
   const p = "#c9b07a";
   const k = "#6b4423";
@@ -71,7 +71,7 @@ export const ledgerTile = (depth: number): Grid => {
   for (const y of [6, 8, 10]) for (let x = 6; x < 10; x++) g[y][x] = "#8a6a4a";
   g[3][7] = "#ffe9a8";
   return g;
-};
+})();
 
 const geodeTile = (depth: number): Grid => {
   const g = stoneTile(depth, 91);

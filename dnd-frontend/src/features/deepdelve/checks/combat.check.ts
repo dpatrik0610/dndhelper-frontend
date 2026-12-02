@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { foe, newGame, none, run, stats } from "@features/deepdelve/checks/gameFixture";
 import { cave } from "@features/deepdelve/checks/gameFixture";
 import { saved } from "@features/deepdelve/checks/gameFixture";
+import { SETS } from "@features/deepdelve/domain/gear";
 import { step } from "@features/deepdelve/engine/clock";
 import { playerPos } from "@features/deepdelve/engine/coordinates";
 import { lightRadius, placeTorch } from "@features/deepdelve/engine/lighting";
@@ -326,6 +327,7 @@ feather.stats = { ...stats, setBonus: 8, dashTiles: 3 };
 run(feather, 50, { right: true, dash: true });
 
 assert.equal(feather.player.x, 6, "a longer dash stat carries you further");
+assert.deepEqual(feather.player.dashTrail, { from: 3, to: 6, y: feather.player.y, tier: 8 });
 
 assert.ok(!feather.impacts.some((fx) => fx.style === "byeshkDash"), "other sets keep their own dash effects");
 
@@ -338,10 +340,18 @@ byeshk.stats = { ...stats, setBonus: WARD_SET };
 const runeX = (byeshk.player.x + 0.5) * T;
 
 const runeY = (byeshk.player.y + 1) * T - 3;
+const origin = { from: byeshk.player.x, y: byeshk.player.y, tier: WARD_SET };
 
 run(byeshk, 50, { left: true, dash: true });
+const destination = byeshk.player.x;
+assert.equal(
+  byeshk.parts.filter((part) => part.color === SETS[WARD_SET].gem).length,
+  (Math.abs(destination - origin.from) + 1) * 3,
+  "Byeshk sheds sparks along the full dash path",
+);
 
 run(byeshk, 160, { right: true });
+assert.deepEqual(byeshk.player.dashTrail, { ...origin, to: destination }, "the dash keeps its original path when the player turns");
 
 assert.ok(
   byeshk.impacts.some((fx) => fx.style === "byeshkDash" && fx.x === runeX && fx.y === runeY),

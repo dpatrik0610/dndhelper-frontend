@@ -1,6 +1,7 @@
 // Self-check: bunx esbuild src/features/deepdelve/checks/lighting.check.ts --bundle --platform=node --tsconfig=tsconfig.app.json | node
 import assert from "node:assert/strict";
 import { at, newGame, none, rows, run, W } from "@features/deepdelve/checks/gameFixture";
+import { gearAuraTier } from "@features/deepdelve/domain/gear";
 import { step } from "@features/deepdelve/engine/clock";
 import { showLoot } from "@features/deepdelve/engine/feedback";
 import { takePending } from "@features/deepdelve/engine/journal";
@@ -14,6 +15,12 @@ import {
 } from "@features/deepdelve/engine/lighting";
 import { loadTrip } from "@features/deepdelve/engine/session";
 import { OPEN } from "@features/deepdelve/engine/tiles";
+
+assert.equal(gearAuraTier(0), undefined, "mixed gear has no set bonus");
+assert.equal(gearAuraTier(5), undefined, "Darksteel has no set aura");
+for (const tier of [6, 7, 8, 9, 10]) {
+  assert.equal(gearAuraTier(tier), tier, "every high-tier set bonus has an aura");
+}
 
 {
   const g = newGame(-1);

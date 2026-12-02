@@ -1,11 +1,13 @@
 import { type Grid, tint } from "@features/deepdelve/art/pixel";
-import { Sprite } from "@features/deepdelve/ui/Sprite";
+import type { RasterSprite } from "@features/deepdelve/art/rasterSprite";
+import { MaterialSprite } from "@features/deepdelve/ui/MaterialSprite";
 import styles from "@features/deepdelve/ui/styles/Deepdelve.module.css";
 import { Tooltip } from "@mantine/core";
 import type { CSSProperties, ReactNode } from "react";
 
 export function HotbarSlot({
   grid,
+  art,
   empty,
   hotkey,
   count,
@@ -18,6 +20,7 @@ export function HotbarSlot({
   children,
 }: {
   grid: Grid;
+  art?: RasterSprite;
   empty?: boolean;
   hotkey?: string;
   count?: string;
@@ -45,7 +48,7 @@ export function HotbarSlot({
           onMouseDown={(e) => e.preventDefault()}
           onClick={onClick}
         >
-          <Sprite grid={empty ? tint(grid, "#000000") : grid} scale={2} />
+          <MaterialSprite art={art ?? (empty ? tint(grid, "#000000") : grid)} scale={2} />
           {count && <span className={styles.hotCount}>{count}</span>}
           {children}
         </button>

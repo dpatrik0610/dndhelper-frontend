@@ -1,7 +1,7 @@
 import { craftGear } from "@features/deepdelve/api/client";
-import { item } from "@features/deepdelve/art/gear";
+import { useGearArt } from "@features/deepdelve/ui/gear/useGearArt";
 import { itemName } from "@features/deepdelve/domain/gear";
-import { smithSprite } from "@features/deepdelve/art/npcs";
+import { NPCS } from "@features/deepdelve/art/npcs";
 import { GEAR_SLOTS, SETS } from "@features/deepdelve/domain/gear";
 import { canAfford, forgedOf, HOLDING_TIER, ownsHolding, statRows } from "@features/deepdelve/domain/progression";
 import { Cost } from "@features/deepdelve/ui/menu/Cost";
@@ -9,19 +9,21 @@ import { nextGearCost } from "@features/deepdelve/domain/goals";
 import { PinButton } from "@features/deepdelve/ui/menu/PinButton";
 import type { MenuProps } from "@features/deepdelve/ui/menu/types";
 import { useMenuAction } from "@features/deepdelve/ui/menu/useMenuAction";
+import { RasterPreview } from "@features/deepdelve/ui/RasterPreview";
 import { Sprite } from "@features/deepdelve/ui/Sprite";
 import styles from "@features/deepdelve/ui/styles/Deepdelve.module.css";
 import { IconArrowRight, IconLock } from "@tabler/icons-react";
 import type { CSSProperties } from "react";
 
 export function SmithMenu({ config, state, onState }: MenuProps) {
+  const item = useGearArt();
   const { busy, run } = useMenuAction(onState);
   const tiers = forgedOf(state);
   const forge = config.forges[state.forgeLevel - 1];
   return (
     <>
       <div className={styles.forgeHead}>
-        <Sprite grid={smithSprite()} scale={2} label="Thora Anvilsong" />
+        <RasterPreview art={NPCS.thora} label={NPCS.thora.name} scale={3} />
         <div className={styles.forgeInfo}>
           <b className={styles.pixel}>Thora Anvilsong</b>
           <span className={styles.dim}>

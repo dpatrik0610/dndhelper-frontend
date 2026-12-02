@@ -1,8 +1,8 @@
 import type { MiningConfig, OreCounts } from "@features/deepdelve/api/types";
 import { compact, fillUpTo, total } from "@features/deepdelve/domain/progression";
-import { oreIcon } from "@features/deepdelve/render/sprites";
+import { oreIcon } from "@features/deepdelve/art/mineTiles";
 import { PanelHead } from "@features/deepdelve/ui/menu/PanelHead";
-import { Sprite } from "@features/deepdelve/ui/Sprite";
+import { MaterialSprite } from "@features/deepdelve/ui/MaterialSprite";
 import styles from "@features/deepdelve/ui/styles/Deepdelve.module.css";
 import { useState } from "react";
 
@@ -54,7 +54,7 @@ export function LootPile({
         const n = take[key] ?? 0;
         return (
           <label key={key} className={styles.pileRow}>
-            <Sprite grid={oreIcon(i)} scale={1} />
+            <MaterialSprite art={oreIcon(i)} />
             <span className={styles.pileName}>{config.ores[i]?.name ?? key}</span>
             <input
               type="range"
@@ -152,7 +152,7 @@ export function DropOre({
         const name = config.ores[i]?.name ?? key;
         return (
           <label key={key} className={styles.pileRow}>
-            <Sprite grid={oreIcon(i)} scale={1} />
+            <MaterialSprite art={oreIcon(i)} />
             <span className={styles.pileName}>{name}</span>
             <input
               type="range"

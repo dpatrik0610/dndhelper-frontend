@@ -95,7 +95,7 @@ for (const setBonus of [0, 9, 10]) {
   assert.equal(hit[1].hp, 1e6 - stats.power * 5, "and bursts on its neighbours");
   assert.equal(hit[2].hp, 1e6, "but not on monsters out of range");
   assert.ok(
-    fb.impacts.some((fx) => fx.style === (setBonus === 10 ? "singularity" : "blast")),
+    fb.impacts.some((fx) => fx.style === (setBonus === 10 ? "singularity" : "fireball")),
     "the cosmic blast changes the impact visual",
   );
   assert.equal(boltHit({ ...stats, setBonus: 7 }), Math.round(stats.power * 3 * 1.5), "the fire set stokes the bolt");

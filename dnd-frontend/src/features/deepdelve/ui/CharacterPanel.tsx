@@ -1,5 +1,5 @@
 import type { MiningConfig, MiningState } from "@features/deepdelve/api/types";
-import { item } from "@features/deepdelve/art/gear";
+import { useGearArt } from "@features/deepdelve/ui/gear/useGearArt";
 import { itemName } from "@features/deepdelve/domain/gear";
 import { SETS } from "@features/deepdelve/domain/gear";
 import {
@@ -26,6 +26,7 @@ export function CharacterPanel({
   state: MiningState;
   onClose: () => void;
 }) {
+  const item = useGearArt();
   const s = state.stats;
   const tiers = tiersOf(state);
   const set = s.setBonus;

@@ -3,8 +3,8 @@ import { getMiningConfig, getMiningState } from "@features/deepdelve/api/client"
 import type { MiningConfig, MiningState } from "@features/deepdelve/api/types";
 import { compact, renownBreakdown } from "@features/deepdelve/domain/progression";
 import { PlayView } from "@features/deepdelve/play/PlayView";
-import { oreIcon } from "@features/deepdelve/render/sprites";
-import { Sprite } from "@features/deepdelve/ui/Sprite";
+import { oreIcon } from "@features/deepdelve/art/mineTiles";
+import { MaterialSprite } from "@features/deepdelve/ui/MaterialSprite";
 import styles from "@features/deepdelve/ui/styles/Deepdelve.module.css";
 import { Tooltip } from "@mantine/core";
 import { IconTrophy } from "@tabler/icons-react";
@@ -80,7 +80,7 @@ function RenownStat({ config, state }: { config: MiningConfig; state: MiningStat
             {rows.slice(0, RENOWN_ROWS).map((r) => (
               <tr key={r.name}>
                 <td>
-                  <Sprite grid={oreIcon(r.index)} scale={1} />
+                  <MaterialSprite art={oreIcon(r.index)} />
                 </td>
                 <td>{r.name}</td>
                 <td className={styles.tipCalc}>

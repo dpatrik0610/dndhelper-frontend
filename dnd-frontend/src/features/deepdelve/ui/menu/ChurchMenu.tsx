@@ -1,6 +1,8 @@
 import { churchBuy } from "@features/deepdelve/api/client";
-import { item } from "@features/deepdelve/art/gear";
-import { priestSprite } from "@features/deepdelve/art/npcs";
+import { BOMB_ICON, HOLY_TORCH_ICON } from "@features/deepdelve/art/effectSprites";
+import { useGearArt } from "@features/deepdelve/ui/gear/useGearArt";
+import { NPCS } from "@features/deepdelve/art/npcs";
+import { shopIcon } from "@features/deepdelve/art/shopSprites";
 import { bombSprite, greaterPotionSprite, recallScroll, reviveScroll } from "@features/deepdelve/art/supplies";
 import { goalResources } from "@features/deepdelve/domain/goals";
 import { canAfford, compact } from "@features/deepdelve/domain/progression";
@@ -12,13 +14,15 @@ import { Cost } from "@features/deepdelve/ui/menu/Cost";
 import { Purse } from "@features/deepdelve/ui/menu/Purse";
 import type { MenuProps } from "@features/deepdelve/ui/menu/types";
 import { useMenuAction } from "@features/deepdelve/ui/menu/useMenuAction";
-import { Sprite } from "@features/deepdelve/ui/Sprite";
+import { RasterPreview } from "@features/deepdelve/ui/RasterPreview";
+import { MaterialSprite } from "@features/deepdelve/ui/MaterialSprite";
 import styles from "@features/deepdelve/ui/styles/Deepdelve.module.css";
 
 const minutesLeft = (ms: number) =>
   ms >= 60_000 ? `${Math.floor(ms / 60_000)}m ${Math.floor((ms % 60_000) / 1000)}s` : `${Math.ceil(ms / 1000)}s`;
 
 export function ChurchMenu({ config, state, onState }: MenuProps) {
+  const item = useGearArt();
   const { busy, run } = useMenuAction(onState);
   const prices = config.church ?? {};
   const maxMin = config.maxBlessingMinutes ?? 30;
@@ -36,7 +40,7 @@ export function ChurchMenu({ config, state, onState }: MenuProps) {
           {
             key: "holyTorch",
             ...WARES.holyTorch,
-            grid: HOLY_TORCH[1],
+            grid: HOLY_TORCH_ICON ?? HOLY_TORCH[1],
             have: `HOLY TORCHES · ${state.holyTorchStock ?? 0} / ${config.maxTorchStock}`,
             room: config.maxTorchStock - (state.holyTorchStock ?? 0),
           },
@@ -47,7 +51,7 @@ export function ChurchMenu({ config, state, onState }: MenuProps) {
           {
             key: "bomb",
             ...WARES.bomb,
-            grid: bombSprite(),
+            grid: BOMB_ICON ?? bombSprite(),
             have: `BOMBS CARRIED · ${bombs} / ${bombCap}`,
             room: bombCap - bombs,
           },
@@ -57,7 +61,7 @@ export function ChurchMenu({ config, state, onState }: MenuProps) {
       key: "greater",
       name: WARES.greater.name,
       blurb: WARES.greater.blurb,
-      grid: greaterPotionSprite(),
+      grid: shopIcon("greater") ?? greaterPotionSprite(),
       have: `ON YOUR BELT · ${state.potions + (state.greaterPotions ?? 0)} / ${state.belt}`,
       room: state.belt - state.potions - (state.greaterPotions ?? 0),
     },
@@ -65,7 +69,7 @@ export function ChurchMenu({ config, state, onState }: MenuProps) {
       key: "revive",
       name: WARES.revive.name,
       blurb: WARES.revive.blurb,
-      grid: reviveScroll(),
+      grid: shopIcon("revive") ?? reviveScroll(),
       have: `IN YOUR SCROLL CASE · ${state.revives ?? 0} / ${config.maxRevives ?? 3}`,
       room: (config.maxRevives ?? 3) - (state.revives ?? 0),
     },
@@ -73,7 +77,7 @@ export function ChurchMenu({ config, state, onState }: MenuProps) {
       key: "recall",
       name: WARES.recall.name,
       blurb: WARES.recall.blurb,
-      grid: recallScroll(),
+      grid: shopIcon("recall") ?? recallScroll(),
       have: `IN YOUR SCROLL CASE · ${state.recalls ?? 0} / ${config.maxRecalls ?? 5}`,
       room: (config.maxRecalls ?? 5) - (state.recalls ?? 0),
     },
@@ -81,7 +85,7 @@ export function ChurchMenu({ config, state, onState }: MenuProps) {
   return (
     <>
       <div className={styles.marketHead}>
-        <Sprite grid={priestSprite()} scale={2} label="Sister Maren" />
+        <RasterPreview art={NPCS.maren} label={NPCS.maren.name} scale={3} />
         <p className={styles.quote}>
           "I used to be a pirate. They held me in a cell on Gullrock, same place they held you. I had time to think in
           there. When I got out, I lit my first candle here. Now I light one for each of you at the lift bell."
@@ -99,7 +103,7 @@ export function ChurchMenu({ config, state, onState }: MenuProps) {
           const left = state.blessings?.[key] ?? 0;
           return (
             <div key={key} className={styles.pet}>
-              <Sprite grid={EFFECT_ART[key].grid} scale={5} label={b.name} />
+              <MaterialSprite art={shopIcon(key) ?? EFFECT_ART[key].grid} scale={4} label={b.name} />
               <div className={styles.petBody}>
                 <b className={styles.pixel}>{b.name}</b>
                 <span className={styles.dim}>{b.blurb}</span>
@@ -139,7 +143,7 @@ export function ChurchMenu({ config, state, onState }: MenuProps) {
           const counts = w.key === "holyTorch" || (w.key === "bomb" && state.bombPouch) ? [1, 10] : [1];
           return (
             <div key={w.key} className={styles.pet}>
-              <Sprite grid={w.grid} scale={w.key === "holyTorch" ? 4 : 6} label={w.name} />
+              <MaterialSprite art={w.grid} scale={w.key === "holyTorch" ? 4 : 6} label={w.name} />
               <div className={styles.petBody}>
                 <b className={styles.pixel}>{w.name}</b>
                 <span className={styles.dim}>{w.blurb}</span>
@@ -169,7 +173,7 @@ export function ChurchMenu({ config, state, onState }: MenuProps) {
         })}
         {pouchCost && (
           <div className={styles.pet}>
-            <Sprite grid={item("satchel", 7)} scale={3} />
+            <MaterialSprite art={shopIcon("bomb-pouch") ?? item("satchel", 7)} scale={3} />
             <div className={styles.petBody}>
               <b className={styles.pixel}>Bomb Pouch</b>
               <span className={styles.dim}>Permanently raises your bomb capacity to {config.bombPouchCap}.</span>

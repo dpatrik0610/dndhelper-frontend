@@ -2,13 +2,14 @@ import { descend } from "@features/deepdelve/api/client";
 import type { MiningState } from "@features/deepdelve/api/types";
 import { ENEMIES } from "@features/deepdelve/art/enemies";
 import { itemName } from "@features/deepdelve/domain/gear";
-import { wickSprite } from "@features/deepdelve/art/npcs";
+import { NPCS } from "@features/deepdelve/art/npcs";
 import { PAGES, wickLines } from "@features/deepdelve/domain/story";
-import { oreIcon } from "@features/deepdelve/render/sprites";
+import { oreIcon } from "@features/deepdelve/art/mineTiles";
 import { LedgerPage } from "@features/deepdelve/ui/menu/LedgerPage";
 import type { MenuProps } from "@features/deepdelve/ui/menu/types";
 import { useMenuAction } from "@features/deepdelve/ui/menu/useMenuAction";
-import { Sprite } from "@features/deepdelve/ui/Sprite";
+import { RasterPreview } from "@features/deepdelve/ui/RasterPreview";
+import { MaterialSprite } from "@features/deepdelve/ui/MaterialSprite";
 import styles from "@features/deepdelve/ui/styles/Deepdelve.module.css";
 import { Tooltip } from "@mantine/core";
 import { IconLock } from "@tabler/icons-react";
@@ -23,7 +24,7 @@ function Wick({ state }: { state: MiningState }) {
   const found = new Set(state.pages);
   return (
     <div className={styles.wick}>
-      <Sprite grid={wickSprite()} scale={2} label="Old Wick" />
+      <RasterPreview art={NPCS.wick} label={NPCS.wick.name} scale={3} />
       <div className={styles.wickBody}>
         <p className={styles.wickLine}>
           <b className={styles.pixel}>Old Wick:</b> "{line}"
@@ -83,8 +84,8 @@ export function LiftMenu({ config, state, onState }: MenuProps) {
                 </span>
               </span>
               <span className={styles.depthOres}>
-                <Sprite grid={oreIcon(2 * d.number - 2)} scale={1} />
-                <Sprite grid={oreIcon(2 * d.number - 1)} scale={1} />
+                <MaterialSprite art={oreIcon(2 * d.number - 2)} />
+                <MaterialSprite art={oreIcon(2 * d.number - 1)} />
               </span>
             </button>
           );

@@ -1,7 +1,7 @@
 import { abandonQuest, acceptQuest, getMiningState, turnInQuest } from "@features/deepdelve/api/client";
 import type { MiningConfig, MiningQuest, MiningState, OreCounts, QuestNeed } from "@features/deepdelve/api/types";
 import { COIN } from "@features/deepdelve/art/materials";
-import { captainSprite } from "@features/deepdelve/art/npcs";
+import { NPCS } from "@features/deepdelve/art/npcs";
 import { raster } from "@features/deepdelve/art/pixel";
 import { play } from "@features/deepdelve/audio/sound";
 import { withSatchel } from "@features/deepdelve/domain/goals";
@@ -21,6 +21,8 @@ import { compact } from "@features/deepdelve/domain/progression";
 import { resourceOf } from "@features/deepdelve/domain/resources";
 import { PanelHead } from "@features/deepdelve/ui/menu/PanelHead";
 import { pushNote } from "@features/deepdelve/ui/notes";
+import { RasterPreview } from "@features/deepdelve/ui/RasterPreview";
+import { MaterialSprite } from "@features/deepdelve/ui/MaterialSprite";
 import { Sprite } from "@features/deepdelve/ui/Sprite";
 import styles from "@features/deepdelve/ui/styles/Deepdelve.module.css";
 import { type CSSProperties, useEffect, useState } from "react";
@@ -54,8 +56,8 @@ const needText = (config: MiningConfig, q: MiningQuest, n: QuestNeed) => {
 };
 
 function NeedIcon({ config, need }: { config: MiningConfig; need: QuestNeed }) {
-  const grid = need.kind === "kill" ? SKULL : resourceOf(config, need.key).grid;
-  return <Sprite grid={grid} scale={1} />;
+  const art = need.kind === "kill" ? SKULL : resourceOf(config, need.key).art;
+  return <MaterialSprite art={art} />;
 }
 
 function NeedRow({
@@ -109,7 +111,7 @@ function Pay({ config, quest }: { config: MiningConfig; quest: MiningQuest }) {
         const r = resourceOf(config, key);
         return (
           <span key={key} className={styles.payItem}>
-            <Sprite grid={r.grid} scale={1} />
+            <MaterialSprite art={r.art} />
             {compact(n)} {r.name}
           </span>
         );
@@ -271,7 +273,7 @@ export function ShipMenu({
   return (
     <>
       <div className={styles.marketHead}>
-        <Sprite grid={captainSprite()} scale={2} label="Captain Morg" />
+        <RasterPreview art={NPCS.morg} label={NPCS.morg.name} scale={3} />
         <p className={styles.quote}>
           "I've got room in the hold for ore and bars. Clear out the beasts while you're down there and I'll pay you in
           coin and deep ore. If you miss the deadline, I'll give the job to someone else."

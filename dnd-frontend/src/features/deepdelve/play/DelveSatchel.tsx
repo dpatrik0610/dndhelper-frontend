@@ -2,10 +2,10 @@ import type { MiningConfig, MiningState } from "@features/deepdelve/api/types";
 import { compact } from "@features/deepdelve/domain/progression";
 import { OVERLOADED } from "@features/deepdelve/engine/playerMotion";
 import type { MiningTripSession } from "@features/deepdelve/play/useMiningTrip";
-import { oreIcon } from "@features/deepdelve/render/sprites";
+import { oreIcon } from "@features/deepdelve/art/mineTiles";
 import { DropOre } from "@features/deepdelve/ui/LootPile";
 import { Purse } from "@features/deepdelve/ui/menu/Purse";
-import { Sprite } from "@features/deepdelve/ui/Sprite";
+import { MaterialSprite } from "@features/deepdelve/ui/MaterialSprite";
 import styles from "@features/deepdelve/ui/styles/Deepdelve.module.css";
 
 interface DelveSatchelProps {
@@ -58,7 +58,7 @@ export function DelveSatchel({ config, state, session, carried, maxCarry, open, 
                 const i = config.ores.findIndex((o) => o.key === key);
                 return (
                   <span key={key} className={styles.satchelItem} title={config.ores[i]?.name}>
-                    <Sprite grid={oreIcon(i)} scale={1} />
+                    <MaterialSprite art={oreIcon(i)} />
                     {compact(n)}
                   </span>
                 );

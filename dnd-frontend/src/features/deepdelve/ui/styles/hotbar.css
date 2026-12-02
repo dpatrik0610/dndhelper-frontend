@@ -61,7 +61,7 @@
   cursor: help;
 }
 
-.hotSlot canvas {
+.hotSlot :is(canvas, img) {
   max-width: 100%;
   max-height: 100%;
   width: auto !important;
@@ -102,7 +102,7 @@
   color: var(--torch);
 }
 
-.hotEmpty canvas {
+.hotEmpty :is(canvas, img) {
   opacity: 0.35;
 }
 

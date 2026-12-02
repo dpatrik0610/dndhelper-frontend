@@ -92,10 +92,6 @@
   padding-bottom: 8px;
 }
 
-.plot canvas {
-  zoom: 1.5;
-}
-
 .estateCaption {
   display: flex;
   justify-content: space-between;

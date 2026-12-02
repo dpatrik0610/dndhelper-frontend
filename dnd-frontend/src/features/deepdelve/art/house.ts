@@ -1,24 +1,27 @@
-import type { Grid } from "@features/deepdelve/art/pixel";
-import { BUILDERS } from "./houses/buildings";
-import { GROUNDS } from "./houses/grounds";
-import { OX } from "./houses/layout";
-import { painter } from "./houses/painter";
-
-export { HOUSE_H, HOUSE_LEVELS } from "./houses/layout";
-
-export function houseSprite(level: number): Grid {
-  const lv = Math.max(1, Math.min(BUILDERS.length, level));
-  const p = painter(lv * 977);
-  GROUNDS[lv - 1](p);
-  p.dx = OX;
-  BUILDERS[lv - 1](p);
-  return p.g;
-}
-
-export function houseIcon(level: number): Grid {
-  const g = houseSprite(level);
-  const used = g[0].map((_, x) => g.some((row) => row[x]));
-  const a = used.indexOf(true);
-  const b = used.lastIndexOf(true);
-  return g.map((row) => row.slice(a, b + 1));
-}
+export const HOUSE_LEVELS = [
+  {
+    name: "Driftwood Shed",
+    perk: "Ore sells at the usual price.",
+    blurb: "The reeve gave you a sheet of tin. You built the rest of the shed from whatever washed up.",
+  },
+  {
+    name: "Timber Cabin",
+    perk: "Your belt holds one extra potion.",
+    blurb: "A timber cabin with a chimney and a door that locks. The regulars at the Bent Nail asked who built it.",
+  },
+  {
+    name: "Stone Cottage",
+    perk: "Hesk pays 10% more for ore.",
+    blurb: "You can see the warm light from the bay window all the way from the road.",
+  },
+  {
+    name: "Dwarven Longhouse",
+    perk: "Ore sells for 20% more, and the belt holds two extra potions.",
+    blurb: "The longhouse has cut stone walls and a slate roof. Its copper trim catches the first light off the water.",
+  },
+  {
+    name: "Anvilhold Hall",
+    perk: "Ore sells for 35% more, and the belt holds three extra potions.",
+    blurb: "The hall lanterns light the road below the gables. Hard to picture that cell on Gullrock from here.",
+  },
+] as const;

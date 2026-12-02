@@ -93,7 +93,7 @@ function explode(g: Game, at: number) {
   }
   const px = (cx + 0.5) * T;
   const py = (cy + 0.5) * T;
-  impact(g, px, py, "blast", BOMB_RADIUS * T);
+  impact(g, px, py, "bomb", BOMB_RADIUS * T);
   for (const color of ["#fff3a0", "#ff8a2a", "#c22a1a", "#5a5060"]) burst(g, px, py, color, 30, 3.2);
   say(g, px, py - 12, "BOOM!", "#ffb347", 1200);
   shake(g, 7, 450);
@@ -176,7 +176,7 @@ export function stepWard(g: Game) {
   );
   if (!near.length) return;
   g.nextWard = g.now + WARD_TICK_MS;
-  g.wardPulse = g.now;
+  impact(g, (p.x + 0.5) * T, p.y * T, "byeshkPulse", WARD_RADIUS * T);
   for (const m of near) {
     burst(g, (m.x + 0.5) * T, m.y * T, "#c27aff", 6, 1.2);
     damageMonster(g, m, Math.round(g.stats.power * WARD_DMG), false, null);
