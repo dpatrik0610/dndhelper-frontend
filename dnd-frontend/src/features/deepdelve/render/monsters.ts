@@ -7,12 +7,15 @@ import {
   breathCells,
   ELEMENTAL_KIND,
   exposedWormPart,
+  isUndeadDuergar,
   isWyrm,
   isZombie,
   KINDS,
   LOB_WINDUP_MS,
   magmaWormParts,
   MONSTER_SCALE,
+  NECROTIC_AURA_RADIUS,
+  NECROTIC_AURA_TICK_MS,
   ROT_RANGE,
   throws,
   WYRM_SPIT_WINDUP,
@@ -24,7 +27,7 @@ import type { RenderFrame } from "@features/deepdelve/render/camera";
 import type { CanvasSurface } from "@features/deepdelve/render/canvasSurface";
 import { shrink } from "@features/deepdelve/render/dwarf";
 import { glow, spark } from "@features/deepdelve/render/effects";
-import { drawBurn, drawEnemyField, drawStatus } from "@features/deepdelve/render/statusAuras";
+import { drawBurn, drawEnemyField, drawNecroticAura, drawStatus } from "@features/deepdelve/render/statusAuras";
 import { drawEnemyFrame, enemyArt } from "@features/deepdelve/render/enemySprites";
 import { cached, toCanvas } from "@features/deepdelve/render/sprites";
 
@@ -179,6 +182,16 @@ export function drawMonsters(frame: RenderFrame, surface: CanvasSurface) {
     const art = enemyArt(m.kind, m.rare);
     const breathing = m.kind === ELEMENTAL_KIND && (winding || m.breathUntil > g.now);
     const flip = breathing ? m.breathDir > 0 : p.x > m.x;
+    if (isUndeadDuergar(m) && m.hp > 0 && !m.leaving) {
+      drawNecroticAura(
+        ctx,
+        (mp.x + 0.5) * T + ox,
+        (mp.y + 0.5) * T + oy,
+        NECROTIC_AURA_RADIUS * T,
+        m.necroticExposureMs / NECROTIC_AURA_TICK_MS,
+        fxNow,
+      );
+    }
     if (!drawEnemyFrame(ctx, art, pose, center - w / 2, feet - h, w, h, flip, hidden * fade, color)) {
       const fallback = color ? cached(`enemy:${ek}:${color}`, () => tint(sprite, color)) : sprite;
       draw(fallback, center - w / 2, feet - h, flip, hidden * fade);

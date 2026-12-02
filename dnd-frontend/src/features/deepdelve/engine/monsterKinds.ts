@@ -153,6 +153,12 @@ export const isUndeadDuergar = (m: Monster) => m.rare && m.kind === DUERGAR_KIND
 
 export const DUERGAR_LIFESTEAL = 0.5;
 
+export const NECROTIC_AURA_RADIUS = 2.5;
+
+export const NECROTIC_AURA_TICK_MS = 1100;
+
+export const NECROTIC_AURA_COLOR = "#71ef8b";
+
 export const LOB_WINDUP_MS = 650;
 
 export const LOB_FIRST_MS = 2500;

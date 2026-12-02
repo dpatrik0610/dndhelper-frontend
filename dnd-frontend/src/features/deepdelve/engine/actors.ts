@@ -86,6 +86,7 @@ export function addMonster(g: Game, kind: number, x: number, y: number, gen = 0)
     burnUntil: 0,
     nextBurn: 0,
     holyExposureMs: 0,
+    necroticExposureMs: 0,
     windupUntil: 0,
     ward: spec.ward ?? 0,
     poise: gen ? 1 : spec.poise,

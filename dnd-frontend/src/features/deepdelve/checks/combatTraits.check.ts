@@ -7,6 +7,7 @@ import { strikable } from "@features/deepdelve/engine/combat";
 import {
   CUBE_KIND,
   DUERGAR_KIND,
+  NECROTIC_AURA_TICK_MS,
   occupies,
   SALAMANDER_KIND,
   SKELETON_KIND,
@@ -15,7 +16,7 @@ import {
 import { castBolt } from "@features/deepdelve/engine/projectiles";
 import { loadTrip } from "@features/deepdelve/engine/session";
 import { rarify } from "@features/deepdelve/engine/spawning";
-import { minSwings, ORE0, STONE } from "@features/deepdelve/engine/tiles";
+import { minSwings, OPEN, ORE0, STONE } from "@features/deepdelve/engine/tiles";
 
 const wardHall = newGame(-1);
 
@@ -357,28 +358,52 @@ console.log("hot ore ok");
   const undead = rarify(hall, addMonster(hall, DUERGAR_KIND, hall.player.x + 1, hall.player.y), true);
   undead.hp = 10;
   undead.dmg = 10;
-  const strike = () => {
-    undead.windupUntil = hall.now + 1;
-    step(hall, 16, none, null);
-  };
-  strike();
+  undead.nextMove = Infinity;
+  undead.windupUntil = hall.now + 1;
+  step(hall, 16, none, null);
   assert.equal(hall.player.hp, hall.stats.maxHp - 5);
-  assert.equal(undead.hp, 12.5, "lifesteal uses damage after armor");
-  hall.player.invulnUntil = hall.now + 100;
-  strike();
-  assert.equal(undead.hp, 12.5, "a dodged strike heals nothing");
+  assert.equal(undead.hp, 10, "melee deals damage without life steal");
+
+  undead.nextHit = Infinity;
+  hall.player.hp = hall.stats.maxHp;
+  const placeUndead = (distance: number) => {
+    undead.x = undead.fromX = hall.player.x + distance;
+  };
+  const tick = (ms = NECROTIC_AURA_TICK_MS) => step(hall, ms, none, null);
+  placeUndead(3);
+  tick();
+  assert.equal(hall.player.hp, hall.stats.maxHp, "the aura cannot drain outside its radius");
+  placeUndead(2);
+  tick(NECROTIC_AURA_TICK_MS - 1);
+  assert.equal(hall.player.hp, hall.stats.maxHp, "entering the aura gives time to retreat");
+  const wall = at(hall.player.x + 1, hall.player.y);
+  hall.map[wall] = STONE;
+  tick();
+  assert.equal(hall.player.hp, hall.stats.maxHp, "solid rock blocks the aura");
+  hall.map[wall] = OPEN;
+  tick(NECROTIC_AURA_TICK_MS - 1);
+  assert.equal(hall.player.hp, hall.stats.maxHp, "breaking line of sight resets the drain");
+  tick(1);
+  assert.equal(hall.player.hp, hall.stats.maxHp - 2, "the aura drains beyond melee reach");
+  assert.equal(undead.hp, 11, "life steal uses damage after armor");
+  hall.player.invulnUntil = hall.now + NECROTIC_AURA_TICK_MS + 1;
+  tick();
+  assert.equal(hall.player.hp, hall.stats.maxHp - 2, "dash invulnerability avoids the drain");
+  assert.equal(undead.hp, 11, "a dodged pulse heals nothing");
   hall.player.invulnUntil = 0;
-  undead.hp = undead.maxHp - 1;
-  strike();
-  assert.equal(undead.hp, undead.maxHp, "lifesteal cannot overheal");
+  undead.hp = undead.maxHp - 0.5;
+  tick();
+  assert.equal(undead.hp, undead.maxHp, "life steal cannot overheal");
   undead.hp = 10;
-  hall.player.hp = 2;
-  strike();
-  assert.equal(undead.hp, 11, "lifesteal excludes overkill damage");
+  hall.player.hp = 1;
+  tick();
+  assert.equal(hall.player.hp, 0, "the aura can be lethal");
+  assert.equal(undead.hp, 10.5, "life steal excludes overkill damage");
 }
 
 {
   const hall = newGame(-1, ["############", "#..........#", "#..........#", "############"]);
+  hall.player.x = hall.player.fromX = 8;
   const skeleton = addMonster(hall, SKELETON_KIND, 9, 2);
   const zombie = rarify(hall, addMonster(hall, SKELETON_KIND, 4, 2), true);
   const undead = rarify(hall, addMonster(hall, DUERGAR_KIND, 5, 2), true);

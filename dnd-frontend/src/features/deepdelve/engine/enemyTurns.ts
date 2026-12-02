@@ -22,6 +22,9 @@ import {
   MAGMA_WORM_BURN_MS,
   MAGMA_WORM_RANGE,
   MIMIC_KIND,
+  NECROTIC_AURA_COLOR,
+  NECROTIC_AURA_RADIUS,
+  NECROTIC_AURA_TICK_MS,
   occupies,
   POISON_MS,
   POISON_TICK_MS,
@@ -39,7 +42,7 @@ import {
   touches,
   wormCanEnter,
 } from "@features/deepdelve/engine/monsterKinds";
-import { FLIERS, route, supported } from "@features/deepdelve/engine/navigation";
+import { FLIERS, route, sees, supported } from "@features/deepdelve/engine/navigation";
 import { hurt, ignitePlayer, startGrab } from "@features/deepdelve/engine/playerEffects";
 import { skeletonThrow } from "@features/deepdelve/engine/projectiles";
 import { unlit } from "@features/deepdelve/engine/spawning";
@@ -48,6 +51,8 @@ import { BEDROCK, cellAt, isOpen, MIMIC, OPEN, rand, T } from "@features/deepdel
 const HOLY_TORCH_TICK_MS = 1000;
 
 const HOLY_TORCH_DAMAGE = 0.08;
+
+const NECROTIC_AURA_DAMAGE_SHARE = 0.4;
 
 const inReach = (p: Player, m: Monster) =>
   isZombie(m) ? Math.abs(m.x - p.x) <= ROT_RANGE && Math.abs(m.y - (p.y - 0.5)) <= ROT_RANGE + 0.5 : reaches(p, m);
@@ -128,6 +133,31 @@ function stepHolyTorch(g: Game, m: Monster, dt: number) {
   }
 }
 
+function stepNecroticAura(g: Game, m: Monster, dt: number) {
+  const p = g.player;
+  if (p.hp <= 0) return;
+  const source = drawPos(m);
+  const target = playerPos(g);
+  const dx = target.x - source.x;
+  const dy = target.y - source.y - 0.5;
+  if (
+    dx * dx + dy * dy > NECROTIC_AURA_RADIUS ** 2 ||
+    !sees(g, source.x + 0.5, source.y + 0.5, target.x + 0.5, target.y)
+  ) {
+    m.necroticExposureMs = 0;
+    return;
+  }
+  m.necroticExposureMs += dt;
+  if (m.necroticExposureMs < NECROTIC_AURA_TICK_MS) return;
+  m.necroticExposureMs %= NECROTIC_AURA_TICK_MS;
+  const before = p.hp;
+  hurt(g, m.dmg * NECROTIC_AURA_DAMAGE_SHARE, NECROTIC_AURA_COLOR);
+  const healed = Math.min(m.maxHp - m.hp, (before - p.hp) * DUERGAR_LIFESTEAL);
+  if (healed <= 0) return;
+  m.hp += healed;
+  say(g, (source.x + 0.5) * T, source.y * T - 8, `+${Math.round(healed)}`, NECROTIC_AURA_COLOR, 800);
+}
+
 function stepMagmaWorm(g: Game, m: Monster, body: Tween[], dt: number) {
   for (const part of body) part.t += dt;
   const p = g.player;
@@ -176,13 +206,6 @@ function finishMelee(g: Game, m: Monster) {
   else if (inReach(p, m)) {
     const before = p.hp;
     hurt(g, m.dmg, isZombie(m) || isUndeadDuergar(m) ? "#c86aff" : undefined);
-    if (isUndeadDuergar(m)) {
-      const healed = Math.min(m.maxHp - m.hp, (before - p.hp) * DUERGAR_LIFESTEAL);
-      if (healed > 0) {
-        m.hp += healed;
-        say(g, (m.x + 0.5) * T, m.y * T - 8, `+${Math.round(healed)}`, "#9ae05a", 800);
-      }
-    }
     if (p.hp < before && m.kind === 3 && m.rare) {
       if (g.now >= p.poisonUntil) say(g, (p.x + 0.5) * T, (p.y - 2) * T, "Poisoned!", "#9ae05a", 900);
       p.poisonUntil = g.now + POISON_MS;
@@ -250,6 +273,10 @@ export function stepMonsters(g: Game, dt: number) {
     if (g.asleep) {
       m.leaving = g.now;
       continue;
+    }
+    if (isUndeadDuergar(m)) {
+      stepNecroticAura(g, m, dt);
+      if (g.fainted) break;
     }
     if (m.wormBody) {
       stepMagmaWorm(g, m, m.wormBody, dt);

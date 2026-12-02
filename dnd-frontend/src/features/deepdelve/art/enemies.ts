@@ -459,7 +459,7 @@ export const RARE: Record<number, Enemy> = {
     name: "Undead Duergar",
     depth: 6,
     threat: "Rare · Life Drainer",
-    does: "It fights alone with no psionic ward. Its strikes heal it, and holy torchlight burns it.",
+    does: "It fights alone with no psionic ward. Its green aura drains your life to heal it. Step outside the ring to escape the drain. Holy torchlight burns it.",
     duergar: true,
     pal: { ...DUERGAR_PAL, s: "#a8bdb0", S: "#536b61", e: "#d188ff", u: "#373243", U: "#625575" },
   },

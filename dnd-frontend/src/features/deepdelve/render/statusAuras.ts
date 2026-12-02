@@ -1,5 +1,7 @@
 import type { Blessing } from "@features/deepdelve/engine/model";
+import { NECROTIC_AURA_COLOR } from "@features/deepdelve/engine/monsterKinds";
 import { loadEffectAtlas } from "@features/deepdelve/render/effectAtlas";
+import { glow, strokeArc, TURN } from "@features/deepdelve/render/effectShapes";
 
 type StatusAura = Blessing | "poison" | "slow" | "chill" | "root" | "dim" | "burn";
 
@@ -40,4 +42,23 @@ export function drawEnemyField(
 ) {
   const index = field === "ward" ? 10 : field === "crackedWard" ? 11 : 12;
   drawStatusArt(ctx, index, x, y, size, size, opacity);
+}
+
+export function drawNecroticAura(
+  ctx: CanvasRenderingContext2D, x: number, y: number, radius: number, charge: number, now: number,
+) {
+  const wave = (1 + Math.sin(now / 220)) / 2;
+  ctx.save();
+  glow(ctx, x, y, radius, [65, 224, 120], 0.26 + 0.08 * wave + 0.16 * charge);
+  ctx.strokeStyle = NECROTIC_AURA_COLOR;
+  ctx.lineWidth = 1;
+  ctx.globalAlpha = 0.48 + 0.12 * wave + 0.3 * charge;
+  strokeArc(ctx, x, y, radius, radius);
+  ctx.fillStyle = NECROTIC_AURA_COLOR;
+  for (let k = 0; k < 8; k++) {
+    const angle = k * TURN / 8 + now / 750;
+    const orbit = radius * (0.65 + 0.2 * Math.sin(now / 280 + k));
+    ctx.fillRect(Math.round(x + Math.cos(angle) * orbit), Math.round(y + Math.sin(angle) * orbit), 2, 2);
+  }
+  ctx.restore();
 }

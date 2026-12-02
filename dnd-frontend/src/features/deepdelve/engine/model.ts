@@ -94,6 +94,7 @@ export interface Monster extends Tween {
   burnUntil: number;
   nextBurn: number;
   holyExposureMs: number;
+  necroticExposureMs: number;
   windupUntil: number;
   ward: number;
   poise: number;
