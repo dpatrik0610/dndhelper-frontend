@@ -32,7 +32,7 @@ export const NPCS = {
     width: 17,
     height: 22,
     idleMs: 570,
-    accent: { x: 2, y: 5, color: "#7fdfff" },
+    accent: { x: 10, y: 4, color: "#7fdfff" },
   },
   moss: {
     url: moss,
