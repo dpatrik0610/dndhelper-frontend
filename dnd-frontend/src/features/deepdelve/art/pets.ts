@@ -403,9 +403,6 @@ const Z = {
 
 export const petSprite = (p: PetArt): Grid => raster(p.rows, p.pal);
 
-export const petSilhouette = (p: PetArt): Grid =>
-  raster(p.rows, Object.fromEntries(Object.keys(p.pal).map((k) => [k, k === "x" ? "#0c0a1e" : "#24224a"])));
-
 export const zGlyph = (big: boolean, color: string): Grid => raster(big ? Z.big : Z.small, { z: color });
 
 export const canSolo = (petTier: number, depth: number) => petTier >= depth + 3;

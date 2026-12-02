@@ -1,48 +1,42 @@
-import { delverBody, redrawDelver, type DelverParts } from "@features/deepdelve/art/delver/body";
-import { loadGearAtlas } from "@features/deepdelve/art/delver/gearAtlas";
-import { dwarfParts, item, sleeper } from "@features/deepdelve/art/gear";
-import { type Grid, upscale } from "@features/deepdelve/art/pixel";
+import { redrawDelver, type DelverParts } from "@features/deepdelve/art/delver/body";
+import { GearAtlas, gearUrl } from "@features/deepdelve/art/delver/gearAtlas";
+import delverUrl from "@features/deepdelve/assets/characters/delver.webp";
 import type { Tiers } from "@features/deepdelve/domain/gear";
-import { FINE, spriteCanvas, toCanvas } from "@features/deepdelve/render/sprites";
+import { FINE, spriteCanvas } from "@features/deepdelve/render/sprites";
 
-const ATLAS_PICK = { gripX: 4.5, gripY: 11.5, headX: 10.5, headY: 4.5 };
-const FALLBACK_PICK = { gripX: 3, gripY: 12, headX: 9, headY: 3 };
-
-const partsCache = new Map<string, DelverParts>();
-const picks = new Map<number, HTMLCanvasElement>();
 const tints = new WeakMap<HTMLCanvasElement, Map<string, HTMLCanvasElement>>();
+let loading: Promise<DelverSprites> | undefined;
 
-const fineCanvas = (grid: Grid) => toCanvas(upscale(grid, FINE));
-
-function fallbackParts(tiers: Tiers): DelverParts {
-  const { body, blink, left, right } = dwarfParts(tiers);
-  return {
-    body: fineCanvas(body),
-    blink: fineCanvas(blink),
-    left: fineCanvas(left),
-    right: fineCanvas(right),
-    sleep: fineCanvas(sleeper(tiers)),
+function createDelverSprites(base: HTMLImageElement, gear: GearAtlas) {
+  const partsCache = new Map<string, DelverParts>();
+  return (tiers: Tiers) => {
+    const key = JSON.stringify(tiers);
+    let parts = partsCache.get(key);
+    if (!parts) {
+      parts = redrawDelver(base, gear, tiers);
+      partsCache.set(key, parts);
+    }
+    return { parts, pick: gear.sprite("pickaxe", tiers.pickaxe).image };
   };
 }
 
-export function delverSprites(tiers: Tiers) {
-  const base = delverBody();
-  const gear = loadGearAtlas();
-  const key = `${base && gear ? "r" : "l"}${JSON.stringify(tiers)}`;
-  let parts = partsCache.get(key);
-  if (!parts) {
-    parts = (base && gear ? redrawDelver(base, gear, tiers) : undefined) ?? fallbackParts(tiers);
-    partsCache.set(key, parts);
-  }
-  const pickTier = tiers.pickaxe;
-  const pick = gear?.sprite("pickaxe", pickTier);
-  if (pick?.bounds) return { parts, pick: pick.image, pickAnchors: ATLAS_PICK };
-  let fallback = picks.get(pickTier);
-  if (!fallback) {
-    fallback = fineCanvas(item("pickaxe", pickTier));
-    picks.set(pickTier, fallback);
-  }
-  return { parts, pick: fallback, pickAnchors: FALLBACK_PICK };
+export type DelverSprites = ReturnType<typeof createDelverSprites>;
+
+async function decodeSprite(url: string) {
+  const image = new Image();
+  image.src = url;
+  await image.decode();
+  return image;
+}
+
+export function preloadDelverSprites() {
+  loading ??= Promise.all([decodeSprite(delverUrl), decodeSprite(gearUrl)])
+    .then(([base, gear]) => createDelverSprites(base, new GearAtlas(gear)))
+    .catch((error: unknown) => {
+      loading = undefined;
+      throw error;
+    });
+  return loading;
 }
 
 export function tintDelverSprite(image: HTMLCanvasElement, color: string, strength = 1) {

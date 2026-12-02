@@ -1,12 +1,8 @@
-import delverUrl from "@features/deepdelve/assets/characters/delver.webp";
 import type { GearAtlas } from "@features/deepdelve/art/delver/gearAtlas";
-import { fullSet } from "@features/deepdelve/art/gear";
 import { hex } from "@features/deepdelve/art/pixel";
-import { SETS, type GearSlot, type Tiers } from "@features/deepdelve/domain/gear";
-import { rasterTexture } from "@features/deepdelve/render/scenery/rasterTexture";
+import { GEAR_SLOTS, SETS, type GearSlot, type Tiers } from "@features/deepdelve/domain/gear";
 import { FINE, spriteCanvas } from "@features/deepdelve/render/sprites";
 
-export const delverBody = rasterTexture(delverUrl);
 export const DELVER_TOOL_HAND = { x: 14.25, y: 13.75 };
 
 export interface DelverParts {
@@ -15,7 +11,7 @@ export interface DelverParts {
   left: HTMLCanvasElement;
   right: HTMLCanvasElement;
   sleep: HTMLCanvasElement;
-  hand?: HTMLCanvasElement;
+  hand: HTMLCanvasElement;
 }
 
 const SPRITE_WIDTH = 30 * FINE;
@@ -68,7 +64,7 @@ function equip(ctx: CanvasRenderingContext2D, gear: GearAtlas, tiers: Tiers, pie
   ctx.drawImage(image, source.x, source.y, source.width, source.height, left, top, w, h);
 }
 
-export function redrawDelver(base: HTMLImageElement, gear: GearAtlas, tiers: Tiers): DelverParts | undefined {
+export function redrawDelver(base: HTMLImageElement, gear: GearAtlas, tiers: Tiers): DelverParts {
   const body = spriteCanvas(SPRITE_WIDTH, SPRITE_HEIGHT);
   const left = spriteCanvas(SPRITE_WIDTH, SPRITE_HEIGHT);
   const right = spriteCanvas(SPRITE_WIDTH, SPRITE_HEIGHT);
@@ -77,11 +73,11 @@ export function redrawDelver(base: HTMLImageElement, gear: GearAtlas, tiers: Tie
   const leftCtx = left.getContext("2d");
   const rightCtx = right.getContext("2d");
   const handCtx = hand.getContext("2d");
-  if (!ctx || !leftCtx || !rightCtx || !handCtx) return undefined;
+  if (!ctx || !leftCtx || !rightCtx || !handCtx) throw new Error("Could not create delver sprite canvases");
 
   ctx.drawImage(base, 0, 0, BODY_WIDTH, BODY_HEIGHT, 0, 0, BODY_WIDTH, BODY_HEIGHT);
-  const set = fullSet(tiers);
-  if (set) coatColor(ctx, SETS[set].base);
+  const tier = tiers.pickaxe;
+  if (tier >= 6 && GEAR_SLOTS.every((slot) => tiers[slot] === tier)) coatColor(ctx, SETS[tier].base);
   handCtx.drawImage(body, ...FRONT_HAND, ...FRONT_HAND);
   ctx.clearRect(...FRONT_HAND);
   for (const piece of ACCESSORIES) equip(ctx, gear, tiers, piece);

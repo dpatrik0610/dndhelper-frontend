@@ -5,6 +5,7 @@ import { startGame } from "@features/deepdelve/play/gameSetup";
 import { bindGameInput, type KeyboardActions } from "@features/deepdelve/play/keyboard";
 import type { CanvasRefs } from "@features/deepdelve/play/useCanvasRefs";
 import type { MiningTripSession } from "@features/deepdelve/play/useMiningTrip";
+import type { DelverSprites } from "@features/deepdelve/render/delverSprites";
 import { createRenderer } from "@features/deepdelve/render/renderer";
 import { FINE } from "@features/deepdelve/render/sprites";
 import { useEffect, useRef } from "react";
@@ -14,6 +15,7 @@ const FLUSH_MS = 1000;
 interface DelveCanvasOptions {
   refs: CanvasRefs;
   config: MiningConfig;
+  delverSprites: DelverSprites;
   trip: MiningTrip | null;
   setBonus: number;
   gameSession: MiningTripSession;
@@ -25,6 +27,7 @@ interface DelveCanvasOptions {
 export function useDelveCanvas({
   refs,
   config,
+  delverSprites,
   trip,
   setBonus,
   gameSession,
@@ -56,7 +59,7 @@ export function useDelveCanvas({
     firstLoad.current = false;
     gameRef.current = g;
     const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const draw = createRenderer(canvas, text, calm);
+    const draw = createRenderer(canvas, delverSprites, text, calm);
 
     const resize = () => {
       const w = stage.clientWidth;
@@ -110,6 +113,7 @@ export function useDelveCanvas({
     aim,
     canvasRef,
     config,
+    delverSprites,
     downedRef,
     gameRef,
     keys,

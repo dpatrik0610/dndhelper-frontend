@@ -1,4 +1,3 @@
-import { BASE } from "@features/deepdelve/art/gear";
 import { type Grid, raster } from "@features/deepdelve/art/pixel";
 
 export type Enemy = {
@@ -402,7 +401,7 @@ const DUERGAR = [
 ];
 
 const DUERGAR_PAL = {
-  ...BASE,
+  x: "#1c1410",
   s: "#8f9098",
   S: "#62636c",
   r: "#34323a",

@@ -1,8 +1,7 @@
 import { craftGear } from "@features/deepdelve/api/client";
-import { useGearArt } from "@features/deepdelve/ui/gear/useGearArt";
-import { itemName } from "@features/deepdelve/domain/gear";
+import { gearIcon } from "@features/deepdelve/art/delver/gearAtlas";
 import { NPCS } from "@features/deepdelve/art/npcs";
-import { GEAR_SLOTS, SETS } from "@features/deepdelve/domain/gear";
+import { GEAR_SLOTS, itemName, SETS } from "@features/deepdelve/domain/gear";
 import { canAfford, forgedOf, HOLDING_TIER, ownsHolding, statRows } from "@features/deepdelve/domain/progression";
 import { Cost } from "@features/deepdelve/ui/menu/Cost";
 import { nextGearCost } from "@features/deepdelve/domain/goals";
@@ -10,13 +9,11 @@ import { PinButton } from "@features/deepdelve/ui/menu/PinButton";
 import type { MenuProps } from "@features/deepdelve/ui/menu/types";
 import { useMenuAction } from "@features/deepdelve/ui/menu/useMenuAction";
 import { RasterPreview } from "@features/deepdelve/ui/RasterPreview";
-import { Sprite } from "@features/deepdelve/ui/Sprite";
 import styles from "@features/deepdelve/ui/styles/Deepdelve.module.css";
 import { IconArrowRight, IconLock } from "@tabler/icons-react";
 import type { CSSProperties } from "react";
 
 export function SmithMenu({ config, state, onState }: MenuProps) {
-  const item = useGearArt();
   const { busy, run } = useMenuAction(onState);
   const tiers = forgedOf(state);
   const forge = config.forges[state.forgeLevel - 1];
@@ -48,7 +45,7 @@ export function SmithMenu({ config, state, onState }: MenuProps) {
               <div className={styles.compare}>
                 <div className={styles.gearCard}>
                   <span className={styles.gearTag}>Now</span>
-                  <Sprite grid={item(key, tier)} scale={3} label={itemName(key, tier)} />
+                  <RasterPreview art={gearIcon(key, tier)} scale={3} label={itemName(key, tier)} />
                   <b className={styles.gearName}>{itemName(key, tier)}</b>
                   <span className={styles.tier}>Tier {tier}</span>
                 </div>
@@ -60,7 +57,7 @@ export function SmithMenu({ config, state, onState }: MenuProps) {
                       style={{ "--glow": glow } as CSSProperties}
                     >
                       <span className={styles.gearTag}>Next</span>
-                      <Sprite grid={item(key, tier + 1)} scale={3} label={itemName(key, tier + 1)} />
+                      <RasterPreview art={gearIcon(key, tier + 1)} scale={3} label={itemName(key, tier + 1)} />
                       <b className={styles.gearName}>{itemName(key, tier + 1)}</b>
                       <span className={styles.tier}>Tier {tier + 1}</span>
                     </div>
@@ -73,7 +70,7 @@ export function SmithMenu({ config, state, onState }: MenuProps) {
                       style={{ "--glow": "#c8b8ff" } as CSSProperties}
                     >
                       <span className={styles.gearTag}>{ownsHolding(state) ? "Bound" : "Secret"}</span>
-                      <Sprite grid={item(key, HOLDING_TIER)} scale={3} label={itemName(key, HOLDING_TIER)} />
+                      <RasterPreview art={gearIcon(key, HOLDING_TIER)} scale={3} label={itemName(key, HOLDING_TIER)} />
                       <b className={styles.gearName}>{itemName(key, HOLDING_TIER)}</b>
                       <span className={styles.tier}>Tier {HOLDING_TIER}</span>
                     </div>

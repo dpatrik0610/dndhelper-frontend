@@ -1,5 +1,5 @@
-import { type Grid } from "@features/deepdelve/art/pixel";
-import type { RasterSprite } from "@features/deepdelve/art/rasterSprite";
+import type { Grid } from "@features/deepdelve/art/pixel";
+import type { MaterialArt, RasterSprite } from "@features/deepdelve/art/rasterSprite";
 import { ORE_ART, oreTile } from "@features/deepdelve/art/terrain";
 
 const mineralUrls = import.meta.glob<string>("../assets/mine/minerals/*.webp", {
@@ -12,8 +12,6 @@ const mineUrls = import.meta.glob<string>("../assets/mine/*.webp", {
   import: "default",
   query: "?url",
 });
-
-export type MaterialArt = Grid | RasterSprite;
 
 export const mineTextureUrl = (name: string) => mineUrls[`../assets/mine/${name}.webp`];
 

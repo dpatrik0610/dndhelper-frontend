@@ -1,5 +1,4 @@
-import type { Grid } from "@features/deepdelve/art/pixel";
-import type { RasterSprite } from "@features/deepdelve/art/rasterSprite";
+import type { MaterialArt } from "@features/deepdelve/art/rasterSprite";
 import { MaterialSprite } from "@features/deepdelve/ui/MaterialSprite";
 import styles from "@features/deepdelve/ui/styles/Deepdelve.module.css";
 import type { ReactNode } from "react";
@@ -8,8 +7,7 @@ type OptionId = string | number | null;
 
 interface HotbarOption<Id extends OptionId> {
   id: Id;
-  grid: Grid;
-  art?: RasterSprite;
+  art: MaterialArt;
   name: string;
   title?: string;
   count?: number;
@@ -40,7 +38,7 @@ export function OptionPicker<Id extends OptionId>({
   return (
     <div className={styles.hotPicker}>
       <span className={styles.hotPickLabel}>{label}</span>
-      {options.map(({ id, grid, art, name, title = name, count, empty }) => (
+      {options.map(({ id, art, name, title = name, count, empty }) => (
         <button
           key={id ?? "none"}
           type="button"
@@ -53,7 +51,7 @@ export function OptionPicker<Id extends OptionId>({
           onMouseDown={keepFocus ? (event) => event.preventDefault() : undefined}
           onClick={() => onSelect(id)}
         >
-          <MaterialSprite art={art ?? grid} scale={2} label={labelButtons ? undefined : name} />
+          <MaterialSprite art={art} scale={2} label={labelButtons ? undefined : name} />
           {count !== undefined && <span className={styles.hotCount}>{count}</span>}
         </button>
       ))}

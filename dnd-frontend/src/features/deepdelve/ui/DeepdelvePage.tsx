@@ -4,6 +4,7 @@ import type { MiningConfig, MiningState } from "@features/deepdelve/api/types";
 import { compact, renownBreakdown } from "@features/deepdelve/domain/progression";
 import { PlayView } from "@features/deepdelve/play/PlayView";
 import { oreIcon } from "@features/deepdelve/art/mineTiles";
+import { type DelverSprites, preloadDelverSprites } from "@features/deepdelve/render/delverSprites";
 import { MaterialSprite } from "@features/deepdelve/ui/MaterialSprite";
 import styles from "@features/deepdelve/ui/styles/Deepdelve.module.css";
 import { Tooltip } from "@mantine/core";
@@ -12,15 +13,15 @@ import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router";
 
 export default function DeepdelvePage() {
-  const [config, setConfig] = useState<MiningConfig | null>(null);
+  const [setup, setSetup] = useState<{ config: MiningConfig; delverSprites: DelverSprites } | null>(null);
   const [state, setState] = useState<MiningState | null>(null);
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
-    Promise.all([getMiningConfig(), getMiningState()])
-      .then(([c, s]) => {
-        setConfig(c);
-        setState(s);
+    Promise.all([getMiningConfig(), getMiningState(), preloadDelverSprites()])
+      .then(([config, state, delverSprites]) => {
+        setSetup({ config, delverSprites });
+        setState(state);
       })
       .catch(() => setFailed(true));
   }, []);
@@ -28,9 +29,10 @@ export default function DeepdelvePage() {
   const onState = useCallback((s: MiningState) => setState(s), []);
 
   if (failed)
-    return <div className={`${styles.page} ${styles.failed}`}>The mine entrance has caved in. Try again later.</div>;
-  if (!config || !state) return <PageSkeleton />;
+    return <div className={`${styles.page} ${styles.failed}`}>Deepdelve could not load. Try again later.</div>;
+  if (!setup || !state) return <PageSkeleton />;
 
+  const { config, delverSprites } = setup;
   const found = config.ores.filter((o) => state.mined[o.key]).length;
   const critRate = state.swings ? Math.round((state.crits / state.swings) * 100) : 0;
 
@@ -56,7 +58,7 @@ export default function DeepdelvePage() {
         </Link>
       </header>
 
-      <PlayView config={config} state={state} onState={onState} />
+      <PlayView config={config} state={state} onState={onState} delverSprites={delverSprites} />
     </div>
   );
 }

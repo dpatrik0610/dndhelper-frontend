@@ -11,7 +11,7 @@ import { T } from "@features/deepdelve/engine/tiles";
 import type { RenderFrame } from "@features/deepdelve/render/camera";
 import type { CanvasSurface } from "@features/deepdelve/render/canvasSurface";
 import { drawDashRecharge, drawDashTrail } from "@features/deepdelve/render/dashEffects";
-import { delverSprites, drawDelverSprite, tintDelverSprite } from "@features/deepdelve/render/delverSprites";
+import { type DelverSprites, drawDelverSprite, tintDelverSprite } from "@features/deepdelve/render/delverSprites";
 import { drawCleave } from "@features/deepdelve/render/effects";
 import { drawGearAura } from "@features/deepdelve/render/gearAuras";
 import { FINE } from "@features/deepdelve/render/sprites";
@@ -26,7 +26,7 @@ export const shrink = (grid: Grid, k: number): Grid =>
     ),
   );
 
-const FALLBACK_HAND = { x: 14.5, y: 14 };
+const PICK_ANCHORS = { gripX: 4.5, gripY: 11.5, headX: 10.5, headY: 4.5 };
 
 const PICK_REST = -0.55;
 
@@ -57,7 +57,7 @@ export function pickSwing(e: number, heavy: boolean, cleaving = false) {
   return { active: true, off: lerp(hit, PICK_REST, 1 - (1 - t) ** 3), trail: false, spark: heavy && t < 0.3 };
 }
 
-export function drawDwarf(frame: RenderFrame, surface: CanvasSurface) {
+export function drawDwarf(frame: RenderFrame, surface: CanvasSurface, delverSprites: DelverSprites) {
   const { g, p, calm, ox, oy, pos, fxNow } = frame;
   const { write, ctx } = surface;
   const { tiers } = g;
@@ -69,7 +69,7 @@ export function drawDwarf(frame: RenderFrame, surface: CanvasSurface) {
   const dashTier = !calm && !g.asleep && g.now < p.dashUntil ? p.dashTrail?.tier : undefined;
   const fold = dashTier === 10 ? Math.sin(Math.PI * Math.min(1, p.t / DASH_MS)) ** 2 : 0;
   const galaxyOpacity = 1 - fold * 0.65;
-  const { parts, pick, pickAnchors } = delverSprites(tiers);
+  const { parts, pick } = delverSprites(tiers);
   if (auraTier === 10) drawStarmetalAura(ctx, auraX, auraY, fxNow / 1000, galaxyOpacity);
   else if (auraTier) drawGearAura(ctx, auraTier, auraX, feet, frame);
   if (g.asleep) {
@@ -150,9 +150,9 @@ export function drawDwarf(frame: RenderFrame, surface: CanvasSurface) {
     drawDelverSprite(ctx, look(parts.left), bx + pose.leftDx * face, top + pose.leftDy, flip, alpha);
     drawDelverSprite(ctx, look(parts.right), bx + pose.rightDx * face, top + pose.rightDy, flip, alpha);
     drawDelverSprite(ctx, look(pose.blink ? parts.blink : parts.body), bx, bodyY, flip, alpha);
-    const hand = parts.hand ? DELVER_TOOL_HAND : FALLBACK_HAND;
-    const pivotX = bx + (flip ? bodyWidth - hand.x : hand.x);
-    const pivotY = bodyY + hand.y;
+    const { x: handX, y: handY } = DELVER_TOOL_HAND;
+    const pivotX = bx + (flip ? bodyWidth - handX : handX);
+    const pivotY = bodyY + handY;
     const dx = (g.aimPoint.x * T + ox - pivotX) * face;
     const dy = g.aimPoint.y * T + oy - pivotY;
     const aimAng = Math.max(-Math.PI / 2, Math.min(Math.PI / 2, Math.atan2(dy, Math.max(0.1, dx))));
@@ -167,7 +167,7 @@ export function drawDwarf(frame: RenderFrame, surface: CanvasSurface) {
       (hurt ? 0.3 : 0);
     const ang = aimAng + Math.PI / 4 + (swing.active ? swing.off : carry);
     const pickImg = look(pick);
-    const { gripX, gripY, headX, headY } = pickAnchors;
+    const { gripX, gripY, headX, headY } = PICK_ANCHORS;
     const headDx = headX - gripX;
     const headDy = headY - gripY;
     ctx.save();
@@ -192,7 +192,7 @@ export function drawDwarf(frame: RenderFrame, surface: CanvasSurface) {
     ctx.rotate(ang);
     ctx.drawImage(pickImg, -gripX, -gripY, pickImg.width / FINE, pickImg.height / FINE);
     ctx.restore();
-    if (parts.hand) drawDelverSprite(ctx, look(parts.hand), bx, bodyY, flip, alpha);
+    drawDelverSprite(ctx, look(parts.hand), bx, bodyY, flip, alpha);
     ctx.restore();
     const hx = pivotX + face * (Math.cos(ang) * headDx - Math.sin(ang) * headDy);
     const hy = pivotY + Math.sin(ang) * headDx + Math.cos(ang) * headDy;

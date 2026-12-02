@@ -15,6 +15,7 @@ import { NO_KEYS, useCanvasRefs } from "@features/deepdelve/play/useCanvasRefs";
 import { useDelveCanvas } from "@features/deepdelve/play/useDelveCanvas";
 import { useLoadout } from "@features/deepdelve/play/useLoadout";
 import { useMiningTrip } from "@features/deepdelve/play/useMiningTrip";
+import type { DelverSprites } from "@features/deepdelve/render/delverSprites";
 import { Effects } from "@features/deepdelve/ui/Effects";
 import { Hotbar } from "@features/deepdelve/ui/hotbar/Hotbar";
 import { LedgerPage } from "@features/deepdelve/ui/menu/LedgerPage";
@@ -27,7 +28,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 const GOAL_OPEN_KEY = "deepdelve-goal-open";
 const JOBS_OPEN_KEY = "deepdelve-jobs-open";
 
-export function PlayView(props: MenuProps) {
+export function PlayView({ delverSprites, ...props }: MenuProps & { delverSprites: DelverSprites }) {
   const { config, state, onState } = props;
   const trip = state.trip;
   const christmasDay = useChristmasDay(state.christmas);
@@ -111,6 +112,7 @@ export function PlayView(props: MenuProps) {
   useDelveCanvas({
     refs,
     config,
+    delverSprites,
     trip,
     setBonus: state.stats.setBonus,
     gameSession: session,

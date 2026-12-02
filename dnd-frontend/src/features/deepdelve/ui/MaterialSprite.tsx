@@ -1,4 +1,4 @@
-import type { MaterialArt } from "@features/deepdelve/art/mineTiles";
+import type { MaterialArt } from "@features/deepdelve/art/rasterSprite";
 import { RasterPreview } from "@features/deepdelve/ui/RasterPreview";
 import { Sprite } from "@features/deepdelve/ui/Sprite";
 

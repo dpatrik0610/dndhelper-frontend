@@ -1,6 +1,6 @@
 import { churchBuy } from "@features/deepdelve/api/client";
+import { gearIcon } from "@features/deepdelve/art/delver/gearAtlas";
 import { BOMB_ICON, HOLY_TORCH_ICON } from "@features/deepdelve/art/effectSprites";
-import { useGearArt } from "@features/deepdelve/ui/gear/useGearArt";
 import { NPCS } from "@features/deepdelve/art/npcs";
 import { shopIcon } from "@features/deepdelve/art/shopSprites";
 import { bombSprite, greaterPotionSprite, recallScroll, reviveScroll } from "@features/deepdelve/art/supplies";
@@ -22,7 +22,6 @@ const minutesLeft = (ms: number) =>
   ms >= 60_000 ? `${Math.floor(ms / 60_000)}m ${Math.floor((ms % 60_000) / 1000)}s` : `${Math.ceil(ms / 1000)}s`;
 
 export function ChurchMenu({ config, state, onState }: MenuProps) {
-  const item = useGearArt();
   const { busy, run } = useMenuAction(onState);
   const prices = config.church ?? {};
   const maxMin = config.maxBlessingMinutes ?? 30;
@@ -173,7 +172,7 @@ export function ChurchMenu({ config, state, onState }: MenuProps) {
         })}
         {pouchCost && (
           <div className={styles.pet}>
-            <MaterialSprite art={shopIcon("bomb-pouch") ?? item("satchel", 7)} scale={3} />
+            <RasterPreview art={shopIcon("bomb-pouch") ?? gearIcon("satchel", 7)} scale={3} />
             <div className={styles.petBody}>
               <b className={styles.pixel}>Bomb Pouch</b>
               <span className={styles.dim}>Permanently raises your bomb capacity to {config.bombPouchCap}.</span>

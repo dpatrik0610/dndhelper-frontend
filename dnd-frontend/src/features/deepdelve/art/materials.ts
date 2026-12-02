@@ -4,7 +4,7 @@ export const MAGMA_CORE = "magmaCore";
 
 export const DIAMOND = "diamond";
 
-const CORE = raster(
+export const MAGMA_CORE_GRID = raster(
   [
     "................",
     "................",
@@ -48,39 +48,15 @@ export const DIAMOND_GRID = raster(
   { x: "#1f4a66", W: "#ffffff", w: "#c4f4ff", b: "#6cc6ea" },
 );
 
-export const holdingSprite = (): Grid =>
-  raster(
-    [
-      "................",
-      "......xxxx......",
-      ".....xYYYYx.....",
-      "......xYYx......",
-      "....xxppppxx....",
-      "...xpPppppppx...",
-      "..xpPpppspppPx..",
-      "..xpPppsSspppx..",
-      ".xpPpppspppppPx.",
-      ".xpPppppppspppx.",
-      ".xpppppppsSsppx.",
-      ".xppppppppsppPx.",
-      ".xpppppppppppPx.",
-      "..xpppppppppPx..",
-      "...xxppppppxx...",
-      ".....xxxxxx.....",
-    ],
-    { x: "#1a1024", p: "#4a2a7a", P: "#7a5ab8", Y: "#e8c060", s: "#c8b8ff", S: "#ffffff" },
-  );
-
-export const MATERIALS: Record<string, { name: string; lore: string; grid: Grid }> = {
+export const MATERIALS: Record<string, { name: string; lore: string; grid?: Grid }> = {
   [MAGMA_CORE]: {
     name: "Magma Core",
     lore: "A salamander's heart, still burning. Thora uses it in the quench when she forges Cinderite.",
-    grid: CORE,
+    grid: MAGMA_CORE_GRID,
   },
   bagOfHolding: {
     name: "Bag of Holding",
     lore: "From the Ashen Wyrm's hoard. At the smithy, Thora can bind it to a Starmetal satchel to make a tier 11 bag with twice the capacity.",
-    grid: holdingSprite(),
   },
   [DIAMOND]: {
     name: "Diamond",

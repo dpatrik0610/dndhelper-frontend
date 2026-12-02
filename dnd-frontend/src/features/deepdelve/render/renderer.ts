@@ -6,6 +6,7 @@ import { drawCamp } from "@features/deepdelve/render/camp";
 import { CanvasSurface } from "@features/deepdelve/render/canvasSurface";
 import { drawCompanions } from "@features/deepdelve/render/companions";
 import { drawDarkness } from "@features/deepdelve/render/darkness";
+import type { DelverSprites } from "@features/deepdelve/render/delverSprites";
 import { drawDwarf } from "@features/deepdelve/render/dwarf";
 import { drawLights } from "@features/deepdelve/render/lighting";
 import { drawMineFloor } from "@features/deepdelve/render/mineFloor";
@@ -13,7 +14,12 @@ import { drawMonsters } from "@features/deepdelve/render/monsters";
 import { drawProjectiles } from "@features/deepdelve/render/projectiles";
 import { snowfall } from "@features/deepdelve/render/scenery/winter";
 
-export function createRenderer(canvas: HTMLCanvasElement, overlay?: HTMLCanvasElement, calm = false) {
+export function createRenderer(
+  canvas: HTMLCanvasElement,
+  delverSprites: DelverSprites,
+  overlay?: HTMLCanvasElement,
+  calm = false,
+) {
   const surface = new CanvasSurface(canvas, overlay);
 
   return (g: Game, winter = false) => {
@@ -25,7 +31,7 @@ export function createRenderer(canvas: HTMLCanvasElement, overlay?: HTMLCanvasEl
 
     drawMonsters(frame, surface);
     drawProjectiles(frame, surface);
-    const dwarf = drawDwarf(frame, surface);
+    const dwarf = drawDwarf(frame, surface, delverSprites);
     drawCompanions(frame, surface);
     drawDarkness(frame, surface, dwarf, glints);
     drawLights(frame, surface, dwarf);

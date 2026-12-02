@@ -3,7 +3,7 @@ import { getMiningScoreboard } from "@features/deepdelve/api/client";
 import type { MiningScore } from "@features/deepdelve/api/types";
 import { forgeArt, homeArt } from "@features/deepdelve/art/buildings/sprites";
 import { FORGE_LEVELS } from "@features/deepdelve/art/forge";
-import { useGearArt } from "@features/deepdelve/ui/gear/useGearArt";
+import { gearIcon } from "@features/deepdelve/art/delver/gearAtlas";
 import { itemName } from "@features/deepdelve/domain/gear";
 import { HOUSE_LEVELS } from "@features/deepdelve/art/house";
 import { COIN, DIAMOND_GRID } from "@features/deepdelve/art/materials";
@@ -56,7 +56,6 @@ function Estate({ house, forge }: { house: number; forge: number }) {
 }
 
 export function DeepdelveLeaderboard() {
-  const item = useGearArt();
   const me = useUsername();
   const [scores, setScores] = useState<MiningScore[] | null>(null);
   const [failed, setFailed] = useState(false);
@@ -156,7 +155,7 @@ export function DeepdelveLeaderboard() {
                           <div
                             className={`${scoreboard.catch} ${styles.gear} ${tier >= 10 ? scoreboard.catchGolden : ""}`}
                           >
-                            <Sprite grid={item(slot, tier)} scale={1} />
+                            <RasterPreview art={gearIcon(slot, tier)} scale={1} />
                             <span className={scoreboard.count}>{tier}</span>
                           </div>
                         </Tooltip>

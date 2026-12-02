@@ -1,7 +1,6 @@
 import type { MiningConfig, MiningState } from "@features/deepdelve/api/types";
-import { useGearArt } from "@features/deepdelve/ui/gear/useGearArt";
-import { itemName } from "@features/deepdelve/domain/gear";
-import { SETS } from "@features/deepdelve/domain/gear";
+import { gearIcon } from "@features/deepdelve/art/delver/gearAtlas";
+import { itemName, SETS } from "@features/deepdelve/domain/gear";
 import {
   boltHit,
   characterSheet,
@@ -14,7 +13,7 @@ import {
   tiersOf,
 } from "@features/deepdelve/domain/progression";
 import { PanelHead } from "@features/deepdelve/ui/menu/PanelHead";
-import { Sprite } from "@features/deepdelve/ui/Sprite";
+import { RasterPreview } from "@features/deepdelve/ui/RasterPreview";
 import styles from "@features/deepdelve/ui/styles/Deepdelve.module.css";
 
 export function CharacterPanel({
@@ -26,7 +25,6 @@ export function CharacterPanel({
   state: MiningState;
   onClose: () => void;
 }) {
-  const item = useGearArt();
   const s = state.stats;
   const tiers = tiersOf(state);
   const set = s.setBonus;
@@ -45,7 +43,7 @@ export function CharacterPanel({
       {characterSheet(s).map(({ slot, rows, perks }) => (
         <div key={slot} className={styles.charSlot}>
           <div className={styles.charHead}>
-            <Sprite grid={item(slot, tiers[slot])} scale={2} label={itemName(slot, tiers[slot])} />
+            <RasterPreview art={gearIcon(slot, tiers[slot])} scale={2} label={itemName(slot, tiers[slot])} />
             <b>{itemName(slot, tiers[slot])}</b>
             <span className={styles.dim}>tier {tiers[slot]}</span>
           </div>
@@ -79,7 +77,7 @@ export function CharacterPanel({
         <>
           <span className={styles.eyebrow}>Armor set</span>
           <div className={`${styles.setRow} ${styles.setActive}`}>
-            <Sprite grid={item("helm", set)} scale={2} label={SETS[set].name} />
+            <RasterPreview art={gearIcon("helm", set)} scale={2} label={SETS[set].name} />
             <div className={styles.setBody}>
               <b>{SET_BONUSES[set][0]}</b>
               <span className={styles.dim}>

@@ -17,14 +17,12 @@ export const SETS: {
   base: string;
   gem: string | null;
   accent?: string;
-  perSlot?: Partial<Record<GearSlot, string>>;
 }[] = [
   {
     tier: 0,
     name: "Scrapper's Kit",
     base: "#8b4a2b",
     gem: null,
-    perSlot: { gauntlets: "#b5a58a", helm: "#8a5a36", charm: "#8f8c86", satchel: "#a88d5e", boots: "#6b4423" },
   },
   { tier: 1, name: "Copper", base: "#c8743a", gem: null },
   { tier: 2, name: "Iron", base: "#8a9099", gem: null },

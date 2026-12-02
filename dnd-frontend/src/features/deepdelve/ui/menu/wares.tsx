@@ -1,6 +1,6 @@
-import { MAGMA_CORE, MATERIALS } from "@features/deepdelve/art/materials";
+import { MAGMA_CORE, MAGMA_CORE_GRID } from "@features/deepdelve/art/materials";
 import { BOMB_ICON, TORCH_ICON } from "@features/deepdelve/art/effectSprites";
-import type { MaterialArt } from "@features/deepdelve/art/mineTiles";
+import type { MaterialArt } from "@features/deepdelve/art/rasterSprite";
 import { shopIcon } from "@features/deepdelve/art/shopSprites";
 import { bombSprite, chartSprite, oilSprite, potionSprite, scrollSprite } from "@features/deepdelve/art/supplies";
 import { TORCH } from "@features/deepdelve/render/terrain";
@@ -13,7 +13,7 @@ export const WARE_ART: Record<string, () => MaterialArt> = {
   torch: () => TORCH_ICON ?? TORCH[1],
   chart: () => shopIcon("chart") ?? chartSprite(),
   oil: () => shopIcon("oil") ?? oilSprite(),
-  [MAGMA_CORE]: () => shopIcon("magma-core") ?? MATERIALS[MAGMA_CORE].grid,
+  [MAGMA_CORE]: () => shopIcon("magma-core") ?? MAGMA_CORE_GRID,
 };
 
 export const MOSS_ONLY = new Set(["chart", "oil", MAGMA_CORE]);

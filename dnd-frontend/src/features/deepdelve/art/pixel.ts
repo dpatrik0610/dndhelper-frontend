@@ -44,8 +44,6 @@ export const blit = (dst: Grid, src: Grid, ox: number, oy: number) => {
   });
 };
 
-export const rotateCW = (g: Grid): Grid => g[0].map((_, x) => g.map((row) => row[x]).reverse());
-
 export const tint = (g: Grid, color: string): Grid => g.map((row) => row.map((c) => (c ? color : null)));
 
 export const rng = (seed: number) => () => {
