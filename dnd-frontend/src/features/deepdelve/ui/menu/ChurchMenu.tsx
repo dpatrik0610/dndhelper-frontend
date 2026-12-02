@@ -5,7 +5,7 @@ import { NPCS } from "@features/deepdelve/art/npcs";
 import { shopIcon } from "@features/deepdelve/art/shopSprites";
 import { bombSprite, greaterPotionSprite, recallScroll, reviveScroll } from "@features/deepdelve/art/supplies";
 import { goalResources } from "@features/deepdelve/domain/goals";
-import { canAfford, compact } from "@features/deepdelve/domain/progression";
+import { canAfford } from "@features/deepdelve/domain/progression";
 import { BLESSINGS, WARES } from "@features/deepdelve/domain/story";
 import { HOLY_TORCH } from "@features/deepdelve/render/terrain";
 import { EFFECT_ART } from "@features/deepdelve/art/status";
@@ -100,6 +100,10 @@ export function ChurchMenu({ config, state, onState }: MenuProps) {
         {(Object.keys(BLESSINGS) as (keyof typeof BLESSINGS)[]).map((key) => {
           const b = BLESSINGS[key];
           const left = state.blessings?.[key] ?? 0;
+          const offers = Object.entries(prices)
+            .filter(([item]) => item.startsWith(`${key}-`))
+            .map(([item, price]) => ({ item, price, minutes: Number(item.slice(key.length + 1)) }))
+            .sort((a, b) => a.minutes - b.minutes);
           return (
             <div key={key} className={styles.pet}>
               <MaterialSprite art={shopIcon(key) ?? EFFECT_ART[key].grid} scale={4} label={b.name} />
@@ -108,24 +112,23 @@ export function ChurchMenu({ config, state, onState }: MenuProps) {
                 <span className={styles.dim}>{b.blurb}</span>
                 <span className={styles.petMeta}>{left > 0 ? `ACTIVE · ${minutesLeft(left)} LEFT` : "NOT ACTIVE"}</span>
                 <div className={styles.btnRow}>
-                  {[1, 5, 10].map((m) => {
-                    const price = prices[`${key}-${m}`] ?? 0;
-                    const over = left + m * 60_000 > maxMin * 60_000;
+                  {offers.map(({ item, price, minutes }, i) => {
+                    const over = left + minutes * 60_000 > maxMin * 60_000;
                     return (
                       <button
-                        key={m}
+                        key={item}
                         type="button"
-                        className={`${m === 1 ? "glass-btn-primary" : "glass-btn-secondary"} ${styles.actBtn}`}
+                        className={`${i === 0 ? "glass-btn-primary" : "glass-btn-secondary"} ${styles.actBtn}`}
                         disabled={busy || over || state.coins < price}
                         title={over ? `A blessing can't hold more than ${maxMin} minutes.` : undefined}
                         onClick={() =>
                           void run(
-                            () => churchBuy(`${key}-${m}`),
-                            () => `${b.name}: +${m} min`,
+                            () => churchBuy(item),
+                            () => `${b.name}: +${minutes} min`,
                           )
                         }
                       >
-                        {m} min · {compact(price)}c
+                        {minutes} min · {price.toLocaleString("en")}c
                       </button>
                     );
                   })}
