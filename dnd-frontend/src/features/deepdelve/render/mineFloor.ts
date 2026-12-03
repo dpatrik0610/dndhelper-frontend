@@ -3,6 +3,7 @@ import { compact, hpColor } from "@features/deepdelve/domain/progression";
 import { stationAt } from "@features/deepdelve/engine/camp";
 import {
   CHEST,
+  bombHitsOf,
   DIAMOND_CELL,
   geodeCenter,
   GILDED_CHEST,
@@ -102,8 +103,10 @@ export function drawMineFloor(frame: RenderFrame, surface: CanvasSurface) {
                       ? g.oreNames[o]
                       : "Stone";
     bar(g.target);
+    const bombHits = bombHitsOf(g, cell);
+    const blastProgress = bombHits > 1 ? ` · blasts ${g.oreBlasts.get(g.target) ?? 0}/${bombHits}` : "";
     write(
-      `${name} · hardness ${compact(hpOf(g, cell))}`,
+      `${name} · hardness ${compact(hpOf(g, cell))}${blastProgress}`,
       (g.target % g.W) * T + ox + T / 2,
       Math.floor(g.target / g.W) * T + oy - 3,
       o >= 0 || cell === LEDGER || isGeode(cell) || cell === DIAMOND_CELL || isChest(cell) ? "#ffd77a" : "#d6d0c4",

@@ -31,6 +31,9 @@ export function createGame(setup: GameSetup, trip: MiningTrip | null, now: numbe
     motherlode: -1,
     richFound: false,
     dmg: new Map(),
+    oreBlasts: new Map(),
+    crawledVeins: new Set(),
+    veinCrawls: new Map(),
     monsters: [],
     parts: [],
     impacts: [],
@@ -91,6 +94,9 @@ export function loadTrip(g: Game, trip: MiningTrip, now: number) {
   g.seen = new Uint8Array(g.W * g.H);
   g.dist = new Int16Array(g.W * g.H);
   g.dmg.clear();
+  g.oreBlasts = new Map(Object.entries(trip.oreBlasts ?? {}).map(([i, hits]) => [Number(i), hits]));
+  g.crawledVeins = new Set(trip.crawledVeins);
+  g.veinCrawls.clear();
   g.carried = Object.values(trip.satchel).reduce((a, b) => a + b, 0);
   g.monsters = [];
   g.bolts = [];

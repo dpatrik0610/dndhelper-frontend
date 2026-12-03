@@ -57,6 +57,9 @@ export function loadCamp(g: Game, now: number, home: boolean) {
   g.embers = new Map();
   g.fuses = [];
   g.charges = [];
+  g.oreBlasts.clear();
+  g.crawledVeins.clear();
+  g.veinCrawls.clear();
   g.bombArmed = false;
   g.spits = [];
   g.lobs = [];

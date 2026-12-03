@@ -1,13 +1,93 @@
 // Self-check: bunx esbuild src/features/deepdelve/checks/mining.check.ts --bundle --platform=node --tsconfig=tsconfig.app.json | node
 import assert from "node:assert/strict";
-import { at, foe, newGame, run, stats, W } from "@features/deepdelve/checks/gameFixture";
+import { at, foe, newGame, run, stats, testTrip, W } from "@features/deepdelve/checks/gameFixture";
 import { boltHit } from "@features/deepdelve/domain/progression";
 import { dreamsFor, engraving, PAGES, SEALS, wickLines } from "@features/deepdelve/domain/story";
 import { stationAt } from "@features/deepdelve/engine/camp";
+import { stepFuses } from "@features/deepdelve/engine/charges";
+import { hitCell, stepVeinCrawls } from "@features/deepdelve/engine/mining";
 import { MIMIC_KIND } from "@features/deepdelve/engine/monsterKinds";
 import { drinkPotion } from "@features/deepdelve/engine/playerEffects";
 import { castBolt } from "@features/deepdelve/engine/projectiles";
-import { GEODE, isGeode, OPEN } from "@features/deepdelve/engine/tiles";
+import { loadTrip } from "@features/deepdelve/engine/session";
+import { GEODE, isGeode, OPEN, ORE0, STONE } from "@features/deepdelve/engine/tiles";
+
+{
+  const field = ["############", "#..........#", "#..........#", "#0NOPQRST00#", "############"];
+  const blast = newGame(-1, field);
+  blast.oreBombHits = Array.from({ length: 20 }, (_, i) => (i < 14 ? 1 : 3));
+  blast.oreColors = Array.from({ length: 20 }, () => "#c8743a");
+  const detonate = () => {
+    blast.player.invulnUntil = Infinity;
+    blast.fuses.push({ i: at(4, 2), at: blast.now });
+    stepFuses(blast);
+  };
+  detonate();
+  assert.equal(blast.map[at(1, 3)], OPEN, "stone still breaks on the first blast");
+  assert.equal(blast.map[at(2, 3)], OPEN, "tier 7 ore still breaks on the first blast");
+  for (let x = 3; x <= 8; x++) assert.equal(blast.map[at(x, 3)], ORE0 + x + 11);
+  loadTrip(
+    blast,
+    {
+      ...testTrip(field),
+      map: String.fromCharCode(...blast.map),
+      oreBlasts: Object.fromEntries(blast.oreBlasts),
+    },
+    blast.now,
+  );
+  detonate();
+  for (let x = 3; x <= 8; x++) {
+    assert.equal(blast.map[at(x, 3)], ORE0 + x + 11, "two blasts leave tier 8–10 ore intact");
+    assert.equal(blast.oreBlasts.get(at(x, 3)), 2, "blast progress persists across a reload");
+  }
+  blast.stats = { ...stats, critZone: 0 };
+  blast.oreHp[14] = 9;
+  for (let n = 0; n < 3; n++) {
+    hitCell(blast, 3, 3);
+    if (n < 2) assert.equal(blast.map[at(3, 3)], ORE0 + 14, "blast progress does not affect pickaxe hardness");
+    blast.now += stats.swingMs;
+  }
+  assert.equal(blast.map[at(3, 3)], OPEN, "a pickaxe still breaks the vein normally");
+  detonate();
+  for (let x = 4; x <= 8; x++) assert.equal(blast.map[at(x, 3)], OPEN, "the third blast shatters the ore");
+  assert.equal(blast.oreBlasts.size, 0, "shattered and mined veins lose their blast counters");
+}
+
+{
+  const field = ["############", "#..........#", "#..........#", "#...P0.....#", "#...00.....#", "############"];
+  const mine = newGame(-1, field);
+  mine.stats = { ...stats, critZone: 0 };
+  mine.crawlOre = 15;
+  mine.oreHp[15] = 9;
+  mine.oreColors[15] = "#45d08f";
+  const from = at(4, 3);
+  const to = at(4, 4);
+  mine.oreBlasts.set(from, 1);
+  hitCell(mine, 4, 3);
+  assert.equal(mine.veinCrawls.size, 0);
+  mine.now += stats.swingMs;
+  hitCell(mine, 4, 3);
+  assert.equal(mine.veinCrawls.get(from)?.to, to, "half-health Arandur warns before it moves");
+  assert.equal(mine.map[from], ORE0 + 15);
+  mine.now += 300;
+  stepVeinCrawls(mine);
+  assert.equal(mine.map[from], STONE);
+  assert.equal(mine.map[to], ORE0 + 15);
+  assert.equal(mine.oreBlasts.get(to), 1, "the blast counter moves with the ore");
+  assert.equal(mine.dmg.get(to)?.d, 6, "the vein carries its cracks");
+  assert.deepEqual(mine.pending.breaks, [{ i: from, s: 2, c: 0, crawlTo: to }]);
+  mine.now += stats.swingMs;
+  hitCell(mine, 4, 4);
+  assert.equal(mine.map[to], OPEN, "the remaining swing breaks the vein in its new spot");
+  assert.deepEqual(mine.pending.breaks[1], { i: to, s: 3, c: 0 });
+
+  loadTrip(mine, { ...testTrip(field), crawledVeins: [from] }, mine.now);
+  for (let n = 0; n < 2; n++) {
+    mine.now += stats.swingMs;
+    hitCell(mine, 4, 3);
+  }
+  assert.equal(mine.veinCrawls.size, 0, "an already moved vein stays put after loading a saved trip");
+}
 
 const vault = newGame(-1, ["############", "#...*......#", "#..........#", "#0000000000#", "############"]);
 

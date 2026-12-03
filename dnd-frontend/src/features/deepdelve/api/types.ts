@@ -35,6 +35,8 @@ export interface Ore {
   lore: string;
   hardness: number;
   value: number;
+  bombHits?: number;
+  crawls?: boolean;
 }
 
 export interface MiningTier {
@@ -126,6 +128,8 @@ export interface MiningConfig {
 export interface MiningTrip {
   depth: number;
   map: string;
+  oreBlasts?: Record<number, number>;
+  crawledVeins?: number[];
   ladders: number[];
   torches: number[];
   holyTorches?: number[];
@@ -219,6 +223,7 @@ export interface Break {
   i: number;
   s: number;
   c: number;
+  crawlTo?: number;
 }
 
 export interface DigRequest {
@@ -255,6 +260,7 @@ export interface DigResult {
   wyrmKills?: number | null;
   torchStock?: number;
   holyTorchStock?: number;
+  bombs?: number;
 }
 
 export interface MiningScore {

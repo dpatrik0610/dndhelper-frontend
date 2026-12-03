@@ -6,7 +6,7 @@ import { breakCell } from "@features/deepdelve/engine/mining";
 import type { Game } from "@features/deepdelve/engine/model";
 import { cellsOf, ELEMENTAL_KIND, isWyrm, liveMonsters } from "@features/deepdelve/engine/monsterKinds";
 import { hurt, warded } from "@features/deepdelve/engine/playerEffects";
-import { BEDROCK, isOpen, MIMIC, OPEN, ORE0, rand, SEAL, T } from "@features/deepdelve/engine/tiles";
+import { BEDROCK, bombHitsOf, isOpen, MIMIC, OPEN, ORE0, rand, SEAL, T } from "@features/deepdelve/engine/tiles";
 
 export const BOMB_RADIUS = 7;
 
@@ -72,6 +72,14 @@ function explode(g: Game, at: number) {
       const i = y * g.W + x;
       const c = g.map[i];
       if (c === OPEN || c === BEDROCK || c === SEAL || c === MIMIC) continue;
+      const required = bombHitsOf(g, c);
+      const hits = (g.oreBlasts.get(i) ?? 0) + 1;
+      if (hits < required) {
+        g.oreBlasts.set(i, hits);
+        burst(g, (x + 0.5) * T, (y + 0.5) * T, "#ffb347", 4);
+        sayOnce(g, "blast-resistant", `Deep ore needs ${required} blasts to shatter. A pickaxe still works.`);
+        continue;
+      }
       breakCell(g, i, null);
     }
   markSeen(g, cx, cy, BOMB_RADIUS + 1);

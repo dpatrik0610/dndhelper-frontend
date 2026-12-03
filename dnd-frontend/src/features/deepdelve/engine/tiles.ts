@@ -51,6 +51,8 @@ export const isOpen = (g: Game, x: number, y: number) => cellAt(g, x, y) === OPE
 
 export const oreOf = (c: number) => (c >= ORE0 && c < ORE0 + 20 ? c - ORE0 : -1);
 
+export const bombHitsOf = (g: Game, cell: number) => g.oreBombHits?.[oreOf(cell)] ?? 1;
+
 export function geodeCenter(g: Game, i: number) {
   if (g.map[i] !== GEODE_SHELL) return i;
   const x = i % g.W;

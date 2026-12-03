@@ -126,6 +126,7 @@ export function applyDigResult({
     resetPending(g);
     g.torchStock = res.torchStock ?? g.torchStock;
     g.holyTorchStock = res.holyTorchStock ?? g.holyTorchStock;
+    g.bombs = res.bombs ?? g.bombs;
     setDepth(res.trip.depth);
     if (broke)
       pushNote({

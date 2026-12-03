@@ -213,6 +213,8 @@ export interface GameSetup {
   hotOre: number;
   shockOre?: number;
   glowOre?: number;
+  crawlOre?: number;
+  oreBombHits?: number[];
   oreColors: string[];
   depths: DepthInfo[];
   stats: MiningStats;
@@ -243,6 +245,9 @@ export interface Game extends GameSetup {
   info: DepthInfo;
   map: Uint8Array;
   dmg: Map<number, { d: number; s: number; c: number; t: number }>;
+  oreBlasts: Map<number, number>;
+  crawledVeins: Set<number>;
+  veinCrawls: Map<number, { to: number; at: number }>;
   ladders: Set<number>;
   torches: Set<number>;
   holyTorches: Set<number>;

@@ -5,7 +5,7 @@ import { drawPos } from "@features/deepdelve/engine/coordinates";
 import { stepEmbers, stepMonsters } from "@features/deepdelve/engine/enemyTurns";
 import { sayOnce, stepEffects } from "@features/deepdelve/engine/feedback";
 import { inTorchlight, lightRadius, markSeen } from "@features/deepdelve/engine/lighting";
-import { splashOf } from "@features/deepdelve/engine/mining";
+import { splashOf, stepVeinCrawls } from "@features/deepdelve/engine/mining";
 import type { Aim, Game, Keys } from "@features/deepdelve/engine/model";
 import { previewTarget, stepPlayer } from "@features/deepdelve/engine/movement";
 import { distanceField } from "@features/deepdelve/engine/navigation";
@@ -21,6 +21,7 @@ export function step(g: Game, dt: number, keys: Keys, aim: Aim) {
   g.now += dt;
   if (g.fainted || g.riding) return stepEffects(g, dt);
   if (!g.asleep && g.now - g.lastInput > AFK_MS) g.asleep = true;
+  stepVeinCrawls(g);
   distanceField(g);
   stepPlayer(g, dt, keys, aim);
   const p2 = g.player;

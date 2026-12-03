@@ -25,6 +25,8 @@ export function startGame(config: MiningConfig, s: MiningState, trip: MiningTrip
       hotOre: config.ores.findIndex((o) => o.key === "flametouchedIron"),
       shockOre: config.ores.findIndex((o) => o.key === "hizagkuur"),
       glowOre: config.ores.findIndex((o) => o.key === "byeshk"),
+      crawlOre: config.ores.findIndex((o) => o.crawls),
+      oreBombHits: config.ores.map((o) => o.bombHits ?? 1),
       oreColors: config.ores.map((o) => o.color),
       depths: config.depths,
       stats: s.stats,

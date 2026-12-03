@@ -33,6 +33,7 @@ import {
 } from "@features/deepdelve/engine/tiles";
 
 export const SHOCK_FUSE_MS = 700;
+const VEIN_CRAWL_MS = 300;
 
 export function hitCell(g: Game, x: number, y: number) {
   const p = g.player;
@@ -117,10 +118,51 @@ function settle(g: Game, struck: number) {
     changed = false;
     for (const [i, e] of g.dmg) {
       const face = i === target ? struck : i;
-      if (e.d < hpOf(g, g.map[i]) || !exposed(g, face % g.W, Math.floor(face / g.W))) continue;
+      if (!exposed(g, face % g.W, Math.floor(face / g.W))) continue;
+      const hp = hpOf(g, g.map[i]);
+      if (e.d < hp) {
+        if (e.d * 2 >= hp) warnVeinCrawl(g, i);
+        continue;
+      }
       breakCell(g, face, e);
       changed = true;
     }
+  }
+}
+
+function warnVeinCrawl(g: Game, i: number) {
+  const ore = oreOf(g.map[i]);
+  if (ore < 0 || ore !== g.crawlOre || g.crawledVeins.has(i) || g.veinCrawls.has(i)) return;
+  const x = i % g.W;
+  const y = Math.floor(i / g.W);
+  const target = [[x, y + 1], [x + 1, y], [x - 1, y], [x, y - 1]].find(([nx, ny]) => cellAt(g, nx, ny) === STONE);
+  if (!target) return;
+  const [nx, ny] = target;
+  g.veinCrawls.set(i, { to: ny * g.W + nx, at: g.now + VEIN_CRAWL_MS });
+  sayOnce(g, "arandur-crawl", "Arandur is crawling! Follow the green seam into the stone.", g.oreColors[ore]);
+}
+
+export function stepVeinCrawls(g: Game) {
+  for (const [from, { to, at }] of g.veinCrawls) {
+    if (g.now < at) continue;
+    g.veinCrawls.delete(from);
+    const ore = oreOf(g.map[from]);
+    const hit = g.dmg.get(from);
+    if (!hit || ore < 0 || ore !== g.crawlOre || g.map[to] !== STONE) continue;
+    g.map[to] = g.map[from];
+    g.map[from] = STONE;
+    g.crawledVeins.add(to);
+    const stoneHit = g.dmg.get(to);
+    g.dmg.set(to, hit);
+    if (stoneHit) g.dmg.set(from, stoneHit);
+    else g.dmg.delete(from);
+    const blasts = g.oreBlasts.get(from);
+    if (blasts !== undefined) {
+      g.oreBlasts.delete(from);
+      g.oreBlasts.set(to, blasts);
+    }
+    g.pending.breaks.push({ i: from, s: hit.s, c: hit.c, crawlTo: to });
+    burst(g, ((to % g.W) + 0.5) * T, (Math.floor(to / g.W) + 0.5) * T, g.oreColors[ore], 9);
   }
 }
 
@@ -148,6 +190,9 @@ export function breakCell(g: Game, face: number, e: { s: number; c: number } | n
   const i = geodeCenter(g, face);
   const c = g.map[i];
   g.dmg.delete(i);
+  g.oreBlasts.delete(i);
+  g.crawledVeins.delete(i);
+  g.veinCrawls.delete(i);
   g.map[i] = OPEN;
   if (c === GEODE) {
     const x = i % g.W;
