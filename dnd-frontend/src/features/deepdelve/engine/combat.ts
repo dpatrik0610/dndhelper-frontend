@@ -159,7 +159,7 @@ export function damageMonster(
   m.flashUntil = g.now + 120;
   if (m.kind === MIMIC_KIND && !fire) {
     if (!byPet) feat(g, "clang");
-    m.stunUntil = g.now + (byPet ? 200 : 450);
+    m.stunUntil = Math.max(m.stunUntil, g.now + (byPet ? 200 : 450));
     say(g, cx, cy - 4, "Clang!", "#c8c0b0", 500);
     g.sfx.push("clang");
     if (!m.petBlocked) {

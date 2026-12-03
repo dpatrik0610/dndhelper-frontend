@@ -1,4 +1,4 @@
-import { MOSS_GUARDIAN_KEY } from "@features/deepdelve/art/pets";
+import { MIMIC_STUN_MS, MOSS_GUARDIAN_KEY } from "@features/deepdelve/art/pets";
 import {
   damageMonster,
   SWORD_CLEAVE_REACH,
@@ -13,6 +13,7 @@ import { sees } from "@features/deepdelve/engine/navigation";
 import { T } from "@features/deepdelve/engine/tiles";
 
 export const PET_LIGHT: Record<string, number> = { moth: 3.5, wisp: 5, fox: 10 };
+export const PET_HOP_MS = 160;
 
 function castMossWard(g: Game, pet: PetActor) {
   const { player: p, stats, now } = g;
@@ -64,7 +65,7 @@ export function stepPet(g: Game, dt: number) {
   if (!foe || g.asleep || g.now < pet.nextAction || Math.abs(pet.px - foe.x) > 1.3 || Math.abs(pet.py - foe.y) > 1.6)
     return;
   pet.nextAction = g.now + 1000;
-  pet.hopUntil = g.now + (pet.art.cleave ? SWORD_SWING_MS : 160);
+  pet.hopUntil = g.now + (pet.art.cleave ? SWORD_SWING_MS : PET_HOP_MS);
   const dmg = pet.art.attackDamage ?? Math.round(3 * 2.4 ** (pet.art.tier - 1));
   const name = pet.art.name;
   if (pet.key === "dragon") {
@@ -75,6 +76,10 @@ export function stepPet(g: Game, dt: number) {
   }
   if (pet.key === "fox") burst(g, (foe.x + 0.5) * T, foe.y * T, "#fff3b0", 6, 1.8);
   if (pet.key === "toad") foe.stunUntil = g.now + 800;
+  if (pet.key === "mimic") {
+    pet.lickTarget = drawPos(foe);
+    foe.stunUntil = Math.max(foe.stunUntil, g.now + MIMIC_STUN_MS);
+  }
   damageMonster(g, foe, dmg, false, name);
   if (pet.art.cleave) {
     impact(g, (foe.x + 0.5) * T, (foe.y + 0.5) * T, "strike", 20, "#a9ddff");

@@ -267,7 +267,7 @@ export function stepMonsters(g: Game, dt: number) {
     stepHolyTorch(g, m, dt);
     if (m.hp <= 0) continue;
     if (isWyrm(m)) {
-      stepWyrm(g, m);
+      if (g.now >= m.stunUntil) stepWyrm(g, m);
       continue;
     }
     if (g.asleep) {

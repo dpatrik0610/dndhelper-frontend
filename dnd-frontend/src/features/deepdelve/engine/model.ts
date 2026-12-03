@@ -147,6 +147,7 @@ export interface PetActor {
   face: 1 | -1;
   nextAction: number;
   hopUntil: number;
+  lickTarget?: { x: number; y: number };
   wardUntil?: number;
 }
 

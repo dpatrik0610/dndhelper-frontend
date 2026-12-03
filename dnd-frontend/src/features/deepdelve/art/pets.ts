@@ -19,6 +19,9 @@ const pad = (rows: string[], w: number) => rows.map((r) => r.padEnd(w, "."));
 
 export const MOSS_GUARDIAN_KEY = "blinkdog";
 
+const MIMIC_ATTACK_DAMAGE = 1800;
+export const MIMIC_STUN_MS = 800;
+
 export const PET_ART: PetArt[] = (
   [
     {
@@ -264,7 +267,8 @@ export const PET_ART: PetArt[] = (
     {
       name: "Pocket Mimic",
       tier: 8,
-      does: "Swallows whatever monsters drop and spits it back out as ore.",
+      attackDamage: MIMIC_ATTACK_DAMAGE,
+      does: `Licks enemies for ${MIMIC_ATTACK_DAMAGE.toLocaleString("en-US")} base damage and stuns them for ${MIMIC_STUN_MS / 1000} seconds on every hit. Doubles the ore from regular monster kills.`,
       pal: {
         x: "#1c1008",
         w: "#6a4420",

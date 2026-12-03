@@ -1,5 +1,6 @@
 import { petSprite, zGlyph } from "@features/deepdelve/art/pets";
 import { SWORD_SWING_MS } from "@features/deepdelve/engine/combat";
+import { PET_HOP_MS } from "@features/deepdelve/engine/companions";
 import { T } from "@features/deepdelve/engine/tiles";
 import type { RenderFrame } from "@features/deepdelve/render/camera";
 import type { CanvasSurface } from "@features/deepdelve/render/canvasSurface";
@@ -33,6 +34,25 @@ export function drawCompanions(frame: RenderFrame, surface: CanvasSurface) {
       ctx.restore();
     } else if (!drawCompanionSprite(ctx, pet.key, pose, x, y, w, h, pet.face < 0)) {
       draw(sprite, x, y, pet.face < 0);
+    }
+    if (swinging && pet.lickTarget) {
+      const startX = x + w / 2 + pet.face * 3;
+      const startY = y + h * 0.65;
+      const reach = calm ? 1 : (pet.hopUntil - g.now) / PET_HOP_MS;
+      const endX = startX + ((pet.lickTarget.x + 0.5) * T + ox - startX) * reach;
+      const endY = startY + ((pet.lickTarget.y + 0.5) * T + oy - startY) * reach;
+      ctx.save();
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(startX, startY);
+      ctx.quadraticCurveTo((startX + endX) / 2, (startY + endY) / 2 + 5 * reach, endX, endY);
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = "#932d49";
+      ctx.stroke();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = "#f07a8a";
+      ctx.stroke();
+      ctx.restore();
     }
   }
 

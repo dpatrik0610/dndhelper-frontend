@@ -4,7 +4,7 @@ import { PET_ART, petSprite } from "@features/deepdelve/art/pets";
 import { at, newGame, run } from "@features/deepdelve/checks/gameFixture";
 import { addMonster } from "@features/deepdelve/engine/actors";
 import { takePending } from "@features/deepdelve/engine/journal";
-import { DUERGAR_KIND, XORN_KIND } from "@features/deepdelve/engine/monsterKinds";
+import { DUERGAR_KIND, MIMIC_KIND, WYRM_KIND, XORN_KIND } from "@features/deepdelve/engine/monsterKinds";
 import { effects, hurt } from "@features/deepdelve/engine/playerEffects";
 
 const g = newGame(0);
@@ -83,6 +83,54 @@ assert.equal(takePending(g)?.kills, 1);
   xorn.nextMove = xorn.nextHit = 1e12;
   run(game, 1000);
   assert.ok(xorn.hp > 1 && xorn.hp < 16, "stone hide reduces the Rock Toad's hit before the finishing-blow check");
+}
+
+{
+  const game = newGame(7);
+  game.depth = 8;
+  const enemy = addMonster(game, 1, 5, 2);
+  enemy.hp = enemy.maxHp = 5000;
+  enemy.nextMove = enemy.nextHit = 1e12;
+  const pet = game.petActor;
+  assert.ok(pet);
+
+  run(game, 600);
+  assert.equal(enemy.hp, 3200, "the Pocket Mimic's first lick deals 1800 damage");
+  assert.equal(Math.round(pet.nextAction - enemy.stunUntil), 200, "the stun lasts 800 ms of the 1000 ms cooldown");
+  assert.deepEqual(pet.lickTarget, { x: 5, y: 2 }, "the lick animation reaches the struck enemy");
+  const firstStun = enemy.stunUntil;
+
+  run(game, 1000);
+  assert.equal(enemy.hp, 1400);
+  assert.ok(enemy.stunUntil > firstStun && enemy.stunUntil > game.now, "every lick reapplies the stun");
+  run(game, 1000);
+  assert.equal(enemy.hp, 1, "the Mimic still leaves the last blow to the player on deep floors");
+}
+
+{
+  const game = newGame(7);
+  const chest = addMonster(game, MIMIC_KIND, 5, 2);
+  chest.nextMove = chest.nextHit = 1e12;
+  run(game, 600);
+  assert.equal(chest.hp, chest.maxHp, "the Chest Mimic is still immune to physical damage");
+  assert.ok(chest.stunUntil > game.now, "the clang does not replace the longer lick stun");
+}
+
+{
+  const game = newGame(7, ["############", "#..........#", "#..........#", "############"]);
+  const wyrm = addMonster(game, WYRM_KIND, 4, 2);
+  wyrm.hp = wyrm.maxHp = 5000;
+  wyrm.awake = true;
+  wyrm.nextSlam = wyrm.nextHit = 1e12;
+
+  run(game, 600);
+  assert.ok(wyrm.stunUntil > game.now);
+  wyrm.windupUntil = game.now;
+  run(game, 16);
+  assert.equal(game.player.hp, game.stats.maxHp, "the stunned Wyrm cannot finish its bite");
+  game.now = wyrm.stunUntil;
+  run(game, 16);
+  assert.ok(game.player.hp < game.stats.maxHp, "the Wyrm resumes attacking once the stun expires");
 }
 
 {
