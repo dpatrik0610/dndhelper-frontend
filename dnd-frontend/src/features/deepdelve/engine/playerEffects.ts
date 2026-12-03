@@ -20,6 +20,8 @@ export const BLESSED_REGEN = 0.02;
 
 export const GLOW_BOOST = 1.5;
 
+export const mossWardLeft = (g: Game) => (g.camp || g.fainted ? 0 : (g.petActor?.wardUntil ?? 0) - g.now);
+
 export function effects(g: Game): { key: EffectKey; left: number }[] {
   const p = g.player;
   const now = blessingNow(g);
@@ -35,7 +37,11 @@ export function effects(g: Game): { key: EffectKey; left: number }[] {
         ["root", p.rootUntil],
         ["dim", g.dimUntil],
       ];
-  return [...blessings, ...hazards.map(([key, until]) => ({ key, left: until - g.now }))].filter(
+  return [
+    ...blessings,
+    ...hazards.map(([key, until]) => ({ key, left: until - g.now })),
+    { key: "mossWard" as const, left: mossWardLeft(g) },
+  ].filter(
     ({ left }) => left > 0,
   );
 }
@@ -121,6 +127,7 @@ export function hurt(g: Game, amount: number, color = "#ff5a4a", element?: "fire
         (g.pet?.key === "owlbear" ? 0.7 : 1) *
         (1 - g.stats.armor) *
         (blessed(g, "shield") ? 1 - SHIELD_CUT : 1) *
+        (mossWardLeft(g) > 0 ? 0.5 : 1) *
         (resisted ? 0.5 : 1),
     ),
   );

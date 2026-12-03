@@ -1,3 +1,4 @@
+import { MOSS_GUARDIAN_KEY } from "@features/deepdelve/art/pets";
 import {
   damageMonster,
   SWORD_CLEAVE_REACH,
@@ -5,13 +6,33 @@ import {
   SWORD_SWING_MS,
 } from "@features/deepdelve/engine/combat";
 import { drawPos } from "@features/deepdelve/engine/coordinates";
-import { burst, impact } from "@features/deepdelve/engine/feedback";
-import type { Game, Monster } from "@features/deepdelve/engine/model";
+import { burst, impact, say } from "@features/deepdelve/engine/feedback";
+import type { Game, Monster, PetActor } from "@features/deepdelve/engine/model";
 import { DUERGAR_KIND, exposedWormPart, liveMonsters } from "@features/deepdelve/engine/monsterKinds";
 import { sees } from "@features/deepdelve/engine/navigation";
 import { T } from "@features/deepdelve/engine/tiles";
 
 export const PET_LIGHT: Record<string, number> = { moth: 3.5, wisp: 5, fox: 10 };
+
+function castMossWard(g: Game, pet: PetActor) {
+  const { player: p, stats, now } = g;
+  if (g.camp || g.asleep || g.fainted || now < pet.nextAction || p.hp > stats.maxHp * 0.85) return;
+
+  pet.nextAction = now + 8000;
+  pet.wardUntil = now + 4000;
+  pet.hopUntil = now + 400;
+  const x = (p.x + 0.5) * T;
+  const color = "#8ff0b2";
+  say(g, x, (p.y - 1.5) * T, "Moss Ward", color);
+  burst(g, x, (p.y - 0.5) * T, color, 12);
+
+  if (now < p.poisonUntil) return;
+  const heal = Math.min(stats.maxHp - p.hp, Math.round(stats.maxHp * 0.15));
+  p.hp += heal;
+  say(g, x, (p.y - 1.5) * T, `+${heal}`, color, 900);
+  impact(g, x, (p.y + 1) * T - 1, "heal", 18, color);
+  g.sfx.push("potion");
+}
 
 export function stepPet(g: Game, dt: number) {
   const pet = g.petActor;
@@ -19,7 +40,8 @@ export function stepPet(g: Game, dt: number) {
   const p = g.player;
   const pos = drawPos(p);
   const fly = !!pet.art.fly && !g.asleep;
-  const foes = liveMonsters(g);
+  const guardian = pet.key === MOSS_GUARDIAN_KEY;
+  const foes = guardian ? [] : liveMonsters(g);
   const visible = (m: Monster) =>
     m.wormBody ? exposedWormPart(g, drawPos(m)) : m.kind !== DUERGAR_KIND || Math.abs(m.x - p.x) <= 2;
   const foe = foes
@@ -38,9 +60,10 @@ export function stepPet(g: Game, dt: number) {
   pet.py += (ty - pet.py) * k;
   if (Math.abs(dx) > 0.05) pet.face = dx < 0 ? -1 : 1;
   if (foe) pet.face = foe.x < pet.px ? -1 : 1;
-  if (!foe || g.asleep || g.now < pet.nextHit || Math.abs(pet.px - foe.x) > 1.3 || Math.abs(pet.py - foe.y) > 1.6)
+  if (guardian) return castMossWard(g, pet);
+  if (!foe || g.asleep || g.now < pet.nextAction || Math.abs(pet.px - foe.x) > 1.3 || Math.abs(pet.py - foe.y) > 1.6)
     return;
-  pet.nextHit = g.now + 1000;
+  pet.nextAction = g.now + 1000;
   pet.hopUntil = g.now + (pet.art.cleave ? SWORD_SWING_MS : 160);
   const dmg = pet.art.attackDamage ?? Math.round(3 * 2.4 ** (pet.art.tier - 1));
   const name = pet.art.name;

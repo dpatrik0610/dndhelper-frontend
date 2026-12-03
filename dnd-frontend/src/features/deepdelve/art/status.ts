@@ -2,16 +2,24 @@ import { type Grid, raster } from "@features/deepdelve/art/pixel";
 import { BLESSINGS, YULETIDE_BLESSING } from "@features/deepdelve/domain/story";
 import type { EffectKey } from "@features/deepdelve/engine/model";
 
+const SHIELD_ROWS = ["..xxxx..", ".xbbbbx.", "xbBbbbbx", "xbBbbbbx", "xbbbbbbx", ".xbbbbx.", "..xbbx..", "...xx..."];
+
 export const EFFECT_ART: Record<EffectKey, { name: string; does: string; color: string; grid: Grid }> = {
   shield: {
     name: BLESSINGS.shield.name,
     does: BLESSINGS.shield.blurb,
     color: "#8ab0ff",
-    grid: raster(["..xxxx..", ".xbbbbx.", "xbBbbbbx", "xbBbbbbx", "xbbbbbbx", ".xbbbbx.", "..xbbx..", "...xx..."], {
+    grid: raster(SHIELD_ROWS, {
       x: "#2a3050",
       b: "#6a8ad8",
       B: "#c8e0ff",
     }),
+  },
+  mossWard: {
+    name: "Moss Ward",
+    does: "The Moss Guardian's ward halves incoming damage.",
+    color: "#8ff0b2",
+    grid: raster(SHIELD_ROWS, { x: "#214238", b: "#4b9b77", B: "#bfffd1" }),
   },
   regen: {
     name: BLESSINGS.regen.name,

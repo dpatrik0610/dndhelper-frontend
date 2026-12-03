@@ -43,7 +43,7 @@ export function createPlayer(x: number, y: number, hp: number): Player {
 }
 
 export function createPetActor(pet: Game["pet"], x: number, y: number): Game["petActor"] {
-  return pet ? { ...pet, px: x - 1, py: y, face: 1, nextHit: 0, hopUntil: 0 } : null;
+  return pet ? { ...pet, px: x - 1, py: y, face: 1, nextAction: 0, hopUntil: 0 } : null;
 }
 
 export function place(g: Game, x: number) {

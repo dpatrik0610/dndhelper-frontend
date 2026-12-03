@@ -5,6 +5,7 @@ import { at, newGame, run } from "@features/deepdelve/checks/gameFixture";
 import { addMonster } from "@features/deepdelve/engine/actors";
 import { takePending } from "@features/deepdelve/engine/journal";
 import { DUERGAR_KIND, XORN_KIND } from "@features/deepdelve/engine/monsterKinds";
+import { effects, hurt } from "@features/deepdelve/engine/playerEffects";
 
 const g = newGame(0);
 
@@ -82,4 +83,47 @@ assert.equal(takePending(g)?.kills, 1);
   xorn.nextMove = xorn.nextHit = 1e12;
   run(game, 1000);
   assert.ok(xorn.hp > 1 && xorn.hp < 16, "stone hide reduces the Rock Toad's hit before the finishing-blow check");
+}
+
+{
+  const game = newGame(6);
+  const enemy = addMonster(game, 1, 5, 2);
+  enemy.nextMove = enemy.nextHit = 1e12;
+  assert.equal(game.petActor?.art.name, "Moss Guardian", "existing Blink Dog ownership equips the Guardian");
+  run(game, 1000);
+  assert.equal(enemy.hp, enemy.maxHp, "the Guardian stays out of combat");
+  assert.deepEqual(effects(game), [], "the Guardian saves its ward at full health");
+
+  hurt(game, 4);
+  run(game, 16);
+  assert.equal(game.player.hp, 19, "the ward restores 15% of max health");
+  assert.deepEqual(effects(game), [{ key: "mossWard", left: 4000 }]);
+  hurt(game, 8);
+  assert.equal(game.player.hp, 15, "the active ward halves incoming damage");
+
+  game.now += 4000;
+  assert.deepEqual(effects(game), [], "the ward expires after four seconds");
+  hurt(game, 8);
+  run(game, 16);
+  assert.equal(game.player.hp, 7, "the Guardian waits for its cooldown even when health is low");
+
+  game.now += 4000;
+  game.player.lastHurt = game.now;
+  run(game, 16);
+  assert.equal(game.player.hp, 10, "the Guardian casts again after eight seconds");
+}
+
+{
+  const game = newGame(6);
+  hurt(game, 6);
+  game.asleep = true;
+  run(game, 16);
+  assert.equal(game.player.hp, 14);
+  assert.deepEqual(effects(game), [], "the Guardian stays idle while the player sleeps");
+
+  game.asleep = false;
+  game.player.poisonUntil = game.player.nextPoison = game.now + 2000;
+  run(game, 16);
+  assert.equal(game.player.hp, 14, "poison blocks the heal");
+  assert.ok(effects(game).some(({ key }) => key === "mossWard"), "the Guardian still shields a poisoned player");
 }

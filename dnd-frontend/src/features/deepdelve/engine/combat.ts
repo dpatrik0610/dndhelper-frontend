@@ -251,9 +251,7 @@ export function attack(g: Game, m: Monster) {
   p.comboUntil = g.now + COMBO_MS;
   const heavy = p.combo >= 3;
   let dmg = crit ? critHit(g.stats) : g.stats.power;
-  const pet = g.petActor;
-  if (crit && pet?.key === "blinkdog" && Math.abs(pet.px - m.x) < 2) dmg *= 1.5;
-  if (crit && pet?.key === "fox") {
+  if (crit && g.petActor?.key === "fox") {
     dmg *= 1.25;
     burst(g, (m.x + 0.5) * T, m.y * T, "#fff3b0", 10, 2);
   }

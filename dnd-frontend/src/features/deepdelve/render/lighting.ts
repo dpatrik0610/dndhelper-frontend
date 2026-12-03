@@ -1,7 +1,7 @@
 import { hex } from "@features/deepdelve/art/pixel";
 import { CAMP } from "@features/deepdelve/engine/camp";
 import { LIFT_LIGHT, torchRange } from "@features/deepdelve/engine/lighting";
-import { blessed, BLESSING_KEYS } from "@features/deepdelve/engine/playerEffects";
+import { blessed, BLESSING_KEYS, mossWardLeft } from "@features/deepdelve/engine/playerEffects";
 import { OPEN, ORE0, T } from "@features/deepdelve/engine/tiles";
 import { trapCycle } from "@features/deepdelve/engine/traps";
 import { landmarkLights } from "@features/deepdelve/render/buildings/landmarks";
@@ -88,7 +88,8 @@ export function drawLights(frame: RenderFrame, surface: CanvasSurface, dwarf: Dw
     const margin = fx.radius * 1.5 + 30;
     if (x >= -margin && y >= -margin && x <= VW + margin && y <= VH + margin) drawImpact(ctx, fx, x, y, g.now, calm);
   }
-  for (const status of BLESSING_KEYS) if (blessed(g, status)) drawStatus(ctx, status, headX, feet, fxNow);
+  for (const status of BLESSING_KEYS)
+    if (blessed(g, status) || (status === "shield" && mossWardLeft(g) > 0)) drawStatus(ctx, status, headX, feet, fxNow);
   if (!g.camp && !g.fainted) {
     if (g.now < p.rootUntil) drawStatus(ctx, "root", headX, feet, fxNow);
     if (g.now < p.chilledUntil) drawStatus(ctx, "chill", headX, feet, fxNow);

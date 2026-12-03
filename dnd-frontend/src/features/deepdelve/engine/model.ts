@@ -145,8 +145,9 @@ export interface PetActor {
   px: number;
   py: number;
   face: 1 | -1;
-  nextHit: number;
+  nextAction: number;
   hopUntil: number;
+  wardUntil?: number;
 }
 
 export interface Particle {
@@ -293,4 +294,4 @@ export interface Game extends GameSetup {
   feats: Record<string, number>;
 }
 
-export type EffectKey = "poison" | "burn" | "slow" | "chill" | "grab" | "root" | "dim" | Blessing;
+export type EffectKey = "poison" | "burn" | "slow" | "chill" | "grab" | "root" | "dim" | "mossWard" | Blessing;
