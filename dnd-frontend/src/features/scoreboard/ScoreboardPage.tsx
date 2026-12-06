@@ -108,6 +108,7 @@ export default function ScoreboardPage() {
               <div className={styles.listHead}>
                 <span className={styles.eyebrow}>#</span>
                 <span className={styles.eyebrow}>Player</span>
+                <span className={`${styles.eyebrow} ${styles.time}`}>Avg. time</span>
                 <span className={styles.eyebrow}>Caught</span>
               </div>
               {scores!.map((s, i) => {
@@ -123,6 +124,9 @@ export default function ScoreboardPage() {
                         <span className={styles.nameText}>{s.username}</span>
                         {s.username === me && <span className={styles.you}>You</span>}
                       </div>
+                    </div>
+                    <div className={styles.time}>
+                      {s.averageCatchTimeMs == null ? "—" : `${Math.round(s.averageCatchTimeMs).toLocaleString()} ms`}
                     </div>
                     <div className={styles.total}>
                       {s.total}

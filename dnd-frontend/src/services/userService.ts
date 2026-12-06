@@ -29,6 +29,7 @@ export interface CritterScore {
   username: string;
   total: number;
   caught: CritterCounts;
+  averageCatchTimeMs: number | null;
 }
 
 /** Claims the server's current critter spawn: the new score row if this user was first, null if it was already gone. */
