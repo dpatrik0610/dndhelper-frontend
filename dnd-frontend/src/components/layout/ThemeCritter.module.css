@@ -45,6 +45,29 @@
   animation: goldFlash 1.6s ease-out forwards;
 }
 
+.prank {
+  position: fixed;
+  z-index: 1000;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 10px 16px;
+  border: 2px dashed #7c3aed;
+  border-radius: 12px;
+  background: #fef08a;
+  color: #3b0764;
+  font-weight: 800;
+  text-align: center;
+  box-shadow: 0 4px 16px #0005;
+  animation: prankWobble 0.35s ease-in-out infinite alternate;
+  pointer-events: none;
+}
+
+@keyframes prankWobble {
+  from { rotate: -1deg; }
+  to { rotate: 1deg; }
+}
+
 @keyframes goldFlash {
   15% { opacity: 1; }
   40% { opacity: 0.35; }

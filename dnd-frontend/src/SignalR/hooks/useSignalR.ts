@@ -20,6 +20,11 @@ import type { MusicState } from "@appTypes/Music";
 import { useMusicStore } from "@store/music/musicStore";
 import { getMusicState } from "@services/musicService";
 
+const enableCritterDecoys = (connection: HubConnection) =>
+  connection.invoke("EnableCritterDecoys").catch((error) => {
+    console.debug("Critter decoy support registration failed", error);
+  });
+
 interface SignalRMessage {
   id: string;
   content: string;
@@ -151,6 +156,7 @@ export const useSignalR = () => {
 
     newConnection.onreconnected((connectionId) => {
       console.debug("SignalR Reconnected!", connectionId);
+      void enableCritterDecoys(newConnection);
       setIsConnected(true);
 
       const music = useMusicStore.getState();
@@ -175,6 +181,7 @@ export const useSignalR = () => {
       if (newConnection.state === "Disconnected") {
         try {
           await newConnection.start();
+          void enableCritterDecoys(newConnection);
           console.debug("SignalR Connected!");
           setIsConnected(true);
         } catch (err) {
@@ -182,6 +189,7 @@ export const useSignalR = () => {
           setIsConnected(false);
         }
       } else if (newConnection.state === "Connected") {
+        void enableCritterDecoys(newConnection);
         setIsConnected(true);
       }
     };

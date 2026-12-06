@@ -172,11 +172,12 @@ interface VisitProps {
   critter: Critter;
   golden: boolean;
   spawnId: string;
+  spawnedAt: number;
   takenBy: string | null;
   onDone: () => void;
 }
 
-function Visit({ critter, golden, spawnId, takenBy, onDone }: VisitProps) {
+function Visit({ critter, golden, spawnId, spawnedAt, takenBy, onDone }: VisitProps) {
   const rootRef = useRef<HTMLButtonElement>(null);
   const bodyRef = useRef<HTMLSpanElement>(null);
   const flight = useRef<Animation | null>(null);
@@ -227,7 +228,7 @@ function Visit({ critter, golden, spawnId, takenBy, onDone }: VisitProps) {
   const catchIt = () => {
     if (gone) return;
     setClicked(true);
-    catchCritter(critter.name, spawnId)
+    catchCritter(critter.name, spawnId, Math.max(0, Math.round(performance.now() - spawnedAt)))
       .then(setResult)
       .catch(() => setResult(null));
   };
@@ -261,29 +262,72 @@ function Visit({ critter, golden, spawnId, takenBy, onDone }: VisitProps) {
   );
 }
 
+interface DecoyProps {
+  critter: Critter;
+  spawnId: string;
+  spawnedAt: number;
+  onDone: () => void;
+}
+
+function CritterDecoy({ critter, spawnId, spawnedAt, onDone }: DecoyProps) {
+  useEffect(() => {
+    const timer = window.setTimeout(onDone, 30_000);
+    return () => window.clearTimeout(timer);
+  }, [onDone]);
+
+  return (
+    // Keep an invisible catch target in the DOM so auto-clickers can reveal themselves.
+    <button
+      type="button"
+      hidden
+      aria-label={`Catch the ${critter.name.toLowerCase()}`}
+      tabIndex={-1}
+      onClick={() =>
+        void catchCritter(critter.name, spawnId, Math.max(0, Math.round(performance.now() - spawnedAt))).catch(() => {})
+      }
+    />
+  );
+}
+
 export function ThemeCritter({ theme }: { theme: SidebarThemeVariant }) {
   const { connection } = useSignalRConnection();
-  const [spawn, setSpawn] = useState<{ id: string; golden: boolean } | null>(null);
+  const [spawn, setSpawn] = useState<{ id: string; golden: boolean; decoy: boolean; receivedAt: number } | null>(null);
+  const [prankUntil, setPrankUntil] = useState(0);
   const critter = spawn?.golden ? GOLDEN_CRITTERS[theme] : CRITTERS[theme];
   const [taken, setTaken] = useState<{ spawnId: string; username: string } | null>(null);
 
   useEffect(() => {
     if (!connection) return;
-    const onSpawned = (id: string, golden = false) => {
-      if (!document.hidden) setSpawn({ id, golden });
+    const onSpawned = (id: string, golden = false, decoy = false) => {
+      if (!document.hidden) setSpawn({ id, golden, decoy, receivedAt: performance.now() });
     };
     const onCaught = (id: string, username: string) => setTaken({ spawnId: id, username });
+    const onPrank = () => setPrankUntil(Date.now() + 8_000);
     connection.on("CritterSpawned", onSpawned);
     connection.on("CritterCaught", onCaught);
+    connection.on("CritterPrank", onPrank);
     return () => {
       connection.off("CritterSpawned", onSpawned);
       connection.off("CritterCaught", onCaught);
+      connection.off("CritterPrank", onPrank);
     };
   }, [connection]);
 
   useEffect(() => {
+    if (!prankUntil) return;
+    const timer = window.setTimeout(() => setPrankUntil(0), Math.max(0, prankUntil - Date.now()));
+    return () => window.clearTimeout(timer);
+  }, [prankUntil]);
+
+  useEffect(() => {
     if (!import.meta.env.DEV) return;
-    const test = (e: Event) => setSpawn({ id: `test-${Date.now()}`, golden: (e as CustomEvent).detail !== false });
+    const test = (e: Event) =>
+      setSpawn({
+        id: `test-${Date.now()}`,
+        golden: (e as CustomEvent).detail !== false,
+        decoy: false,
+        receivedAt: performance.now(),
+      });
     window.addEventListener("critter-test", test);
     return () => window.removeEventListener("critter-test", test);
   }, []);
@@ -291,15 +335,23 @@ export function ThemeCritter({ theme }: { theme: SidebarThemeVariant }) {
   // Stable so the flight animation isn't restarted on re-render.
   const [end] = useState(() => () => setSpawn(null));
 
-  if (!critter || spawn === null) return null;
+  if (!critter) return null;
+  const prank = prankUntil > Date.now() ? <div className={s.prank} aria-live="polite">🪿 The critters have filed a complaint. Please touch grass. 🪿</div> : null;
+  if (spawn === null) return prank;
+  if (spawn.decoy) {
+    return <>{prank}<CritterDecoy key={spawn.id} critter={critter} spawnId={spawn.id} spawnedAt={spawn.receivedAt} onDone={end} /></>;
+  }
+
   return (
     <>
+      {prank}
       {spawn.golden && <div key={`flash-${spawn.id}`} className={s.goldFlash} />}
       <Visit
         key={spawn.id}
         critter={critter}
         golden={spawn.golden}
         spawnId={spawn.id}
+        spawnedAt={spawn.receivedAt}
         takenBy={taken?.spawnId === spawn.id ? taken.username : null}
         onDone={end}
       />
