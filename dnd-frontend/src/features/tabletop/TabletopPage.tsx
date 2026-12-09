@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from "react";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from "react";
 import { useNavigate, useParams } from "react-router";
 import {
   ActionIcon,
@@ -20,6 +20,7 @@ import {
 } from "@mantine/core";
 import {
   IconArrowLeft,
+  IconAperture,
   IconCheck,
   IconCopy,
   IconChevronDown,
@@ -67,39 +68,54 @@ export default function TabletopPage() {
   const { code } = useParams();
   const joinCode = code?.trim().toUpperCase();
   useTabletopHub(joinCode);
+  if (!joinCode) return <TabletopLobby />;
+  return <TabletopSession key={joinCode} />;
+}
+
+function TabletopSession() {
   const session = useTabletopStore((s) => s.session);
   const joinError = useTabletopStore((s) => s.joinError);
+  const setJoinError = useTabletopStore((s) => s.setJoinError);
+  const [assetsReady, setAssetsReady] = useState(false);
+  const markAssetsReady = useCallback(() => setAssetsReady(true), []);
 
-  if (!joinCode) return <TabletopLobby />;
-  if (!session) return <Splash error={joinError} />;
-  return <TableView />;
+  useEffect(() => {
+    if (assetsReady || joinError) return;
+    const timeout = window.setTimeout(() => {
+      setJoinError(session
+        ? "The table didn't finish loading. Go back to the lobby and try again."
+        : "Couldn't connect to the table. Check your connection and try again.");
+    }, 20_000);
+    return () => window.clearTimeout(timeout);
+  }, [assetsReady, joinError, session, setJoinError]);
+
+  return (
+    <>
+      {joinError ? <Splash error={joinError} /> : session ? <TableView onBoardReady={markAssetsReady} /> : null}
+      {!joinError && <TabletopPreloader ready={assetsReady} />}
+    </>
+  );
 }
 
 function Splash({ error }: { error: string | null }) {
   const navigate = useNavigate();
+  if (!error) return null;
   return (
     <div className="tt-root tt-center">
-      {error ? (
-        <Stack align="center" gap="sm" className="tt-glass tt-card">
-          <Title order={4}>Couldn't join the table</Title>
-          <Text c="dimmed" ta="center">
-            {error}
-          </Text>
-          <Button variant="light" onClick={() => navigate("/table")}>
-            Back to lobby
-          </Button>
-        </Stack>
-      ) : (
-        <Stack align="center" gap="xs">
-          <Loader color="violet" />
-          <Text c="dimmed">Joining table…</Text>
-        </Stack>
-      )}
+      <Stack align="center" gap="sm" className="tt-glass tt-card">
+        <Title order={4}>Couldn't join the table</Title>
+        <Text c="dimmed" ta="center">
+          {error}
+        </Text>
+        <Button variant="light" onClick={() => navigate("/table")}>
+          Back to lobby
+        </Button>
+      </Stack>
     </div>
   );
 }
 
-function TableView() {
+function TableView({ onBoardReady }: { onBoardReady: () => void }) {
   const isMobile = useIsMobile();
   const [sideOpen, setSideOpen] = useState(!isMobile);
   const [chatOpen, setChatOpen] = useState(false);
@@ -108,6 +124,7 @@ function TableView() {
   const dmView = useDmView();
   const campaignId = useTabletopStore((s) => s.session!.campaignId);
   const chatUnread = useChatStore((s) => s.unread);
+  const hasSnapshot = useTabletopStore((s) => !!s.snapshot);
   const visitCampaign = useCampaignStore((s) => s.visit);
   const selectedCampaignId = useCampaignStore((s) => s.selectedId);
   // Here the chat lives in the side panel; the floating chat stays off on the table.
@@ -115,6 +132,9 @@ function TableView() {
   useEffect(() => {
     if (selectedCampaignId !== campaignId) void visitCampaign(campaignId);
   }, [campaignId, selectedCampaignId, visitCampaign]);
+  useEffect(() => {
+    if (hasSnapshot) onBoardReady();
+  }, [hasSnapshot, onBoardReady]);
   useShortcuts(dmView);
 
   return (
@@ -169,6 +189,48 @@ function TableView() {
       {isDm && <TokenDialogs />}
       <TokenProfileModal />
       <TokenImageViewer />
+    </div>
+  );
+}
+
+function TabletopPreloader({ ready }: { ready: boolean }) {
+  const navigate = useNavigate();
+  const startedAt = useRef(performance.now());
+  const [leaving, setLeaving] = useState(false);
+  const [visible, setVisible] = useState(true);
+  useEffect(() => {
+    if (!ready) return;
+    const minimumWait = Math.max(0, 1600 - (performance.now() - startedAt.current));
+    const fade = window.setTimeout(() => setLeaving(true), minimumWait);
+    return () => window.clearTimeout(fade);
+  }, [ready]);
+  useEffect(() => {
+    if (!leaving) return;
+    const duration = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 900;
+    const hide = window.setTimeout(() => setVisible(false), duration + 100);
+    return () => window.clearTimeout(hide);
+  }, [leaving]);
+  if (!visible) return null;
+  return (
+    <div className={`tt-preloader${leaving ? " is-leaving" : ""}`} aria-busy={!leaving} onTransitionEnd={(event) => {
+      if (event.target === event.currentTarget && event.propertyName === "opacity") setVisible(false);
+    }}>
+      <Tooltip label="Back to table lobby" position="right">
+        <ActionIcon className="tt-preloader-back" variant="subtle" color="gray" onClick={() => navigate("/table")} aria-label="Back to table lobby">
+          <IconArrowLeft size={19} />
+        </ActionIcon>
+      </Tooltip>
+      <div className="tt-preloader-grid" aria-hidden="true" />
+      <div className="tt-preloader-content">
+        <div className="tt-preloader-mark" aria-hidden="true">
+          <span className="tt-preloader-orbit-path orbit-path-a"><i className="tt-preloader-orbit" /></span>
+          <span className="tt-preloader-orbit-path orbit-path-b"><i className="tt-preloader-orbit" /></span>
+          <IconAperture className="tt-preloader-icon" size={42} stroke={1.3} />
+        </div>
+        <Title order={1} className="tt-preloader-title">Loading Virtual Tabletop</Title>
+        <div className="tt-preloader-progress" role="progressbar" aria-label="Loading tabletop" aria-valuemin={0} aria-valuemax={100} aria-valuetext="Preparing the table"><span /></div>
+        <div className="tt-preloader-status" aria-hidden="true"><i /><i /><i /></div>
+      </div>
     </div>
   );
 }
