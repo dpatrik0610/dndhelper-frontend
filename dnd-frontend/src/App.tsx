@@ -305,7 +305,7 @@ function AppRoutes() {
 
       {listening && musicCampaignId && (
         <Suspense fallback={null}>
-          <MusicPlayer key={musicCampaignId} />
+          <MusicPlayer key={musicCampaignId} tabletop={isTableRoute} />
         </Suspense>
       )}
     </AppShell>
