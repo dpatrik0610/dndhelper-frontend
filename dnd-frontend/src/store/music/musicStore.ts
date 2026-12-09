@@ -17,7 +17,9 @@ interface MusicStore {
   state: MusicState | null;
   library: MusicLibrary | null;
   listening: boolean;
+  playerExpanded: boolean;
   setListening: (on: boolean) => void;
+  setPlayerExpanded: (expanded: boolean) => void;
   open: (campaignId: string | null) => Promise<void>;
   receive: (campaignId: string, state: MusicState) => void;
   loadLibrary: () => Promise<void>;
@@ -28,6 +30,7 @@ export const useMusicStore = create<MusicStore>((set, get) => ({
   state: null,
   library: null,
   listening: readListening(),
+  playerExpanded: false,
 
   setListening: (on) => {
     try {
@@ -35,8 +38,10 @@ export const useMusicStore = create<MusicStore>((set, get) => ({
     } catch {
       void 0;
     }
-    set({ listening: on });
+    set({ listening: on, ...(on ? {} : { playerExpanded: false }) });
   },
+
+  setPlayerExpanded: (playerExpanded) => set({ playerExpanded }),
 
   open: async (campaignId) => {
     if (get().campaignId === campaignId) return;

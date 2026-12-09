@@ -34,6 +34,8 @@ export default function MusicPlayer({ tabletop = false }: { tabletop?: boolean }
   const cid = useMusicCampaign();
   const s = useMusicStore((st) => st.state);
   const setListening = useMusicStore((st) => st.setListening);
+  const playerExpanded = useMusicStore((st) => st.playerExpanded);
+  const setPlayerExpanded = useMusicStore((st) => st.setPlayerExpanded);
   const userId = useCurrentUserId() ?? "";
   const isDm = useCanDriveMusic();
   const serverNow = useServerClock(cid);
@@ -79,7 +81,10 @@ export default function MusicPlayer({ tabletop = false }: { tabletop?: boolean }
   const [queueOpen, setQueueOpen] = useState(false);
   useEffect(() => {
     setTabletopExpanded(false);
-    if (!tabletop) return;
+    if (!tabletop) {
+      setPlayerExpanded(false);
+      return;
+    }
     dragged.current = false;
     const align = () => {
       if (dragged.current) return;
@@ -109,7 +114,11 @@ export default function MusicPlayer({ tabletop = false }: { tabletop?: boolean }
       resizeObserver?.disconnect();
       window.removeEventListener("resize", align);
     };
-  }, [tabletop]);
+  }, [tabletop, setPlayerExpanded]);
+
+  useEffect(() => {
+    if (tabletop) setTabletopExpanded(playerExpanded);
+  }, [playerExpanded, tabletop]);
 
   const savePrefs = (next: Partial<Prefs>) =>
     setPrefs((p) => {
@@ -422,7 +431,12 @@ export default function MusicPlayer({ tabletop = false }: { tabletop?: boolean }
   );
   const dockButtons = (
     <>
-      <button type="button" className="sb-icon-btn is-small" onClick={() => (tabletop ? setTabletopExpanded(false) : savePrefs({ collapsed: true }))} aria-expanded={tabletop ? tabletopExpanded : !prefs.collapsed} aria-label="Fold the player away" title="Fold away">
+      <button type="button" className="sb-icon-btn is-small" onClick={() => {
+        if (tabletop) {
+          setTabletopExpanded(false);
+          setPlayerExpanded(false);
+        } else savePrefs({ collapsed: true });
+      }} aria-expanded={tabletop ? tabletopExpanded : !prefs.collapsed} aria-label="Fold the player away" title="Fold away">
         <Icon name="down" />
       </button>
       <button type="button" className="sb-icon-btn is-small" onClick={() => setListening(false)} aria-label="Stop listening" title="Stop listening">
@@ -492,7 +506,7 @@ export default function MusicPlayer({ tabletop = false }: { tabletop?: boolean }
       ))}
       {s && (track || ambience) && (
         <div className={`sb-float${tabletop ? " is-tabletop" : ""}`} style={tabletop ? { left: tabletopPosition.x, top: tabletopPosition.y } : undefined}>
-          <VoteCard s={s} me={userId} isDm={isDm} serverNow={serverNow} onVote={(id, yes) => run(() => music.vote(cid, id, yes))} />
+          {s && <VoteCard s={s} me={userId} isDm={isDm} serverNow={serverNow} onVote={(id, yes) => run(() => music.vote(cid, id, yes))} />}
 
           {collapsed ? (
             <button
@@ -501,7 +515,10 @@ export default function MusicPlayer({ tabletop = false }: { tabletop?: boolean }
               className={`sb-mini ${track ? "" : "is-teal"}`}
               onClick={() => {
                 if (dragged.current) return;
-                tabletop ? setTabletopExpanded(true) : savePrefs({ collapsed: false });
+                if (tabletop) {
+                  setTabletopExpanded(true);
+                  setPlayerExpanded(true);
+                } else savePrefs({ collapsed: false });
               }}
               onPointerDown={tabletop ? startDrag : undefined}
               onPointerMove={tabletop ? moveDrag : undefined}
@@ -589,8 +606,7 @@ export default function MusicPlayer({ tabletop = false }: { tabletop?: boolean }
               {listenButton("Tap to hear the table’s music")}
               {errorLine}
             </div>
-          ) : (
-            ambience && (
+          ) : ambience && (
               <div ref={setDock} className="sb-dock is-ambience" role="region" aria-label="The table’s ambience">
                 <div className="sb-dock-head">
                 {tabletop && <button type="button" className="sb-drag-handle" aria-label="Move music player; use arrow keys to nudge" onPointerDown={startDrag} onPointerMove={moveDrag} onPointerUp={endDrag} onPointerCancel={endDrag} onKeyDown={nudgePlayer}>⠿</button>}
@@ -626,7 +642,6 @@ export default function MusicPlayer({ tabletop = false }: { tabletop?: boolean }
                 {listenButton("Tap to hear the table’s ambience")}
                 {errorLine}
               </div>
-            )
           )}
 
           {collapsed && needsTap && sounding && (
@@ -634,6 +649,20 @@ export default function MusicPlayer({ tabletop = false }: { tabletop?: boolean }
               <Icon name="play" size={14} /> Tap to hear the music
             </button>
           )}
+        </div>
+      )}
+      {tabletop && tabletopExpanded && !track && !ambience && (
+        <div className="sb-float is-tabletop" style={{ left: tabletopPosition.x, top: tabletopPosition.y }}>
+          <section className="sb-dock is-ambience" aria-label="The table’s music">
+            <div className="sb-dock-head">
+              <div className="sb-dock-what">
+                <span className="sb-eyebrow">Silence at the table</span>
+                <span className="sb-dock-title">Nothing playing</span>
+                <span className="sb-dock-artist">The player will show music and ambience when they start.</span>
+              </div>
+              {dockButtons}
+            </div>
+          </section>
         </div>
       )}
       {s && track && queueOpen && !collapsed && <Setlist s={s} cid={cid} isDm={isDm} run={run} onClose={() => setQueueOpen(false)} />}

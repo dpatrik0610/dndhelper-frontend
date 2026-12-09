@@ -10,6 +10,7 @@ import {
   Group,
   Indicator,
   Loader,
+  Menu,
   Modal,
   Stack,
   Tabs,
@@ -21,6 +22,7 @@ import {
   IconArrowLeft,
   IconCheck,
   IconCopy,
+  IconChevronDown,
   IconListNumbers,
   IconMessageCircle,
   IconMusic,
@@ -320,16 +322,44 @@ function ChatWindow({ children, onClose }: { children: ReactNode; onClose: () =>
 function MusicButton() {
   const canDrive = useCanDriveMusic();
   const playing = useMusicStore((s) => !!s.state && ((s.state.playing && !!s.state.track) || !!s.state.ambience));
+  const playerExpanded = useMusicStore((s) => s.playerExpanded);
+  const setPlayerExpanded = useMusicStore((s) => s.setPlayerExpanded);
+  const setListening = useMusicStore((s) => s.setListening);
   const [open, setOpen] = useState(false);
   const isMobile = useIsMobile();
-  if (!canDrive) return null;
   return (
     <>
-      <Tooltip label="Bardify · manage music">
-        <ActionIcon variant={playing ? "light" : "subtle"} color={playing ? "violet" : "gray"} onClick={() => setOpen(true)} aria-label="Manage music">
-          <IconMusic size={18} />
-        </ActionIcon>
-      </Tooltip>
+      <Group gap={0} wrap="nowrap">
+        <Tooltip label={playerExpanded ? "Fold music player" : "Open music player"}>
+          <ActionIcon
+            variant={playing || playerExpanded ? "light" : "subtle"}
+            color={playing || playerExpanded ? "violet" : "gray"}
+            onClick={() => {
+              if (playerExpanded) setPlayerExpanded(false);
+              else {
+                setListening(true);
+                setPlayerExpanded(true);
+              }
+            }}
+            aria-label={playerExpanded ? "Fold music player" : "Open music player"}
+            aria-pressed={playerExpanded}
+          >
+            <IconMusic size={18} />
+          </ActionIcon>
+        </Tooltip>
+        {canDrive && (
+          <Menu position="bottom-end" offset={8} withArrow shadow="md" withinPortal classNames={{ dropdown: "tt-menu", item: "tt-menu-item", itemSection: "tt-menu-icon" }}>
+            <Menu.Target>
+              <ActionIcon size="sm" variant="subtle" color="gray" aria-label="More music options">
+                <IconChevronDown size={14} />
+              </ActionIcon>
+            </Menu.Target>
+            <Menu.Dropdown>
+              <Menu.Item leftSection={<IconMusic size={16} />} onClick={() => setOpen(true)}>Open Bardify</Menu.Item>
+            </Menu.Dropdown>
+          </Menu>
+        )}
+      </Group>
       <Modal
         opened={open}
         onClose={() => setOpen(false)}
