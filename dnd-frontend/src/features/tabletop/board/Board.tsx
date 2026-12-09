@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type DragEvent, type PointerEvent as ReactPointerEvent } from "react";
+import { IconSkull } from "@tabler/icons-react";
 import { useTabletopStore } from "@store/tabletop/tabletopStore";
 import { useCurrentUserId } from "@store/auth/authSelectors";
 import type { AoeKind, AoeTemplate, FxKind, GridSettings, TableLayer, TableStroke, TableToken } from "@appTypes/Tabletop";
@@ -46,6 +47,16 @@ function thin(points: number[]): number[] {
   for (let i = 0; i < points.length; i += step * 2) out.push(points[i], points[i + 1]);
   out.push(points[points.length - 2], points[points.length - 1]);
   return out;
+}
+
+let tokenTextContext: CanvasRenderingContext2D | null | undefined;
+
+function measureTokenName(name: string, fontSize: number) {
+  if (typeof document === "undefined") return name.length * fontSize * 0.7;
+  tokenTextContext ??= document.createElement("canvas").getContext("2d");
+  if (!tokenTextContext) return name.length * fontSize * 0.7;
+  tokenTextContext.font = `600 ${fontSize}px Inter, "Plus Jakarta Sans", system-ui, sans-serif`;
+  return tokenTextContext.measureText(name).width;
 }
 
 interface DraftOptions {
@@ -902,14 +913,19 @@ function TokenView({
     .slice(0, 2)
     .toUpperCase();
   const prop = token.layer === "Map";
+  const down =
+    !prop &&
+    (token.health === "Down" ||
+      token.effects.some((effect) => effect.label.toLowerCase() === "down") ||
+      (!redact && token.maxHp > 0 && token.hp <= 0));
   const hpRatio = !redact && !prop && token.maxHp > 0 ? Math.max(0, Math.min(1, token.hp / token.maxHp)) : null;
   const ac = token.effectiveAc ?? token.ac;
   const ring = Math.max(2, r * 0.1);
   const label = Math.max(10, grid.cellSize * 0.18);
   const nameY = r + ring + label * 1.4;
   const acScale = Math.max(16, Math.min(20, label * 1.5)) / 24;
-  const nameWidth = token.name.length * label * 0.58;
-  const acGap = 4;
+  const nameWidth = measureTokenName(token.name, label);
+  const acGap = Math.max(6, label * 0.45);
   const labelWidth = nameWidth + (!redact && !prop ? acGap + 24 * acScale : 0);
 
   return (
@@ -917,6 +933,13 @@ function TokenView({
     <g className={`tt-token${dragging ? " dragging" : ""}`} style={{ transform: `translate(${pos.x}px, ${pos.y}px)` }}>
       <g className={`tt-token-body${token.layer === "Dm" ? " dm" : ""}`}>
         {current && <circle r={r + ring * 2.2} className="tt-token-turn" strokeWidth={ring} />}
+        {current && (
+          <g transform={`translate(0 ${-r - ring * 2.5})`}>
+            <g className="tt-token-turn-arrow">
+              <path d="M0 11 -8 2h4v-9h8v9h4z" />
+            </g>
+          </g>
+        )}
         <circle r={r} fill={token.color} />
         {image ? (
           <>
@@ -978,6 +1001,17 @@ function TokenView({
                 <text x="12" y="15" className="tt-token-ac-text">{ac}</text>
               </g>
             )}
+          </g>
+        )}
+        {down && (
+          <g transform={`translate(0 ${nameY + 13})`}>
+            <g className="tt-token-down">
+              <title>{`${token.name} is down`}</title>
+              <circle r={8} className="tt-token-down-bg" />
+              <svg x={-7} y={-7} width={14} height={14} viewBox="0 0 24 24">
+                <IconSkull size={14} color="#fff1f2" />
+              </svg>
+            </g>
           </g>
         )}
       </g>

@@ -114,14 +114,58 @@
 
 .tt-token-turn {
   fill: none;
-  stroke: var(--tt-gold);
-  filter: drop-shadow(0 0 6px rgba(245, 196, 81, 0.8));
+  stroke: #ffe083;
+  filter: drop-shadow(0 0 9px rgba(245, 196, 81, 1));
   animation: tt-pulse 1.6s ease-in-out infinite;
+}
+
+.tt-token-turn-arrow {
+  animation: tt-turn-bob 0.9s ease-in-out infinite alternate;
+}
+
+.tt-token-turn-arrow path {
+  fill: #ffe083;
+  stroke: #16120a;
+  stroke-width: 1.5px;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 0 5px rgba(245, 196, 81, 0.9));
 }
 
 @keyframes tt-pulse {
   50% {
     stroke-opacity: 0.45;
+  }
+}
+
+@keyframes tt-turn-bob {
+  to { transform: translateY(3px); }
+}
+
+.tt-token-down-bg {
+  fill: #991b1b;
+  stroke: #fff1f2;
+  stroke-width: 1.5px;
+}
+
+.tt-token-down svg {
+  overflow: visible;
+}
+
+.tt-token-down {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: tt-down-bob 1s ease-in-out infinite alternate;
+}
+
+@keyframes tt-down-bob {
+  to { transform: translateY(-3px) scale(1.08); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tt-token-turn,
+  .tt-token-turn-arrow,
+  .tt-token-down {
+    animation: none;
   }
 }
 
