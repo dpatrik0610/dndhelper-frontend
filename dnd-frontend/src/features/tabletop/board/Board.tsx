@@ -927,8 +927,10 @@ function TokenView({
   const nameWidth = measureTokenName(token.name, label);
   const acGap = Math.max(6, label * 0.45);
   const labelWidth = nameWidth + (!redact && !prop ? acGap + 24 * acScale : 0);
-  const hpBarWidth = r * 2;
+  const hpBarWidth = r * 2.2;
   const hpBarHeight = Math.max(5, r * 0.18);
+  const hpBarY = nameY + label * 1.2;
+  const downBadgeRadius = Math.max(8, label * 0.68);
 
   return (
     // CSS transform (not the attribute) so moves by other people slide smoothly.
@@ -995,7 +997,7 @@ function TokenView({
           </g>
         )}
         {hpRatio !== null && (
-          <g transform={`translate(${-hpBarWidth / 2} ${nameY + label * 0.95})`}>
+          <g transform={`translate(${-hpBarWidth / 2} ${hpBarY})`}>
             <rect width={hpBarWidth} height={hpBarHeight} rx={hpBarHeight / 2} className="tt-token-hp-bg" />
             <rect
               width={hpBarWidth * hpRatio}
@@ -1007,11 +1009,17 @@ function TokenView({
           </g>
         )}
         {down && (
-          <g transform={`translate(${r * 0.72} ${r * 0.68})`}>
+          <g transform={`translate(0 ${hpBarY + hpBarHeight + label * 1.15})`}>
             <g className="tt-token-down">
               <title>{`${token.name} is down`}</title>
-              <circle r={11} className="tt-token-down-bg" />
-              <IconSkull x={-9} y={-9} width={18} height={18} color="#fff1f2" />
+              <circle r={downBadgeRadius} className="tt-token-down-bg" />
+              <IconSkull
+                x={-downBadgeRadius * 0.7}
+                y={-downBadgeRadius * 0.7}
+                width={downBadgeRadius * 1.4}
+                height={downBadgeRadius * 1.4}
+                color="#fff1f2"
+              />
             </g>
           </g>
         )}
