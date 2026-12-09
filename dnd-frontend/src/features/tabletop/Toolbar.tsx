@@ -1,14 +1,19 @@
-import { ActionIcon, ColorInput, ColorSwatch, Group, SegmentedControl, SimpleGrid, Slider, Stack, Text, Tooltip, UnstyledButton } from "@mantine/core";
-import { IconArrowBackUp } from "@tabler/icons-react";
+import { ActionIcon, ColorInput, ColorSwatch, Group, Menu, SegmentedControl, SimpleGrid, Slider, Stack, Text, Tooltip, UnstyledButton } from "@mantine/core";
+import { IconArrowBackUp, IconCheck, IconStack2 } from "@tabler/icons-react";
 import { useDmView, useTabletopStore } from "@store/tabletop/tabletopStore";
 import type { AoeKind, FxKind } from "@appTypes/Tabletop";
 import { tabletop } from "./useTabletopHub";
-import { DRAW_COLORS as COLORS, FX, TOOLS, fxShape } from "./tools";
+import { DRAW_COLORS as COLORS, FX, LAYERS, TOOLS, fxShape } from "./tools";
 import { FxView } from "./board/Effects";
+
+const MENU_CLASSES = { dropdown: "tt-menu", item: "tt-menu-item", itemSection: "tt-menu-icon", divider: "tt-menu-divider" };
 
 /** Left tool rail, with the active tool's options beside it. */
 export function Toolbar() {
   const isDm = useDmView();
+  const session = useTabletopStore((s) => s.session);
+  const playerView = useTabletopStore((s) => s.playerView);
+  const activeLayer = useTabletopStore((s) => s.activeLayer);
   const tool = useTabletopStore((s) => s.tool);
   const set = useTabletopStore((s) => s.set);
 
@@ -29,6 +34,23 @@ export function Toolbar() {
             </ActionIcon>
           </Tooltip>
         ))}
+        {session?.isDm && !playerView && (
+          <Menu position="right-start" offset={8} withArrow shadow="md" withinPortal classNames={MENU_CLASSES}>
+            <Menu.Target>
+              <ActionIcon size="lg" variant="subtle" color="gray" aria-label={`Choose layer: ${activeLayer}`}>
+                <IconStack2 size={20} />
+              </ActionIcon>
+            </Menu.Target>
+            <Menu.Dropdown>
+              <Menu.Label className="tt-menu-label">Layers</Menu.Label>
+              {LAYERS.map(({ layer, icon: LayerIcon, label, hint }) => (
+                <Menu.Item key={layer} leftSection={<LayerIcon size={16} />} rightSection={activeLayer === layer ? <IconCheck size={15} /> : null} onClick={() => set({ activeLayer: layer })} title={hint}>
+                  {label}
+                </Menu.Item>
+              ))}
+            </Menu.Dropdown>
+          </Menu>
+        )}
       </Stack>
       {tool === "draw" && <DrawOptions />}
       {tool === "template" && <TemplateOptions />}

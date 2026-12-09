@@ -11,7 +11,6 @@ import {
   Indicator,
   Loader,
   Modal,
-  SegmentedControl,
   Stack,
   Tabs,
   Text,
@@ -37,7 +36,6 @@ import { useMusicStore } from "@store/music/musicStore";
 import { useChatStore } from "@store/chat/chatStore";
 import { useChatHub } from "@features/chat/chatHub";
 import { initiativeOrder, useDmView, useTabletopStore } from "@store/tabletop/tabletopStore";
-import type { TableLayer } from "@appTypes/Tabletop";
 import { useIsMobile } from "@hooks/useIsMobile";
 import { Board } from "./board/Board";
 import { TabletopLobby } from "./TabletopLobby";
@@ -46,7 +44,7 @@ import { TableEffects } from "./TableEffects";
 import { SearchButton } from "@components/search/GlobalSearch";
 import { JoinCombat } from "./JoinCombat";
 import { Toolbar } from "./Toolbar";
-import { LAYERS, TOOLS } from "./tools";
+import { TOOLS } from "./tools";
 import { InitiativePanel } from "./panels/InitiativePanel";
 import { InventoryButton } from "./panels/InventoryModal";
 import { NotesButton } from "./panels/NotesModal";
@@ -186,7 +184,6 @@ function TopBar({ sideOpen, chatOpen, onToggleSide, onToggleChat }: { sideOpen: 
   const connected = useTabletopStore((s) => s.connected);
   const chatUnread = useChatStore((s) => s.unread);
   const turn = useTabletopStore((s) => s.snapshot!.turn);
-  const activeLayer = useTabletopStore((s) => s.activeLayer);
   const playerView = useTabletopStore((s) => s.playerView);
   const set = useTabletopStore((s) => s.set);
   const encounter = useTabletopStore((s) => s.snapshot!.encounter);
@@ -249,23 +246,6 @@ function TopBar({ sideOpen, chatOpen, onToggleSide, onToggleChat }: { sideOpen: 
         <MusicButton />
         <InventoryButton />
         <NotesButton />
-        {session.isDm && !playerView && (
-          <SegmentedControl
-            size="xs"
-            value={activeLayer}
-            onChange={(layer) => set({ activeLayer: layer as TableLayer })}
-            className="tt-layers"
-            data={LAYERS.map(({ layer, icon: LayerIcon, label, hint }) => ({
-              value: layer,
-              label: (
-                <span className="tt-layer-label" title={hint}>
-                  <LayerIcon size={14} />
-                  <span className="tt-hide-mobile">{label}</span>
-                </span>
-              ),
-            }))}
-          />
-        )}
         {session.isDm && (
           <Tooltip label={playerView ? "Back to DM view" : "See what players see"}>
             <ActionIcon
