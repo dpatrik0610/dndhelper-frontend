@@ -110,9 +110,18 @@
 
 .tt-token-turn {
   fill: none;
-  stroke: #ffe083;
-  filter: drop-shadow(0 0 9px rgba(245, 196, 81, 1));
-  animation: tt-pulse 1.6s ease-in-out infinite;
+  stroke: rgba(255, 224, 131, 0.72);
+  filter: drop-shadow(0 0 7px rgba(245, 196, 81, 0.75));
+}
+
+.tt-token-turn-aura {
+  fill: none;
+  stroke: rgba(255, 224, 131, 0.7);
+  stroke-width: 2px;
+  filter: drop-shadow(0 0 7px rgba(245, 196, 81, 0.6));
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: tt-turn-aura 1.8s ease-out infinite;
 }
 
 .tt-token-turn-arrow {
@@ -133,10 +142,9 @@
   stroke-linejoin: round;
 }
 
-@keyframes tt-pulse {
-  50% {
-    stroke-opacity: 0.45;
-  }
+@keyframes tt-turn-aura {
+  from { transform: scale(1); stroke-opacity: 0.62; }
+  to { transform: scale(1.42); stroke-opacity: 0; }
 }
 
 @keyframes tt-turn-bob {
@@ -145,15 +153,15 @@
 
 @media (prefers-reduced-motion: reduce) {
   .tt-token-turn,
-  .tt-token-turn-arrow {
+  .tt-token-turn-arrow,
+  .tt-token-turn-aura {
     animation: none;
   }
 }
 
 .tt-token-orbit {
-  fill: #111827;
-  stroke-width: 1.75px;
-  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.7));
+  stroke-width: 1.25px;
+  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.75));
 }
 
 .tt-token-ac-shield {

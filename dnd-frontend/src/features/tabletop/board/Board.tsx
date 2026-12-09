@@ -1,5 +1,24 @@
 import { useEffect, useRef, useState, type DragEvent, type PointerEvent as ReactPointerEvent } from "react";
-import { IconSkull, IconSparkles } from "@tabler/icons-react";
+import {
+  IconArrowDown,
+  IconBan,
+  IconBattery,
+  IconBiohazard,
+  IconBolt,
+  IconBoltOff,
+  IconEarOff,
+  IconEyeOff,
+  IconGhost,
+  IconHandGrab,
+  IconHeart,
+  IconLink,
+  IconMoonStars,
+  IconMountain,
+  IconMoodWrrr,
+  IconSkull,
+  IconSparkles,
+  type TablerIcon,
+} from "@tabler/icons-react";
 import { useTabletopStore } from "@store/tabletop/tabletopStore";
 import { useCurrentUserId } from "@store/auth/authSelectors";
 import type { AoeKind, AoeTemplate, FxKind, GridSettings, TableLayer, TableStroke, TableToken } from "@appTypes/Tabletop";
@@ -35,6 +54,38 @@ type Gesture =
   | { kind: "fogBrush"; points: number[] };
 
 const MAX_COORDS = 1000; // server cap for strokes and fog brushes
+
+const CONDITION_STYLES: Record<string, { Icon: TablerIcon; color: string }> = {
+  blinded: { Icon: IconEyeOff, color: "#94a3b8" },
+  charmed: { Icon: IconHeart, color: "#f472b6" },
+  deafened: { Icon: IconEarOff, color: "#64748b" },
+  frightened: { Icon: IconMoodWrrr, color: "#a78bfa" },
+  grappled: { Icon: IconHandGrab, color: "#f59e0b" },
+  incapacitated: { Icon: IconBan, color: "#fb7185" },
+  invisible: { Icon: IconGhost, color: "#67e8f9" },
+  paralyzed: { Icon: IconBoltOff, color: "#38bdf8" },
+  petrified: { Icon: IconMountain, color: "#a8a29e" },
+  poisoned: { Icon: IconBiohazard, color: "#a3e635" },
+  prone: { Icon: IconArrowDown, color: "#fb923c" },
+  restrained: { Icon: IconLink, color: "#f97316" },
+  stunned: { Icon: IconBolt, color: "#facc15" },
+  unconscious: { Icon: IconMoonStars, color: "#818cf8" },
+  exhaustion: { Icon: IconBattery, color: "#d97706" },
+};
+
+const CUSTOM_EFFECT_COLORS = ["#22d3ee", "#fb7185", "#a3e635", "#c084fc", "#fbbf24", "#60a5fa", "#f472b6"];
+
+function conditionKey(label: string) {
+  return label.trim().toLowerCase().split(/[:(]/, 1)[0].trim();
+}
+
+function effectStyle(label: string) {
+  const key = conditionKey(label);
+  const known = CONDITION_STYLES[key];
+  if (known) return known;
+  const hash = [...key].reduce((value, char) => value * 31 + char.charCodeAt(0), 0);
+  return { Icon: IconSparkles, color: CUSTOM_EFFECT_COLORS[Math.abs(hash) % CUSTOM_EFFECT_COLORS.length] };
+}
 
 const tokenRadius = (t: TableToken, grid: GridSettings) => t.size * grid.cellSize * 0.42;
 const samePoint = (a: Pt, b: Pt) => Math.abs(a.x - b.x) < 0.5 && Math.abs(a.y - b.y) < 0.5;
@@ -916,7 +967,7 @@ function TokenView({
   const down =
     !prop &&
     (token.health === "Down" ||
-      token.effects.some((effect) => effect.label.toLowerCase() === "down") ||
+      token.effects.some((effect) => conditionKey(effect.label) === "down") ||
       (!redact && token.maxHp > 0 && token.hp <= 0));
   const hpRatio = !redact && !prop && token.maxHp > 0 ? Math.max(0, Math.min(1, token.hp / token.maxHp)) : null;
   const ac = token.effectiveAc ?? token.ac;
@@ -935,25 +986,29 @@ function TokenView({
   const hpRingColor = hpRatio !== null
     ? hpRatio >= 0.8 ? "#34d399" : hpRatio >= 0.5 ? "#fbbf24" : hpRatio >= 0.25 ? "#fdba74" : "#f87171"
     : token.health === "Healthy" ? "#34d399" : token.health === "Wounded" ? "#fbbf24" : token.health === "Bloodied" ? "#fdba74" : "#64748b";
-  const badges: { id: string; kind: "down" | "effect"; title: string; color: string }[] = [];
-  if (down) badges.push({ id: "down", kind: "down", title: `${token.name} is down`, color: "#fb7185" });
+  const badges: { id: string; kind: "down" | "effect"; title: string; color: string; Icon: TablerIcon }[] = [];
+  if (down) badges.push({ id: "down", kind: "down", title: `${token.name} is down`, color: "#fb7185", Icon: IconSkull });
   if (!prop) {
     badges.push(...token.effects
-      .filter((effect) => effect.label.trim().toLowerCase() !== "down")
-      .map((effect) => ({
-        id: effect.id,
-        kind: "effect" as const,
-        title: `${token.name}: ${effect.label}${effect.remaining === null ? "" : `, ${effect.remaining} rounds remaining`}`,
-        color: "#c084fc",
-      })));
+      .filter((effect) => conditionKey(effect.label) !== "down")
+      .map((effect) => {
+        const style = effectStyle(effect.label);
+        return {
+          id: effect.id,
+          kind: "effect" as const,
+          title: `${token.name}: ${effect.label}${effect.remaining === null ? "" : `, ${effect.remaining} rounds remaining`}`,
+          color: style.color,
+          Icon: style.Icon,
+        };
+      }));
   }
   const badgeRadius = Math.max(6, Math.min(8, label * 0.55));
-  const badgeStep = Math.PI * 1.5 / (badges.length + 1);
   const orbitRadius = badges.length
-    ? Math.max(r + (hasHpRing ? hpRingRadius - r + hpRingWidth / 2 : 0) + badgeRadius + 4, (badgeRadius * 2 + 4) / (2 * Math.sin(badgeStep / 2)))
+    ? r + (hasHpRing ? hpRingRadius - r + hpRingWidth / 2 : 0) + badgeRadius + 4
     : 0;
+  const badgeStep = badges.length > 1 ? 2 * Math.asin(Math.min(1, (badgeRadius * 2 + 3) / (2 * orbitRadius))) : 0;
   const orbitBadges = badges.map((badge, index) => {
-    const angle = Math.PI * 0.75 + badgeStep * (index + 1);
+    const angle = -Math.PI / 2 + (index - (badges.length - 1) / 2) * badgeStep;
     return { badge, x: Math.cos(angle) * orbitRadius, y: Math.sin(angle) * orbitRadius };
   });
   const nameY = Math.max(nameYBase, ...orbitBadges.map(({ y }) => y + badgeRadius + label * 0.65));
@@ -963,7 +1018,12 @@ function TokenView({
     // CSS transform (not the attribute) so moves by other people slide smoothly.
     <g className={`tt-token${dragging ? " dragging" : ""}`} style={{ transform: `translate(${pos.x}px, ${pos.y}px)` }}>
       <g className={`tt-token-body${token.layer === "Dm" ? " dm" : ""}`}>
-        {current && <circle r={r + ring * 2.2} className="tt-token-turn" strokeWidth={ring} />}
+        {current && (
+          <>
+            <circle r={r + ring * 2.2} className="tt-token-turn" strokeWidth={ring} />
+            <circle r={r + ring * 2.2} className="tt-token-turn-aura" />
+          </>
+        )}
         <circle r={r} fill={token.color} />
         {image ? (
           <>
@@ -1035,15 +1095,20 @@ function TokenView({
         )}
         {orbitBadges.map(({ badge, x, y }) => {
           const iconSize = badgeRadius * 1.3;
+          const Icon = badge.Icon;
           return (
             <g key={badge.id} transform={`translate(${x} ${y})`}>
               <title>{badge.title}</title>
-              <circle r={badgeRadius} className={`tt-token-orbit tt-token-orbit-${badge.kind}`} style={{ stroke: badge.color }} />
-              {badge.kind === "down" ? (
-                <IconSkull x={-iconSize / 2} y={-iconSize / 2} width={iconSize} height={iconSize} color="#fff1f2" />
-              ) : (
-                <IconSparkles x={-iconSize / 2} y={-iconSize / 2} width={iconSize} height={iconSize} color={badge.color} />
-              )}
+              <circle
+                r={badgeRadius}
+                className={`tt-token-orbit tt-token-orbit-${badge.kind}`}
+                fill={badge.color}
+                fillOpacity={0.16}
+                stroke={badge.color}
+                pointerEvents="visiblePainted"
+                cursor="help"
+              />
+              <Icon x={-iconSize / 2} y={-iconSize / 2} width={iconSize} height={iconSize} color={badge.color} strokeWidth={1.8} pointerEvents="none" />
             </g>
           );
         })}
