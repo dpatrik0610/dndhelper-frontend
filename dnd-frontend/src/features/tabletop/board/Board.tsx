@@ -903,8 +903,14 @@ function TokenView({
     .toUpperCase();
   const prop = token.layer === "Map";
   const hpRatio = !redact && !prop && token.maxHp > 0 ? Math.max(0, Math.min(1, token.hp / token.maxHp)) : null;
+  const ac = token.effectiveAc ?? token.ac;
   const ring = Math.max(2, r * 0.1);
   const label = Math.max(10, grid.cellSize * 0.18);
+  const nameY = r + ring + label * 1.4;
+  const acScale = Math.max(16, Math.min(20, label * 1.5)) / 24;
+  const nameWidth = token.name.length * label * 0.58;
+  const acGap = 4;
+  const labelWidth = nameWidth + (!redact && !prop ? acGap + 24 * acScale : 0);
 
   return (
     // CSS transform (not the attribute) so moves by other people slide smoothly.
@@ -961,9 +967,18 @@ function TokenView({
           </g>
         )}
         {!prop && (
-          <text className="tt-token-name" y={r + ring + label * 1.4} fontSize={label}>
-            {token.name}
-          </text>
+          <g transform={`translate(${-labelWidth / 2} 0)`}>
+            <text className="tt-token-name" x={nameWidth / 2} y={nameY} fontSize={label}>
+              {token.name}
+            </text>
+            {!redact && (
+              <g transform={`translate(${nameWidth + acGap} ${nameY - 15 * acScale}) scale(${acScale})`}>
+                <title>{`${token.name} armor class ${ac}`}</title>
+                <path d="M12 1 22 5v7c0 6-4 10-10 12C6 22 2 18 2 12V5z" className="tt-token-ac-shield" />
+                <text x="12" y="15" className="tt-token-ac-text">{ac}</text>
+              </g>
+            )}
+          </g>
         )}
       </g>
     </g>
