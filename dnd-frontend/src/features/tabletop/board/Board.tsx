@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type DragEvent, type PointerEvent as ReactPointerEvent } from "react";
-import { IconSkull } from "@tabler/icons-react";
+import { IconSkull, IconSparkles } from "@tabler/icons-react";
 import { useTabletopStore } from "@store/tabletop/tabletopStore";
 import { useCurrentUserId } from "@store/auth/authSelectors";
 import type { AoeKind, AoeTemplate, FxKind, GridSettings, TableLayer, TableStroke, TableToken } from "@appTypes/Tabletop";
@@ -922,15 +922,42 @@ function TokenView({
   const ac = token.effectiveAc ?? token.ac;
   const ring = Math.max(2, r * 0.1);
   const label = Math.max(10, grid.cellSize * 0.18);
-  const nameY = r + ring + label * 1.4;
+  const nameYBase = r + ring + label * 1.4;
   const acScale = Math.max(16, Math.min(20, label * 1.5)) / 24;
   const nameWidth = measureTokenName(token.name, label);
   const acGap = Math.max(6, label * 0.45);
   const labelWidth = nameWidth + (!redact && !prop ? acGap + 24 * acScale : 0);
-  const hpBarWidth = r * 2.2;
-  const hpBarHeight = Math.max(5, r * 0.18);
-  const hpBarY = nameY + label * 1.2;
-  const downBadgeRadius = Math.max(8, label * 0.68);
+  const hasHpRing = !prop && (hpRatio !== null || Boolean(token.health));
+  const hpRingRadius = r + ring * 1.05;
+  const hpRingWidth = Math.max(2, ring * 0.8);
+  const hpCircumference = 2 * Math.PI * hpRingRadius;
+  const tempHpRatio = !redact && !prop && token.maxHp > 0 ? Math.min(1, Math.max(0, token.tempHp / token.maxHp)) : 0;
+  const hpRingColor = hpRatio !== null
+    ? hpRatio >= 0.8 ? "#34d399" : hpRatio >= 0.5 ? "#fbbf24" : hpRatio >= 0.25 ? "#fdba74" : "#f87171"
+    : token.health === "Healthy" ? "#34d399" : token.health === "Wounded" ? "#fbbf24" : token.health === "Bloodied" ? "#fdba74" : "#64748b";
+  const badges: { id: string; kind: "down" | "effect"; title: string; color: string }[] = [];
+  if (down) badges.push({ id: "down", kind: "down", title: `${token.name} is down`, color: "#fb7185" });
+  if (!prop) {
+    badges.push(...token.effects
+      .filter((effect) => effect.label.trim().toLowerCase() !== "down")
+      .map((effect) => ({
+        id: effect.id,
+        kind: "effect" as const,
+        title: `${token.name}: ${effect.label}${effect.remaining === null ? "" : `, ${effect.remaining} rounds remaining`}`,
+        color: "#c084fc",
+      })));
+  }
+  const badgeRadius = Math.max(6, Math.min(8, label * 0.55));
+  const badgeStep = Math.PI * 1.5 / (badges.length + 1);
+  const orbitRadius = badges.length
+    ? Math.max(r + (hasHpRing ? hpRingRadius - r + hpRingWidth / 2 : 0) + badgeRadius + 4, (badgeRadius * 2 + 4) / (2 * Math.sin(badgeStep / 2)))
+    : 0;
+  const orbitBadges = badges.map((badge, index) => {
+    const angle = Math.PI * 0.75 + badgeStep * (index + 1);
+    return { badge, x: Math.cos(angle) * orbitRadius, y: Math.sin(angle) * orbitRadius };
+  });
+  const nameY = Math.max(nameYBase, ...orbitBadges.map(({ y }) => y + badgeRadius + label * 0.65));
+  const turnArrowY = -Math.max(r + ring * 2.5, orbitRadius + badgeRadius + 11);
 
   return (
     // CSS transform (not the attribute) so moves by other people slide smoothly.
@@ -966,22 +993,60 @@ function TokenView({
           strokeWidth={ring}
           strokeDasharray={token.layer === "Dm" ? `${ring * 3} ${ring * 2}` : undefined}
         />
+        {hasHpRing && (
+          <g transform="rotate(-90)">
+            <title>{hpRatio !== null ? `${token.name} hit points ${token.hp} of ${token.maxHp}` : `${token.name}: ${token.health}`}</title>
+            <circle r={hpRingRadius} fill="none" stroke="#111827" strokeWidth={hpRingWidth} />
+            {hpRatio !== null ? hpRatio > 0 && (
+              <circle
+                r={hpRingRadius}
+                fill="none"
+                stroke={hpRingColor}
+                strokeWidth={hpRingWidth}
+                strokeLinecap="round"
+                strokeDasharray={`${hpCircumference} ${hpCircumference}`}
+                strokeDashoffset={hpCircumference * (1 - hpRatio)}
+                style={{ transition: "stroke-dashoffset 400ms cubic-bezier(0.4, 0, 0.2, 1)" }}
+              />
+            ) : (
+              <circle r={hpRingRadius} fill="none" stroke={hpRingColor} strokeWidth={hpRingWidth} />
+            )}
+            {tempHpRatio > 0 && (
+              <circle
+                r={hpRingRadius}
+                fill="none"
+                stroke="#fbbf24"
+                strokeWidth={hpRingWidth}
+                strokeLinecap="round"
+                strokeDasharray={`${hpCircumference} ${hpCircumference}`}
+                strokeDashoffset={hpCircumference * (1 - tempHpRatio)}
+                style={{ transition: "stroke-dashoffset 400ms cubic-bezier(0.4, 0, 0.2, 1)" }}
+              />
+            )}
+          </g>
+        )}
         {current && (
-          <g transform={`translate(0 ${-r - ring * 2.5})`} className="tt-token-turn-arrow-position">
+          <g transform={`translate(0 ${turnArrowY})`} className="tt-token-turn-arrow-position">
             <g className="tt-token-turn-arrow">
               <circle r={9} />
               <path d="M-2 -5h4v6h4L0 7-6 1h4z" />
             </g>
           </g>
         )}
-        {!prop && token.effects.length > 0 && (
-          <g transform={`translate(${r * 0.74} ${-r * 0.74})`}>
-            <circle r={Math.max(7, r * 0.28)} className="tt-token-badge" />
-            <text className="tt-token-badge-text" fontSize={Math.max(8, r * 0.3)} dy="0.35em">
-              {token.effects.length}
-            </text>
-          </g>
-        )}
+        {orbitBadges.map(({ badge, x, y }) => {
+          const iconSize = badgeRadius * 1.3;
+          return (
+            <g key={badge.id} transform={`translate(${x} ${y})`}>
+              <title>{badge.title}</title>
+              <circle r={badgeRadius} className={`tt-token-orbit tt-token-orbit-${badge.kind}`} style={{ stroke: badge.color }} />
+              {badge.kind === "down" ? (
+                <IconSkull x={-iconSize / 2} y={-iconSize / 2} width={iconSize} height={iconSize} color="#fff1f2" />
+              ) : (
+                <IconSparkles x={-iconSize / 2} y={-iconSize / 2} width={iconSize} height={iconSize} color={badge.color} />
+              )}
+            </g>
+          );
+        })}
         {!prop && (
           <g transform={`translate(${-labelWidth / 2} 0)`}>
             <text className="tt-token-name" x={nameWidth / 2} y={nameY} fontSize={label}>
@@ -994,33 +1059,6 @@ function TokenView({
                 <text x="12" y="15" className="tt-token-ac-text">{ac}</text>
               </g>
             )}
-          </g>
-        )}
-        {hpRatio !== null && (
-          <g transform={`translate(${-hpBarWidth / 2} ${hpBarY})`}>
-            <rect width={hpBarWidth} height={hpBarHeight} rx={hpBarHeight / 2} className="tt-token-hp-bg" />
-            <rect
-              width={hpBarWidth * hpRatio}
-              height={hpBarHeight}
-              rx={hpBarHeight / 2}
-              fill={hpRatio > 0.5 ? "#4ade80" : hpRatio > 0.25 ? "#facc15" : "#f87171"}
-              className="tt-token-hp"
-            />
-          </g>
-        )}
-        {down && (
-          <g transform={`translate(0 ${hpBarY + hpBarHeight + label * 1.15})`}>
-            <g className="tt-token-down">
-              <title>{`${token.name} is down`}</title>
-              <circle r={downBadgeRadius} className="tt-token-down-bg" />
-              <IconSkull
-                x={-downBadgeRadius * 0.7}
-                y={-downBadgeRadius * 0.7}
-                width={downBadgeRadius * 1.4}
-                height={downBadgeRadius * 1.4}
-                color="#fff1f2"
-              />
-            </g>
           </g>
         )}
       </g>

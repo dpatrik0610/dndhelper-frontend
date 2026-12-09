@@ -108,10 +108,6 @@
   }
 }
 
-.tt-token-hp {
-  transition: width 0.3s ease;
-}
-
 .tt-token-turn {
   fill: none;
   stroke: #ffe083;
@@ -147,45 +143,17 @@
   to { transform: translateY(2px); }
 }
 
-.tt-token-down-bg {
-  fill: #991b1b;
-  stroke: #ffe4e6;
-  stroke-width: 1.75px;
-}
-
-.tt-token-down svg {
-  overflow: visible;
-}
-
-.tt-token-down {
-  transform-box: fill-box;
-  transform-origin: center;
-  filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.7));
-  animation: tt-down-bob 1s ease-in-out infinite alternate;
-}
-
-@keyframes tt-down-bob {
-  to { transform: translateY(-2px) scale(1.05); }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .tt-token-turn,
-  .tt-token-turn-arrow,
-  .tt-token-down {
+  .tt-token-turn-arrow {
     animation: none;
   }
 }
 
-.tt-token-badge {
-  fill: #7c3aed;
-  stroke: #0c0e14;
-  stroke-width: 2px;
-}
-
-.tt-token-badge-text {
-  fill: #fff;
-  font-weight: 700;
-  text-anchor: middle;
+.tt-token-orbit {
+  fill: #111827;
+  stroke-width: 1.75px;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.7));
 }
 
 .tt-token-ac-shield {
@@ -199,10 +167,6 @@
   font-size: 11px;
   font-weight: 800;
   text-anchor: middle;
-}
-
-.tt-token-hp-bg {
-  fill: rgba(5, 6, 10, 0.75);
 }
 
 .tt-drag-target {
