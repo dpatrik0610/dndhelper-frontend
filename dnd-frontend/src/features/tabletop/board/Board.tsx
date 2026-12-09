@@ -986,10 +986,10 @@ function TokenView({
   const hpRingColor = hpRatio !== null
     ? hpRatio >= 0.8 ? "#34d399" : hpRatio >= 0.5 ? "#fbbf24" : hpRatio >= 0.25 ? "#fdba74" : "#f87171"
     : token.health === "Healthy" ? "#34d399" : token.health === "Wounded" ? "#fbbf24" : token.health === "Bloodied" ? "#fdba74" : "#64748b";
-  const badges: { id: string; kind: "down" | "effect"; title: string; color: string; Icon: TablerIcon }[] = [];
-  if (down) badges.push({ id: "down", kind: "down", title: `${token.name} is down`, color: "#fb7185", Icon: IconSkull });
+  const allBadges: { id: string; kind: "down" | "effect"; title: string; color: string; Icon: TablerIcon }[] = [];
+  if (down) allBadges.push({ id: "down", kind: "down", title: `${token.name} is down`, color: "#fb7185", Icon: IconSkull });
   if (!prop) {
-    badges.push(...token.effects
+    allBadges.push(...token.effects
       .filter((effect) => conditionKey(effect.label) !== "down")
       .map((effect) => {
         const style = effectStyle(effect.label);
@@ -1002,7 +1002,22 @@ function TokenView({
         };
       }));
   }
-  const badgeRadius = Math.max(6, Math.min(8, label * 0.55));
+  const maxOrbitBadges = 5;
+  const overflowCount = allBadges.length > maxOrbitBadges ? allBadges.length - maxOrbitBadges + 1 : 0;
+  const badges: { id: string; kind: "down" | "effect" | "overflow"; title: string; color: string; Icon?: TablerIcon; count?: number }[] =
+    overflowCount > 0
+      ? [
+          ...allBadges.slice(0, maxOrbitBadges - 1),
+          {
+            id: "overflow",
+            kind: "overflow",
+            title: `${overflowCount} more conditions: ${allBadges.slice(maxOrbitBadges - 1).map((badge) => badge.title.replace(`${token.name}: `, "")).join(", ")}`,
+            color: "#cbd5e1",
+            count: overflowCount,
+          },
+        ]
+      : allBadges;
+  const badgeRadius = Math.max(4, Math.min(5.5, label * 0.4));
   const orbitRadius = badges.length
     ? r + (hasHpRing ? hpRingRadius - r + hpRingWidth / 2 : 0) + badgeRadius + 4
     : 0;
@@ -1093,8 +1108,9 @@ function TokenView({
           </g>
         )}
         {orbitBadges.map(({ badge, x, y }) => {
-          const iconSize = badgeRadius * 1.3;
-          const Icon = badge.Icon;
+          const iconSize = badgeRadius * 1.25;
+          const Icon = badge.Icon ?? IconSparkles;
+          const countFontSize = Math.min(badgeRadius * 1.2, badgeRadius * 2 / String(badge.count ?? 0).length);
           return (
             <g key={badge.id} transform={`translate(${x} ${y})`}>
               <title>{badge.title}</title>
@@ -1107,7 +1123,11 @@ function TokenView({
                 pointerEvents="visiblePainted"
                 cursor="help"
               />
-              <Icon x={-iconSize / 2} y={-iconSize / 2} width={iconSize} height={iconSize} color={badge.color} strokeWidth={1.8} pointerEvents="none" />
+              {badge.kind === "overflow" ? (
+                <text className="tt-token-orbit-count" y={countFontSize * 0.35} fontSize={countFontSize}>{`+${badge.count}`}</text>
+              ) : (
+                <Icon x={-iconSize / 2} y={-iconSize / 2} width={iconSize} height={iconSize} color={badge.color} strokeWidth={1.8} pointerEvents="none" />
+              )}
             </g>
           );
         })}

@@ -153,8 +153,18 @@
 }
 
 .tt-token-orbit {
-  stroke-width: 1.25px;
+  stroke-width: 0.7px;
   filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.75));
+}
+
+.tt-token-orbit-count {
+  fill: #f8fafc;
+  font-weight: 800;
+  text-anchor: middle;
+  paint-order: stroke;
+  stroke: #1e293b;
+  stroke-width: 0.75px;
+  pointer-events: none;
 }
 
 .tt-token-ac-shield {
