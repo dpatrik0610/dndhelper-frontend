@@ -933,13 +933,6 @@ function TokenView({
     <g className={`tt-token${dragging ? " dragging" : ""}`} style={{ transform: `translate(${pos.x}px, ${pos.y}px)` }}>
       <g className={`tt-token-body${token.layer === "Dm" ? " dm" : ""}`}>
         {current && <circle r={r + ring * 2.2} className="tt-token-turn" strokeWidth={ring} />}
-        {current && (
-          <g transform={`translate(0 ${-r - ring * 2.5})`}>
-            <g className="tt-token-turn-arrow">
-              <path d="M0 11 -8 2h4v-9h8v9h4z" />
-            </g>
-          </g>
-        )}
         <circle r={r} fill={token.color} />
         {image ? (
           <>
@@ -969,6 +962,14 @@ function TokenView({
           strokeWidth={ring}
           strokeDasharray={token.layer === "Dm" ? `${ring * 3} ${ring * 2}` : undefined}
         />
+        {current && (
+          <g transform={`translate(0 ${-r - ring * 2.5})`} className="tt-token-turn-arrow-position">
+            <g className="tt-token-turn-arrow">
+              <circle r={9} />
+              <path d="M-2 -5h4v6h4L0 7-6 1h4z" />
+            </g>
+          </g>
+        )}
         {!prop && token.effects.length > 0 && (
           <g transform={`translate(${r * 0.74} ${-r * 0.74})`}>
             <circle r={Math.max(7, r * 0.28)} className="tt-token-badge" />
@@ -1004,13 +1005,11 @@ function TokenView({
           </g>
         )}
         {down && (
-          <g transform={`translate(0 ${nameY + 13})`}>
+          <g transform={`translate(${r * 0.72} ${r * 0.68})`}>
             <g className="tt-token-down">
               <title>{`${token.name} is down`}</title>
-              <circle r={8} className="tt-token-down-bg" />
-              <svg x={-7} y={-7} width={14} height={14} viewBox="0 0 24 24">
-                <IconSkull size={14} color="#fff1f2" />
-              </svg>
+              <circle r={11} className="tt-token-down-bg" />
+              <IconSkull x={-9} y={-9} width={18} height={18} color="#fff1f2" />
             </g>
           </g>
         )}
