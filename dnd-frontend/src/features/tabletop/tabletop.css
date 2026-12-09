@@ -835,39 +835,96 @@
 
 /* ── Side panel ── */
 
-.tt-side {
+.tt-initiative-window {
   position: absolute;
-  top: 12px;
-  right: 12px;
-  bottom: 12px;
-  width: var(--tt-side-w);
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: var(--tt-initiative-w, 360px);
   display: flex;
   flex-direction: column;
   overflow: hidden;
+  border-radius: 14px 0 0 14px;
+  z-index: 20;
 }
 
 .tt-initiative {
   display: flex;
   flex-direction: column;
-  flex: 1 1 50%;
+  flex: 1 1 auto;
   min-height: 0;
-  border-bottom: 1px solid var(--tt-line);
 }
 
-.tt-side-tabs {
+.tt-chat-tabs {
   display: flex;
   flex-direction: column;
-  flex: 1 1 50%;
+  flex: 1 1 auto;
   min-height: 0;
 }
 
 /* Icon and label centered together; Mantine's grow mode stretches the label and leaves the icon at the edge. */
-.tt-side-tabs .mantine-Tabs-tab {
+.tt-chat-tabs .mantine-Tabs-tab {
   justify-content: center;
 }
 
-.tt-side-tabs .mantine-Tabs-tabLabel {
+.tt-chat-tabs .mantine-Tabs-tabLabel {
   flex: none;
+}
+
+.tt-initiative-resize {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 7px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: ew-resize;
+  touch-action: none;
+}
+
+.tt-initiative-resize:hover,
+.tt-initiative-resize:active {
+  background: color-mix(in srgb, var(--mantine-color-violet-5) 55%, transparent);
+}
+
+.tt-initiative-resize:focus-visible {
+  outline: 2px solid var(--mantine-color-violet-4);
+  outline-offset: -2px;
+}
+
+.tt-chat-window {
+  position: absolute;
+  z-index: 24;
+  width: min(360px, calc(100vw - 32px));
+  height: min(560px, calc(100dvh - 40px));
+  right: 20px;
+  bottom: 20px;
+  left: auto;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 14px;
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.42);
+  animation: tt-panel-in 0.18s ease-out;
+}
+
+.tt-root.side-open .tt-chat-window {
+  right: calc(var(--tt-initiative-w, 360px) + 20px);
+}
+
+.tt-chat-window-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 10px 8px 14px;
+  border-bottom: 1px solid var(--tt-line);
+  cursor: grab;
+  touch-action: none;
+}
+
+.tt-chat-window-head:active {
+  cursor: grabbing;
 }
 
 .tt-tab-panel {
@@ -1355,7 +1412,7 @@
   }
 }
 
-.tt-side {
+.tt-initiative-window {
   animation: tt-panel-in 0.22s ease-out;
 }
 
@@ -3592,15 +3649,21 @@
     gap: 4px !important;
   }
 
-  .tt-side {
-    top: auto;
-    left: 8px;
-    right: 8px;
-    bottom: 8px;
-    width: auto;
-    height: var(--tt-sheet-h);
-    border-radius: 18px;
-    animation-name: tt-sheet-in;
+  .tt-initiative-window {
+    width: min(var(--tt-initiative-w, 360px), 88vw);
+    border-radius: 14px 0 0 14px;
+  }
+
+  .tt-chat-window {
+    height: min(72dvh, 560px);
+    max-height: calc(100dvh - 24px);
+    right: 12px;
+    left: auto;
+    bottom: 12px;
+  }
+
+  .tt-root.side-open .tt-chat-window {
+    right: 12px;
   }
 
   .tt-turnbar {
@@ -3610,8 +3673,8 @@
   }
 
   .tt-root.side-open .tt-turnbar {
-    right: 8px;
-    bottom: calc(var(--tt-sheet-h) + 16px);
+    right: calc(min(var(--tt-initiative-w, 360px), 88vw) + 12px);
+    bottom: 12px;
   }
 
   .tt-toolbar-wrap {
@@ -3670,14 +3733,6 @@
     margin-left: 0;
   }
 
-  .tt-root.side-open .tt-bubble {
-    bottom: calc(var(--tt-sheet-h) + 16px);
-  }
-
-  .tt-root.side-open .tt-bubble-panel {
-    max-height: calc(100dvh - var(--tt-sheet-h) - 150px);
-  }
-
   .tt-bubble-panel {
     width: min(300px, calc(100vw - 16px));
   }
@@ -3702,12 +3757,12 @@
     --tt-side-w: min(300px, 44vw);
   }
 
-  .tt-side {
+  .tt-initiative-window {
     top: 8px;
     right: 8px;
     bottom: 8px;
     left: auto;
-    width: var(--tt-side-w);
+    width: min(var(--tt-initiative-w, 300px), 44vw);
     height: auto;
     border-radius: 14px;
     animation-name: tt-panel-in;

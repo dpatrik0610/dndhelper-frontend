@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState, type CSSProperties } from "react";
+import { lazy, Suspense, useEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from "react";
 import { useNavigate, useParams } from "react-router";
 import {
   ActionIcon,
@@ -22,8 +22,6 @@ import {
   IconArrowLeft,
   IconCheck,
   IconCopy,
-  IconLayoutSidebarRightCollapse,
-  IconLayoutSidebarRightExpand,
   IconListNumbers,
   IconMessageCircle,
   IconMusic,
@@ -104,6 +102,8 @@ function Splash({ error }: { error: string | null }) {
 function TableView() {
   const isMobile = useIsMobile();
   const [sideOpen, setSideOpen] = useState(!isMobile);
+  const [chatOpen, setChatOpen] = useState(false);
+  const [initiativeWidth, setInitiativeWidth] = useState(360);
   const isDm = useTabletopStore((s) => s.session!.isDm);
   const dmView = useDmView();
   const campaignId = useTabletopStore((s) => s.session!.campaignId);
@@ -118,33 +118,46 @@ function TableView() {
   useShortcuts(dmView);
 
   return (
-    <div className={`tt-root${sideOpen ? " side-open" : ""}`}>
+    <div className={`tt-root${sideOpen ? " side-open" : ""}`} style={{ "--tt-initiative-w": `${initiativeWidth}px`, "--tt-side-w": `${initiativeWidth}px` } as CSSProperties}>
       <Board />
-      <TopBar sideOpen={sideOpen} onToggleSide={() => setSideOpen((o) => !o)} />
+      <TopBar sideOpen={sideOpen} chatOpen={chatOpen} onToggleSide={() => setSideOpen((o) => !o)} onToggleChat={() => setChatOpen((o) => !o)} />
       <TableEffects />
       <Toolbar />
       {sideOpen && (
-        <aside className="tt-side tt-glass">
+        <aside className="tt-initiative-window tt-glass">
           <InitiativePanel />
-          <Tabs defaultValue="log" className="tt-side-tabs" keepMounted={false}>
+          <button type="button" className="tt-initiative-resize" aria-label={`Resize initiative panel, ${initiativeWidth} pixels`} onPointerDown={(event) => {
+            const startX = event.clientX;
+            const startWidth = initiativeWidth;
+            event.currentTarget.setPointerCapture(event.pointerId);
+            const move = (e: globalThis.PointerEvent) => setInitiativeWidth(Math.max(280, Math.min(560, startWidth + startX - e.clientX)));
+            const stop = () => { window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", stop); window.removeEventListener("pointercancel", stop); };
+            window.addEventListener("pointermove", move);
+            window.addEventListener("pointerup", stop, { once: true });
+            window.addEventListener("pointercancel", stop, { once: true });
+          }} onKeyDown={(event) => {
+            if (event.key === "ArrowLeft") setInitiativeWidth((width) => Math.min(560, width + 16));
+            if (event.key === "ArrowRight") setInitiativeWidth((width) => Math.max(280, width - 16));
+          }} />
+        </aside>
+      )}
+      {chatOpen && (
+        <ChatWindow onClose={() => setChatOpen(false)}>
+          <Tabs defaultValue="chat" className="tt-chat-tabs" keepMounted={false}>
             <Tabs.List grow>
-              <Tabs.Tab value="log" leftSection={<IconListNumbers size={14} />}>
-                Log
-              </Tabs.Tab>
               <Tabs.Tab value="chat" leftSection={<IconMessageCircle size={14} />}>
                 <Indicator inline processing disabled={!chatUnread} size={7} offset={-3} color="red">
                   Chat
                 </Indicator>
               </Tabs.Tab>
+              <Tabs.Tab value="log" leftSection={<IconListNumbers size={14} />}>Log</Tabs.Tab>
             </Tabs.List>
-            <Tabs.Panel value="log" className="tt-tab-panel">
-              <LogPanel />
-            </Tabs.Panel>
             <Tabs.Panel value="chat" className="tt-tab-panel">
               <ChatPanel />
             </Tabs.Panel>
+            <Tabs.Panel value="log" className="tt-tab-panel"><LogPanel /></Tabs.Panel>
           </Tabs>
-        </aside>
+        </ChatWindow>
       )}
       <TurnBar />
       <ConnectionBanner />
@@ -167,7 +180,7 @@ function useCurrentToken() {
   return current && (dmView || current.layer !== "Dm") ? current : undefined;
 }
 
-function TopBar({ sideOpen, onToggleSide }: { sideOpen: boolean; onToggleSide: () => void }) {
+function TopBar({ sideOpen, chatOpen, onToggleSide, onToggleChat }: { sideOpen: boolean; chatOpen: boolean; onToggleSide: () => void; onToggleChat: () => void }) {
   const navigate = useNavigate();
   const session = useTabletopStore((s) => s.session!);
   const connected = useTabletopStore((s) => s.connected);
@@ -282,15 +295,45 @@ function TopBar({ sideOpen, onToggleSide }: { sideOpen: boolean; onToggleSide: (
             </ActionIcon>
           </Tooltip>
         )}
-        <Tooltip label={sideOpen ? "Hide panel" : "Show panel"}>
-          <Indicator processing disabled={sideOpen || !chatUnread} size={7} offset={5} color="red">
-            <ActionIcon variant="subtle" color="gray" onClick={onToggleSide} aria-label="Toggle side panel">
-              {sideOpen ? <IconLayoutSidebarRightCollapse size={18} /> : <IconLayoutSidebarRightExpand size={18} />}
+        <Tooltip label={chatOpen ? "Close chat and log" : "Open chat and log"}>
+          <Indicator processing disabled={chatOpen || !chatUnread} size={7} offset={5} color="red">
+            <ActionIcon variant={chatOpen ? "light" : "subtle"} color={chatOpen ? "violet" : "gray"} onClick={onToggleChat} aria-label="Toggle chat and log" aria-pressed={chatOpen}>
+              <IconMessageCircle size={18} />
             </ActionIcon>
           </Indicator>
         </Tooltip>
+        <Tooltip label={sideOpen ? "Hide initiative" : "Show initiative"}>
+          <ActionIcon variant="subtle" color="gray" onClick={onToggleSide} aria-label="Toggle initiative panel" aria-pressed={sideOpen}>
+            <IconListNumbers size={18} />
+          </ActionIcon>
+        </Tooltip>
       </Group>
     </div>
+  );
+}
+
+function ChatWindow({ children, onClose }: { children: ReactNode; onClose: () => void }) {
+  const [position, setPosition] = useState<{ x: number; y: number } | null>(null);
+  const drag = useRef<{ x: number; y: number } | null>(null);
+  const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
+    if ((event.target as HTMLElement).closest("button")) return;
+    const rect = event.currentTarget.parentElement!.getBoundingClientRect();
+    drag.current = { x: event.clientX - rect.left, y: event.clientY - rect.top };
+    event.currentTarget.setPointerCapture(event.pointerId);
+  };
+  return (
+    <section className="tt-chat-window tt-glass" style={position ? { left: position.x, top: position.y, right: "auto", bottom: "auto" } : undefined}>
+      <header className="tt-chat-window-head" onPointerDown={onPointerDown} onPointerMove={(event) => {
+        if (!drag.current) return;
+        const root = event.currentTarget.closest(".tt-root")!.getBoundingClientRect();
+        const panel = event.currentTarget.closest(".tt-chat-window")!;
+        setPosition({ x: Math.max(0, Math.min(root.width - panel.clientWidth, event.clientX - root.left - drag.current.x)), y: Math.max(0, Math.min(root.height - panel.clientHeight, event.clientY - root.top - drag.current.y)) });
+      }} onPointerUp={() => { drag.current = null; }}>
+        <Text fw={700} size="sm">Chat &amp; log</Text>
+        <CloseButton size="sm" onClick={onClose} aria-label="Close chat and log" />
+      </header>
+      {children}
+    </section>
   );
 }
 
