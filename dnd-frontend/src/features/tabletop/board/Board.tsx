@@ -927,6 +927,8 @@ function TokenView({
   const nameWidth = measureTokenName(token.name, label);
   const acGap = Math.max(6, label * 0.45);
   const labelWidth = nameWidth + (!redact && !prop ? acGap + 24 * acScale : 0);
+  const hpBarWidth = r * 2;
+  const hpBarHeight = Math.max(5, r * 0.18);
 
   return (
     // CSS transform (not the attribute) so moves by other people slide smoothly.
@@ -978,18 +980,6 @@ function TokenView({
             </text>
           </g>
         )}
-        {hpRatio !== null && (
-          <g transform={`translate(${-r * 0.8} ${r + ring})`}>
-            <rect width={r * 1.6} height={Math.max(3, r * 0.1)} rx={2} className="tt-token-hp-bg" />
-            <rect
-              width={r * 1.6 * hpRatio}
-              height={Math.max(3, r * 0.1)}
-              rx={2}
-              fill={hpRatio > 0.5 ? "#4ade80" : hpRatio > 0.25 ? "#facc15" : "#f87171"}
-              className="tt-token-hp"
-            />
-          </g>
-        )}
         {!prop && (
           <g transform={`translate(${-labelWidth / 2} 0)`}>
             <text className="tt-token-name" x={nameWidth / 2} y={nameY} fontSize={label}>
@@ -1002,6 +992,18 @@ function TokenView({
                 <text x="12" y="15" className="tt-token-ac-text">{ac}</text>
               </g>
             )}
+          </g>
+        )}
+        {hpRatio !== null && (
+          <g transform={`translate(${-hpBarWidth / 2} ${nameY + label * 0.95})`}>
+            <rect width={hpBarWidth} height={hpBarHeight} rx={hpBarHeight / 2} className="tt-token-hp-bg" />
+            <rect
+              width={hpBarWidth * hpRatio}
+              height={hpBarHeight}
+              rx={hpBarHeight / 2}
+              fill={hpRatio > 0.5 ? "#4ade80" : hpRatio > 0.25 ? "#facc15" : "#f87171"}
+              className="tt-token-hp"
+            />
           </g>
         )}
         {down && (
