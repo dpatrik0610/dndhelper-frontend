@@ -128,17 +128,10 @@
   animation: tt-turn-bob 0.9s ease-in-out infinite alternate;
 }
 
-.tt-token-turn-arrow circle {
-  fill: #111827;
-  stroke: #ffe083;
-  stroke-width: 1.5px;
-  filter: drop-shadow(0 0 6px rgba(245, 196, 81, 0.9));
-}
-
 .tt-token-turn-arrow path {
   fill: #ffe083;
   stroke: #16120a;
-  stroke-width: 0.8px;
+  stroke-width: 0.6px;
   stroke-linejoin: round;
 }
 
@@ -153,8 +146,8 @@
 
 @media (prefers-reduced-motion: reduce) {
   .tt-token-turn,
-  .tt-token-turn-arrow,
-  .tt-token-turn-aura {
+  .tt-token-turn-aura,
+  .tt-token-turn-arrow {
     animation: none;
   }
 }

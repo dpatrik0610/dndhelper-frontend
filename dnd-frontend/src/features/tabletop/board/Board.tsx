@@ -1012,7 +1012,7 @@ function TokenView({
     return { badge, x: Math.cos(angle) * orbitRadius, y: Math.sin(angle) * orbitRadius };
   });
   const nameY = Math.max(nameYBase, ...orbitBadges.map(({ y }) => y + badgeRadius + label * 0.65));
-  const turnArrowY = -Math.max(r + ring * 2.5, orbitRadius + badgeRadius + 11);
+  const turnArrowY = -Math.max(r + ring * 2.5, orbitRadius + badgeRadius + 5);
 
   return (
     // CSS transform (not the attribute) so moves by other people slide smoothly.
@@ -1088,8 +1088,7 @@ function TokenView({
         {current && (
           <g transform={`translate(0 ${turnArrowY})`} className="tt-token-turn-arrow-position">
             <g className="tt-token-turn-arrow">
-              <circle r={9} />
-              <path d="M-2 -5h4v6h4L0 7-6 1h4z" />
+              <path d="M-4 -3H4L0 3Z" />
             </g>
           </g>
         )}
