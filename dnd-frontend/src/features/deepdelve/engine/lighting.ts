@@ -14,6 +14,7 @@ import {
 } from "@features/deepdelve/engine/tiles";
 
 export const TORCH_LIGHT = 4;
+const WISP_LIGHT_BOOST = 1.7;
 
 export const HOLY_TORCH_LIGHT = TORCH_LIGHT * 2;
 
@@ -28,14 +29,16 @@ const REST_MS = 3000;
 
 export const TORCH_REGEN = 0.03;
 
-export const lightRadius = (g: Game) =>
-  g.camp
+export const lightRadius = (g: Game) => {
+  const baseRadius = g.camp
     ? g.stats.light
     : g.stats.light *
       Math.max(0.6, 1 - 0.045 * (g.depth - 1)) *
       (g.boons.has("oil") ? 1.5 : 1) *
       (g.now < g.dimUntil ? 0.5 : 1) *
       (blessed(g, "glow") ? GLOW_BOOST : 1);
+  return baseRadius * (g.pet?.key === "wisp" ? WISP_LIGHT_BOOST : 1);
+};
 
 export const CHARTED = [CHEST, IRON_CHEST, GILDED_CHEST, MIMIC, GEODE, DIAMOND_CELL, LEDGER];
 

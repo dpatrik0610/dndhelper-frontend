@@ -18,10 +18,10 @@ export const burden = (g: Game) =>
 
 export const DASH_MS = 110;
 
-export function swing(g: Game, cleaving = false) {
+export function swing(g: Game, cleaving = false, speedMultiplier = 1) {
   const p = g.player;
   const slow = (g.now < p.slowUntil ? 1.5 : 1) * (encumbered(g) ? scaled(ENCUMBERED_SWING, burden(g)) : 1);
-  p.nextSwing = g.now + g.stats.swingMs * slow;
+  p.nextSwing = g.now + (g.stats.swingMs * slow) / speedMultiplier;
   p.strikeUntil = g.now + 140;
   p.swingAt = g.now;
   p.cleaving = cleaving;

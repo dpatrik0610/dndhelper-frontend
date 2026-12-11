@@ -307,7 +307,7 @@ export const PET_ART: PetArt[] = (
       tier: 9,
       fly: true,
       light: "#bff4ff",
-      does: "Slowly mends your wounds between fights.",
+      does: "Heals 3% of your max health per second, mines 10% faster, and extends your light's reach by 70%.",
       pal: { c: "#8fe8ff", C: "#d0f8ff", s: "#5fb8e0", y: "#fff7d0", Y: "#ffffff", x: "#1a3a4a" },
       rows: [
         "........C.......",
