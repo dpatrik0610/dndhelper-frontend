@@ -160,6 +160,8 @@ const xorn = addMonster(xornHall, XORN_KIND, 5, 2);
 
 xorn.nextMove = xorn.nextHit = 1e12;
 
+assert.equal(xorn.maxHp, 260, "the Xorn has double health");
+
 const xornHp = xorn.hp;
 
 run(xornHall, 20, { attack: true });
@@ -172,7 +174,7 @@ assert.ok(castBolt(xornHall, { x: 5.5, y: 1.6 }));
 
 run(xornHall, 200);
 
-assert.equal(xorn.hp, xornHp - 15 - 60, "Firebolt bypasses stone hide");
+assert.equal(xorn.hp, xornHp - 15 - 30, "fire resistance halves Firebolt damage");
 
 xornHall.stats.critZone = 1;
 
@@ -180,7 +182,7 @@ xornHall.player.nextSwing = 0;
 
 run(xornHall, 20, { attack: true });
 
-assert.equal(xorn.hp, xornHp - 15 - 60 - 40, "a crit bypasses stone hide");
+assert.equal(xorn.hp, xornHp - 15 - 30 - 40, "a crit bypasses stone hide");
 
 console.log("xorn ok");
 

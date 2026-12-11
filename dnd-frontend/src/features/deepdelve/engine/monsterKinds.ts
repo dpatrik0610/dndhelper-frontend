@@ -17,7 +17,16 @@ export const SALAMANDER_KIND = 7;
 
 export const CUBE_GENS = 2;
 
-type Kind = { hp: number; dmg: number; move: number; windup: number; poise: number; ward?: number; tunnel?: boolean };
+type Kind = {
+  hp: number;
+  dmg: number;
+  move: number;
+  windup: number;
+  poise: number;
+  ward?: number;
+  tunnel?: boolean;
+  fireResist?: boolean;
+};
 
 export const KINDS: Record<number, Kind> = {
   1: { hp: 0.8, dmg: 0.8, move: 150, windup: 420, poise: 1 },
@@ -28,7 +37,7 @@ export const KINDS: Record<number, Kind> = {
   [DUERGAR_KIND]: { hp: 1.2, dmg: 1.3, move: 420, windup: 340, poise: 2, ward: 2 },
   7: { hp: 1.1, dmg: 1.1, move: 400, windup: 300, poise: 2 },
   8: { hp: 1.6, dmg: 1.6, move: 800, windup: 440, poise: 3 },
-  9: { hp: 1.3, dmg: 1.2, move: 560, windup: 300, poise: 2, tunnel: true },
+  9: { hp: 2.6, dmg: 1.2, move: 560, windup: 300, poise: 2, tunnel: true, fireResist: true },
   10: { hp: 2, dmg: 1.6, move: 520, windup: 320, poise: 3 },
   11: { hp: 5, dmg: 1.5, move: 430, windup: 360, poise: 99 },
   12: { hp: 90, dmg: 3, move: 620, windup: 700, poise: 99 },

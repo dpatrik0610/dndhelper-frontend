@@ -196,7 +196,8 @@ export function damageMonster(
     return;
   }
   const hide = m.kind === XORN_KIND && !crit && !fire;
-  const dealt = hide ? Math.max(1, Math.round(dmg * 0.75)) : dmg;
+  const resistant = fire && KINDS[m.kind].fireResist;
+  const dealt = resistant ? Math.max(1, Math.round(dmg * 0.5)) : hide ? Math.max(1, Math.round(dmg * 0.75)) : dmg;
   if (byPet && !canSolo(g.pet?.art.tier ?? 0, g.depth) && m.hp - dealt <= 0) {
     if (m.hp > 1) m.hp = 1;
     else if (!m.petBlocked) {
@@ -356,8 +357,7 @@ export function dash(g: Game, keys: Keys) {
   if (set === WARD_SET) {
     dust(g, from + 0.5, p.y + 1, 6);
     impact(g, (from + 0.5) * T, (p.y + 1) * T - 3, "byeshkDash", 13);
-    for (let x = from; x !== to + d; x += d)
-      burst(g, (x + 0.5) * T, (p.y + 0.5) * T, dashColor(set), 3, 1.2);
+    for (let x = from; x !== to + d; x += d) burst(g, (x + 0.5) * T, (p.y + 0.5) * T, dashColor(set), 3, 1.2);
   }
   const lo = Math.min(from, to);
   const hi = Math.max(from, to);
