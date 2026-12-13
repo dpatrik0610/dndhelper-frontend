@@ -64,6 +64,41 @@ export function drawDragonFireball(ctx: CanvasRenderingContext2D, x: number, y: 
   ctx.fill();
 }
 
+export function drawDragonBreath(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  toX: number,
+  toY: number,
+  now: number,
+) {
+  const dx = toX - x;
+  const dy = toY - y;
+  const length = Math.hypot(dx, dy);
+  if (length < 2) return;
+  const wobble = Math.sin(now / 34) * Math.min(7, length * 0.06);
+  const controlX = (x + toX) / 2 - (dy / length) * wobble;
+  const controlY = (y + toY) / 2 + (dx / length) * wobble;
+  ctx.save();
+  ctx.lineCap = "round";
+  ctx.beginPath();
+  ctx.moveTo(x, y);
+  ctx.quadraticCurveTo(controlX, controlY, toX, toY);
+  ctx.strokeStyle = "#378dff";
+  ctx.globalAlpha = 0.6 + Math.sin(now / 45) * 0.12;
+  ctx.lineWidth = 12;
+  ctx.stroke();
+  ctx.strokeStyle = "#83dfff";
+  ctx.globalAlpha = 0.9;
+  ctx.lineWidth = 6;
+  ctx.stroke();
+  ctx.strokeStyle = "#efffff";
+  ctx.globalAlpha = 0.82;
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  ctx.restore();
+}
+
 export function drawSpellCharge(
   ctx: CanvasRenderingContext2D,
   x: number,

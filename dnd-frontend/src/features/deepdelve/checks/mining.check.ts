@@ -31,6 +31,7 @@ import { GEODE, isGeode, OPEN, ORE0, STONE } from "@features/deepdelve/engine/ti
   assert.ok(castDragonFireball(dragon, { x: 6.5, y: 3.5 }), "X launches the dragon's cursor-aimed fireball");
   assert.equal(dragon.nextDragonFireball - dragon.now, 60_000, "the fireball cooldown lasts one minute");
   assert.equal(dragon.bolts[0].dragon, true);
+  assert.ok(dragon.bolts[0].origin, "the projectile retains its mouth position for the breath animation");
   assert.equal(castDragonFireball(dragon, { x: 6.5, y: 3.5 }), false, "the pet ability observes its cooldown");
   dragon.bolts[0].life = 0;
   stepBolts(dragon, 16);

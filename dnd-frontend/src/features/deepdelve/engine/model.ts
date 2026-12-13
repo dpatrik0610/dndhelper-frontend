@@ -172,6 +172,7 @@ export interface Bolt {
   big: boolean;
   cosmic: boolean;
   dragon?: boolean;
+  origin?: { x: number; y: number };
   target?: { x: number; y: number };
 }
 

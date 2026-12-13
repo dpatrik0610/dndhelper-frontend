@@ -4,7 +4,7 @@ import { T } from "@features/deepdelve/engine/tiles";
 import type { RenderFrame } from "@features/deepdelve/render/camera";
 import type { CanvasSurface } from "@features/deepdelve/render/canvasSurface";
 import { drawFireTail } from "@features/deepdelve/render/effects";
-import { drawDragonFireball, drawFireProjectile } from "@features/deepdelve/render/spellSprites";
+import { drawDragonBreath, drawDragonFireball, drawFireProjectile } from "@features/deepdelve/render/spellSprites";
 import { cached } from "@features/deepdelve/render/sprites";
 import { drawBomb } from "@features/deepdelve/render/supplySprites";
 
@@ -55,6 +55,7 @@ export function drawProjectiles(frame: RenderFrame, surface: CanvasSurface) {
     const bx = Math.round(b.x * T + ox);
     const by = Math.round(b.y * T + oy);
     if (b.dragon) {
+      if (b.origin) drawDragonBreath(ctx, b.origin.x * T + ox, b.origin.y * T + oy, bx, by, fxNow);
       drawDragonFireball(ctx, bx, by, fxNow);
       continue;
     }

@@ -39,10 +39,12 @@ export function castDragonFireball(g: Game, aim: Aim) {
   const tx = Math.floor(aim.x);
   const ty = Math.floor(aim.y);
   if (tx < 0 || ty < 0 || tx >= g.W || ty >= g.H) return false;
+  const target = { x: tx + 0.5, y: ty + 0.5 };
+  if (Math.abs(target.x - (pet.px + 0.5)) >= 0.3) pet.face = target.x < pet.px + 0.5 ? -1 : 1;
   const x = pet.px + 0.5 + pet.face * 0.4;
   const y = pet.py + 0.35;
-  const dx = tx + 0.5 - x;
-  const dy = ty + 0.5 - y;
+  const dx = target.x - x;
+  const dy = target.y - y;
   const distance = Math.hypot(dx, dy) || 1;
   const speed = 0.018;
   g.nextDragonFireball = g.now + DRAGON_FIREBALL_COOLDOWN_MS;
@@ -56,7 +58,8 @@ export function castDragonFireball(g: Game, aim: Aim) {
     big: true,
     cosmic: false,
     dragon: true,
-    target: { x: tx + 0.5, y: ty + 0.5 },
+    origin: { x, y },
+    target,
   });
   impact(g, x * T, y * T, "dragonFireball", 14);
   g.sfx.push("bolt");
