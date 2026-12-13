@@ -2,6 +2,7 @@ export type ImpactStyle =
   | "strike"
   | "fire"
   | "fireball"
+  | "dragonFireball"
   | "bomb"
   | "blast"
   | "ward"
@@ -32,6 +33,7 @@ export const IMPACT_PALETTE = {
   strike: ["#ffbc62", "#fff5d2", 300, 8],
   fire: ["#f55227", "#fff196", 460, 12],
   fireball: ["#fe782e", "#fff3ba", 600, 24],
+  dragonFireball: ["#3d8cff", "#d8f6ff", 850, 44],
   bomb: ["#fe782e", "#fff3ba", 600, 24],
   blast: ["#fe782e", "#fff3ba", 600, 24],
   ward: ["#70b7ff", "#e8feff", 480, 12],

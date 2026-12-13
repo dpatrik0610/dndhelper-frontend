@@ -26,6 +26,7 @@ export function useCanvasRefs() {
   const aim = useRef<Aim>(null);
   const cam = useRef({ camX: 0, camY: 0 });
   const boltRef = useRef<HTMLDivElement>(null);
+  const dragonFireballRef = useRef<HTMLDivElement>(null);
   return {
     stageRef,
     canvasRef,
@@ -41,6 +42,7 @@ export function useCanvasRefs() {
     aim,
     cam,
     boltRef,
+    dragonFireballRef,
   };
 }
 

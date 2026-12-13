@@ -196,7 +196,7 @@ export const wormCanEnter = (g: Game, x: number, y: number) => {
   return c !== BEDROCK && c !== SEAL;
 };
 
-export const touches = (p: Player, x: number, y: number) =>
+export const touches = (p: Pick<Player, "x" | "y">, x: number, y: number) =>
   (Math.abs(x - p.x) <= 1 && (y === p.y || y === p.y - 1)) || (x === p.x && (y === p.y + 1 || y === p.y - 2));
 
 export const reaches = (p: Player, m: Monster, dir?: number) => {

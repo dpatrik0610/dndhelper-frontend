@@ -54,8 +54,13 @@ const HOLY_TORCH_DAMAGE = 0.08;
 
 const NECROTIC_AURA_DAMAGE_SHARE = 0.4;
 
-const inReach = (p: Player, m: Monster) =>
-  isZombie(m) ? Math.abs(m.x - p.x) <= ROT_RANGE && Math.abs(m.y - (p.y - 0.5)) <= ROT_RANGE + 0.5 : reaches(p, m);
+const inReach = (p: Pick<Player, "x" | "y">, m: Monster) =>
+  isZombie(m)
+    ? Math.abs(m.x - p.x) <= ROT_RANGE && Math.abs(m.y - (p.y - 0.5)) <= ROT_RANGE + 0.5
+    : touches(p, m.x, m.y);
+
+const targetOf = (g: Game, m: Monster) =>
+  g.now < m.tauntedUntil && g.petActor ? { x: Math.round(g.petActor.px), y: Math.round(g.petActor.py) } : g.player;
 
 function rot(g: Game, m: Monster) {
   const cx = (m.x + 0.5) * T;
@@ -198,11 +203,15 @@ function stepMagmaWorm(g: Game, m: Monster, body: Tween[], dt: number) {
 
 function finishMelee(g: Game, m: Monster) {
   const p = g.player;
+  const target = targetOf(g, m);
   m.windupUntil = 0;
   m.nextHit = g.now + 1100;
   m.lungeUntil = g.now + 180;
   if (isZombie(m)) rot(g, m);
-  if (reaches(p, m) && !m.dmg) shove(g, m);
+  if (target !== p) {
+    if (inReach(target, m)) say(g, (m.x + 0.5) * T, m.y * T, "Taunted!", "#ff8a2a", 500);
+    else say(g, (m.x + 0.5) * T, m.y * T, "miss", "#a59c8e", 500);
+  } else if (reaches(p, m) && !m.dmg) shove(g, m);
   else if (inReach(p, m)) {
     const before = p.hp;
     hurt(g, m.dmg, isZombie(m) || isUndeadDuergar(m) ? "#c86aff" : undefined);
@@ -236,7 +245,7 @@ function moveEnemy(g: Game, m: Monster, fly: boolean) {
     if (cellAt(g, nx, ny) !== BEDROCK && !occupied(nx, ny)) tweenTo(m, nx, ny, m.moveMs * 0.9);
     return;
   }
-  let next = route(g, m, fly);
+  let next = route(g, m, fly, targetOf(g, m));
   if (next >= 0 && (m.kind === SKITTER_KIND || m.kind === ELEMENTAL_KIND) && rand() < SKITTER_CHANCE) {
     const dir = (next % g.W) - m.x || (rand() < 0.5 ? -1 : 1);
     if (isOpen(g, m.x - dir, m.y)) next = m.y * g.W + m.x - dir;
@@ -308,7 +317,7 @@ export function stepMonsters(g: Game, dt: number) {
     if (m.windupUntil) continue;
     if (throws(m) && skeletonThrow(g, m)) continue;
     if (m.kind === GOLEM_KIND && golemSlam(g, m)) continue;
-    if (m.kind !== ELEMENTAL_KIND && inReach(p, m)) {
+    if (m.kind !== ELEMENTAL_KIND && inReach(targetOf(g, m), m)) {
       m.lost = 0;
       if (g.now >= m.nextHit) m.windupUntil = g.now + KINDS[m.kind].windup;
       continue;

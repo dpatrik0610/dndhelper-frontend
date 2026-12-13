@@ -1,4 +1,4 @@
-import type { Game, Monster } from "@features/deepdelve/engine/model";
+import type { Game, Monster, Player } from "@features/deepdelve/engine/model";
 import { liveMonsters, touches } from "@features/deepdelve/engine/monsterKinds";
 import { isOpen, OPEN } from "@features/deepdelve/engine/tiles";
 
@@ -38,7 +38,7 @@ function moves(g: Game, x: number, y: number, fly: boolean): [number, number][] 
   return out;
 }
 
-export function route(g: Game, m: Monster, fly: boolean) {
+export function route(g: Game, m: Monster, fly: boolean, target: Pick<Player, "x" | "y"> = g.player) {
   const W = g.W;
   const firstStep = new Int32Array(W * g.H).fill(-1);
   const start = m.y * W + m.x;
@@ -53,7 +53,7 @@ export function route(g: Game, m: Monster, fly: boolean) {
     const i = q[head];
     const x = i % W;
     const y = Math.floor(i / W);
-    if (i !== start && touches(g.player, x, y) && !blocked.has(i)) return firstStep[i];
+    if (i !== start && touches(target, x, y) && !blocked.has(i)) return firstStep[i];
     for (const [nx, ny] of moves(g, x, y, fly)) {
       const j = ny * W + nx;
       if (firstStep[j] !== -1 || (i === start && blocked.has(j))) continue;

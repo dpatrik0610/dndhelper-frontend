@@ -26,10 +26,42 @@ import { sees } from "@features/deepdelve/engine/navigation";
 import { hurt, ignitePlayer } from "@features/deepdelve/engine/playerEffects";
 import { cellAt, hpOf, isOpen, minSwings, oreOf, rand, STONE, T } from "@features/deepdelve/engine/tiles";
 import { COSMIC_FIRE } from "@features/deepdelve/domain/impacts";
+import { DRAGON_FIREBALL_COOLDOWN_MS, dragonFireballBlast } from "@features/deepdelve/engine/charges";
 
 export const BOLT_MS = 2500;
 
 export const FIREBALL_RADIUS = 2;
+
+export function castDragonFireball(g: Game, aim: Aim) {
+  const pet = g.petActor;
+  if (g.camp || g.asleep || g.fainted || pet?.key !== "dragon" || g.now < g.nextDragonFireball) return false;
+  if (!aim) return false;
+  const tx = Math.floor(aim.x);
+  const ty = Math.floor(aim.y);
+  if (tx < 0 || ty < 0 || tx >= g.W || ty >= g.H) return false;
+  const x = pet.px + 0.5 + pet.face * 0.4;
+  const y = pet.py + 0.35;
+  const dx = tx + 0.5 - x;
+  const dy = ty + 0.5 - y;
+  const distance = Math.hypot(dx, dy) || 1;
+  const speed = 0.018;
+  g.nextDragonFireball = g.now + DRAGON_FIREBALL_COOLDOWN_MS;
+  g.pending.dragonFireballs.push({ i: ty * g.W + tx, after: g.pending.breaks.length });
+  g.bolts.push({
+    x,
+    y,
+    vx: (dx / distance) * speed,
+    vy: (dy / distance) * speed,
+    life: distance / speed,
+    big: true,
+    cosmic: false,
+    dragon: true,
+    target: { x: tx + 0.5, y: ty + 0.5 },
+  });
+  impact(g, x * T, y * T, "dragonFireball", 14);
+  g.sfx.push("bolt");
+  return true;
+}
 
 export function castBolt(g: Game, aim: Aim) {
   const p = g.player;
@@ -60,10 +92,24 @@ const wormNearBolt = (g: Game, m: Monster, b: Bolt, radius: number) =>
 export function stepBolts(g: Game, dt: number) {
   for (const b of g.bolts) {
     b.life -= dt;
-    b.x += b.vx * dt;
-    b.y += b.vy * dt;
+    if (b.dragon && b.life <= 0 && b.target) {
+      b.x = b.target.x;
+      b.y = b.target.y;
+    } else {
+      b.x += b.vx * dt;
+      b.y += b.vy * dt;
+    }
     const cx = Math.floor(b.x);
     const cy = Math.floor(b.y);
+    if (b.dragon) {
+      markSeen(g, cx, cy, 1);
+      if (b.life <= 0) {
+        b.life = 0;
+        const target = b.target ?? { x: b.x, y: b.y };
+        dragonFireballBlast(g, Math.floor(target.y) * g.W + Math.floor(target.x), false);
+      }
+      continue;
+    }
     if (rand() < 0.5)
       g.parts.push({
         x: b.x * T,

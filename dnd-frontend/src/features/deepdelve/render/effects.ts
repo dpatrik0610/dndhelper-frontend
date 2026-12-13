@@ -36,6 +36,7 @@ export function drawImpact(
   const hot =
     fx.style === "fire" ||
     fx.style === "fireball" ||
+    fx.style === "dragonFireball" ||
     fx.style === "bomb" ||
     fx.style === "blast" ||
     fx.style === "wyrm" ||

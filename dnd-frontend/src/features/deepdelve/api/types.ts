@@ -192,6 +192,7 @@ export interface MiningState {
   revives?: number;
   recalls?: number;
   bombs?: number;
+  dragonFireballReadyAt?: string | null;
   bombCap?: number;
   bombPouch?: boolean;
   greaterPotions?: number;
@@ -235,6 +236,7 @@ export interface DigRequest {
   mimics: number[];
   drank: number;
   bombs?: { i: number; after: number }[];
+  dragonFireballs?: { i: number; after: number }[];
   drankGreater?: number;
   wyrm?: boolean;
   salamanders?: number;
@@ -261,6 +263,7 @@ export interface DigResult {
   torchStock?: number;
   holyTorchStock?: number;
   bombs?: number;
+  dragonFireballReadyAt?: string | null;
 }
 
 export interface MiningScore {

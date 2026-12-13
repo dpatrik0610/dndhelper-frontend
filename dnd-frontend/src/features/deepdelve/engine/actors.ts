@@ -85,6 +85,8 @@ export function addMonster(g: Game, kind: number, x: number, y: number, gen = 0)
     slowUntil: 0,
     burnUntil: 0,
     nextBurn: 0,
+    armorBrokenUntil: 0,
+    tauntedUntil: 0,
     holyExposureMs: 0,
     necroticExposureMs: 0,
     windupUntil: 0,

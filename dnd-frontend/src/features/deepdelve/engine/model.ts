@@ -93,6 +93,8 @@ export interface Monster extends Tween {
   slowUntil: number;
   burnUntil: number;
   nextBurn: number;
+  armorBrokenUntil: number;
+  tauntedUntil: number;
   holyExposureMs: number;
   necroticExposureMs: number;
   windupUntil: number;
@@ -169,6 +171,8 @@ export interface Bolt {
   life: number;
   big: boolean;
   cosmic: boolean;
+  dragon?: boolean;
+  target?: { x: number; y: number };
 }
 
 export interface Note {
@@ -197,6 +201,7 @@ export interface Pending {
   drank: number;
   drankGreater: number;
   bombs: { i: number; after: number }[];
+  dragonFireballs: { i: number; after: number }[];
   wyrm: boolean;
   feats: Record<string, number>;
   unlocked: string[];
@@ -221,6 +226,7 @@ export interface GameSetup {
   stats: MiningStats;
   tiers: Tiers;
   pet: { art: PetArt; key: string } | null;
+  dragonFireballCooldownMs?: number;
   forgeLevel: number;
   houseLevel: number;
   firebolt: boolean;
@@ -278,6 +284,7 @@ export interface Game extends GameSetup {
   found: number;
   bolts: Bolt[];
   nextBolt: number;
+  nextDragonFireball: number;
   nextPotion: number;
   trader: number;
   boons: Set<string>;

@@ -50,6 +50,7 @@ export function Hotbar({
   onPlaceTorch,
   inMine,
   boltRef,
+  dragonFireballRef,
   top,
   onEquip,
   onPet,
@@ -70,6 +71,7 @@ export function Hotbar({
   onPlaceTorch: () => void;
   inMine: boolean;
   boltRef: RefObject<HTMLDivElement | null>;
+  dragonFireballRef: RefObject<HTMLDivElement | null>;
   top?: ReactNode;
   onEquip: (slot: SlotKey, tier: number) => Promise<void>;
   onPet: (key: string | null) => Promise<void>;
@@ -80,6 +82,7 @@ export function Hotbar({
   const holding = wearsHolding(state);
   const set = state.stats.setBonus;
   const petIdx = state.pet ? config.pets.findIndex((p) => p.key === state.pet) : -1;
+  const ownsDragon = state.pets.includes("dragon");
   const [picking, setPicking] = useState<HotbarPicker | null>(null);
   const [busy, setBusy] = useState(false);
   const pick = inMine && picking !== "potion" && picking !== "torch" ? null : picking;
@@ -188,7 +191,11 @@ export function Hotbar({
           label="Follow"
           options={[
             { id: null, art: tint(petSprite(PET_ART[0]), "#000000"), name: "No pet", empty: true },
-            ...ownedPets.map(({ key, i, name }) => ({ id: key, art: companionIcon(key) ?? petSprite(PET_ART[i]), name })),
+            ...ownedPets.map(({ key, i, name }) => ({
+              id: key,
+              art: companionIcon(key) ?? petSprite(PET_ART[i]),
+              name,
+            })),
           ]}
           selected={petIdx < 0 ? null : state.pet}
           disabled={busy}
@@ -364,10 +371,12 @@ export function Hotbar({
         <div className={styles.hotGroup}>
           <HotbarSlot
             art={
-              (petIdx >= 0 ? companionIcon(config.pets[petIdx].key) : undefined) ?? petSprite(PET_ART[Math.max(0, petIdx)])
+              (petIdx >= 0 ? companionIcon(config.pets[petIdx].key) : undefined) ??
+              petSprite(PET_ART[Math.max(0, petIdx)])
             }
             empty={petIdx < 0}
             label={petIdx >= 0 ? config.pets[petIdx].name : "No pet"}
+            hotkey={ownsDragon ? "X" : undefined}
             active={pick === "pet"}
             onClick={inMine || !state.pets.length ? undefined : () => toggle("pet")}
             tip={
@@ -375,10 +384,24 @@ export function Hotbar({
                 {petIdx >= 0 ? (
                   <>
                     <b>{config.pets[petIdx].name}</b> · {PET_ART[petIdx].does}
+                    {ownsDragon && (
+                      <>
+                        <br />
+                        <b>Dragon Fireball · X</b> · Aim with the cursor. Deals huge damage and burns enemies while
+                        clearing stone and ore in a 7-tile radius. Recharges in 1 minute while the Baby Dragon follows
+                        you.
+                      </>
+                    )}
                   </>
                 ) : (
                   <>
                     <b>No pet following</b> · Pip sells them at camp.
+                    {ownsDragon && (
+                      <>
+                        <br />
+                        <b>Dragon Fireball · X</b> · Follow the Baby Dragon to use its cursor-aimed blast.
+                      </>
+                    )}
                   </>
                 )}
                 {state.pets.length > 0 && (
@@ -389,7 +412,9 @@ export function Hotbar({
                 )}
               </>
             }
-          />
+          >
+            {ownsDragon && <div ref={dragonFireballRef} className={styles.hotCooldown} />}
+          </HotbarSlot>
         </div>
       </div>
     </div>

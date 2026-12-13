@@ -127,6 +127,8 @@ export function applyDigResult({
     g.torchStock = res.torchStock ?? g.torchStock;
     g.holyTorchStock = res.holyTorchStock ?? g.holyTorchStock;
     g.bombs = res.bombs ?? g.bombs;
+    if (res.dragonFireballReadyAt)
+      g.nextDragonFireball = g.now + Math.max(0, Date.parse(res.dragonFireballReadyAt) - Date.now());
     setDepth(res.trip.depth);
     if (broke)
       pushNote({

@@ -45,6 +45,7 @@ export function createGame(setup: GameSetup, trip: MiningTrip | null, now: numbe
     feats: {},
     bolts: [],
     nextBolt: 0,
+    nextDragonFireball: now + (setup.dragonFireballCooldownMs ?? 0),
     nextPotion: 0,
     trader: -1,
     boons: new Set(),

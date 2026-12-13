@@ -11,6 +11,7 @@ export const emptyPending = (): Pending => ({
   drank: 0,
   drankGreater: 0,
   bombs: [],
+  dragonFireballs: [],
   wyrm: false,
   feats: {},
   unlocked: [],
@@ -33,6 +34,7 @@ export function takePending(g: Game): Pending | null {
     !p.drank &&
     !p.drankGreater &&
     !p.bombs.length &&
+    !p.dragonFireballs.length &&
     !p.wyrm &&
     quiet &&
     still

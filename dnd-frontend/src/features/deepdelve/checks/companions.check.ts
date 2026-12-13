@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { PET_ART, petSprite } from "@features/deepdelve/art/pets";
 import { at, newGame, run } from "@features/deepdelve/checks/gameFixture";
 import { addMonster } from "@features/deepdelve/engine/actors";
+import { damageMonster } from "@features/deepdelve/engine/combat";
 import { takePending } from "@features/deepdelve/engine/journal";
 import { DUERGAR_KIND, MIMIC_KIND, WYRM_KIND, XORN_KIND } from "@features/deepdelve/engine/monsterKinds";
 import { effects, hurt } from "@features/deepdelve/engine/playerEffects";
@@ -28,6 +29,32 @@ run(g, 2000, { right: true });
 assert.equal(g.monsters.length, 0, "your pickaxe finishes it");
 
 assert.equal(takePending(g)?.kills, 1);
+
+{
+  const game = newGame(9);
+  const front = addMonster(game, 1, 5, 2);
+  const splash = addMonster(game, 1, 5, 1);
+  const behind = addMonster(game, 1, 1, 2);
+  for (const m of game.monsters) {
+    m.hp = m.maxHp = 100_000;
+    m.nextMove = m.nextHit = 1e12;
+  }
+  run(game, 1000);
+  assert.ok(front.hp < 100_000 && splash.hp < 100_000, "the dragon breathes fire through a forward AoE");
+  assert.equal(behind.hp, 100_000, "the fire cone does not hit enemies behind the dragon");
+  assert.ok(front.burnUntil > game.now && front.armorBrokenUntil > game.now, "the breath burns and exposes enemies");
+  assert.ok(front.tauntedUntil > game.now, "the breath taunts enemies");
+  const hp = front.hp;
+  damageMonster(game, front, 100, false, null);
+  assert.equal(front.hp, hp - 125, "armor break increases follow-up damage by 25 percent");
+  game.petActor!.px = 4;
+  front.x = 5;
+  front.dmg = 10;
+  front.windupUntil = game.now;
+  const playerHp = game.player.hp;
+  run(game, 16);
+  assert.equal(game.player.hp, playerHp, "taunted enemies spend their attack on the dragon");
+}
 
 {
   const hall = newGame(4, ["############", "#..........#", "#..........#", "############"]);
@@ -173,5 +200,8 @@ assert.equal(takePending(g)?.kills, 1);
   game.player.poisonUntil = game.player.nextPoison = game.now + 2000;
   run(game, 16);
   assert.equal(game.player.hp, 14, "poison blocks the heal");
-  assert.ok(effects(game).some(({ key }) => key === "mossWard"), "the Guardian still shields a poisoned player");
+  assert.ok(
+    effects(game).some(({ key }) => key === "mossWard"),
+    "the Guardian still shields a poisoned player",
+  );
 }

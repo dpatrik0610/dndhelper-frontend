@@ -70,8 +70,16 @@ export function stepPet(g: Game, dt: number) {
   const name = pet.art.name;
   if (pet.key === "dragon") {
     burst(g, (pet.px + 0.5 + pet.face * 0.6) * T, (pet.py + 0.4) * T, "#ff8a2a", 10, 1.6);
-    for (const m of liveMonsters(g))
-      if (Math.abs(m.x - pet.px) <= 2.2 && Math.abs(m.y - pet.py) <= 1.6) damageMonster(g, m, dmg, false, name);
+    for (const m of liveMonsters(g)) {
+      const ahead = (m.x - pet.px) * pet.face;
+      if (ahead < 0 || ahead > 3 || Math.abs(m.y - pet.py) > 1) continue;
+      m.armorBrokenUntil = g.now + 4000;
+      m.tauntedUntil = g.now + 2500;
+      m.burnUntil = g.now + 3000;
+      m.nextBurn = g.now + 600;
+      burst(g, (m.x + 0.5) * T, (m.y + 0.5) * T, "#ff8a2a", 8, 1.8);
+      damageMonster(g, m, dmg * 2, false, name, "fire");
+    }
     return;
   }
   if (pet.key === "fox") burst(g, (foe.x + 0.5) * T, foe.y * T, "#fff3b0", 6, 1.8);

@@ -197,7 +197,13 @@ export function damageMonster(
   }
   const hide = m.kind === XORN_KIND && !crit && !fire;
   const resistant = fire && KINDS[m.kind].fireResist;
-  const dealt = resistant ? Math.max(1, Math.round(dmg * 0.5)) : hide ? Math.max(1, Math.round(dmg * 0.75)) : dmg;
+  const exposed = g.now < m.armorBrokenUntil;
+  const armoredDamage = exposed ? Math.round(dmg * 1.25) : dmg;
+  const dealt = resistant
+    ? Math.max(1, Math.round(armoredDamage * 0.5))
+    : hide && !exposed
+      ? Math.max(1, Math.round(dmg * 0.75))
+      : armoredDamage;
   if (byPet && !canSolo(g.pet?.art.tier ?? 0, g.depth) && m.hp - dealt <= 0) {
     if (m.hp > 1) m.hp = 1;
     else if (!m.petBlocked) {

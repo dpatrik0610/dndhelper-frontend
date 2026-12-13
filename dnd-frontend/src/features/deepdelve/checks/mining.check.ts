@@ -8,9 +8,37 @@ import { stepFuses } from "@features/deepdelve/engine/charges";
 import { hitCell, stepVeinCrawls } from "@features/deepdelve/engine/mining";
 import { MIMIC_KIND } from "@features/deepdelve/engine/monsterKinds";
 import { drinkPotion } from "@features/deepdelve/engine/playerEffects";
-import { castBolt } from "@features/deepdelve/engine/projectiles";
+import { castBolt, castDragonFireball, stepBolts } from "@features/deepdelve/engine/projectiles";
 import { loadTrip } from "@features/deepdelve/engine/session";
 import { GEODE, isGeode, OPEN, ORE0, STONE } from "@features/deepdelve/engine/tiles";
+
+{
+  assert.equal(castDragonFireball(newGame(-1), { x: 6.5, y: 3.5 }), false, "the pet ability requires the Baby Dragon");
+  const field = [
+    "############",
+    "#..........#",
+    "#..........#",
+    "#..........#",
+    "#..........#",
+    "#..........#",
+    "#..........#",
+    "############",
+  ];
+  const dragon = newGame(9, field);
+  dragon.map[at(1, 7)] = STONE;
+  dragon.map[at(6, 1)] = ORE0;
+  dragon.map[at(0, 7)] = STONE;
+  assert.ok(castDragonFireball(dragon, { x: 6.5, y: 3.5 }), "X launches the dragon's cursor-aimed fireball");
+  assert.equal(dragon.nextDragonFireball - dragon.now, 60_000, "the fireball cooldown lasts one minute");
+  assert.equal(dragon.bolts[0].dragon, true);
+  assert.equal(castDragonFireball(dragon, { x: 6.5, y: 3.5 }), false, "the pet ability observes its cooldown");
+  dragon.bolts[0].life = 0;
+  stepBolts(dragon, 16);
+  assert.equal(dragon.map[at(1, 7)], OPEN, "the blast mines stone within seven tiles");
+  assert.equal(dragon.map[at(6, 1)], OPEN, "the blast mines ore within seven tiles");
+  assert.equal(dragon.map[at(0, 7)], STONE, "the blast keeps a round seven-tile boundary");
+  assert.deepEqual(dragon.pending.dragonFireballs, [{ i: at(6, 3), after: 0 }]);
+}
 
 {
   const field = ["############", "#..........#", "#..........#", "#0NOPQRST00#", "############"];

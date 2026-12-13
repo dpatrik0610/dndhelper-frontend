@@ -6,13 +6,27 @@ import { breakCell } from "@features/deepdelve/engine/mining";
 import type { Game } from "@features/deepdelve/engine/model";
 import { cellsOf, ELEMENTAL_KIND, isWyrm, liveMonsters } from "@features/deepdelve/engine/monsterKinds";
 import { hurt, warded } from "@features/deepdelve/engine/playerEffects";
-import { BEDROCK, bombHitsOf, isOpen, MIMIC, OPEN, ORE0, rand, SEAL, T } from "@features/deepdelve/engine/tiles";
+import {
+  BEDROCK,
+  bombHitsOf,
+  isOpen,
+  MIMIC,
+  OPEN,
+  oreOf,
+  ORE0,
+  rand,
+  SEAL,
+  STONE,
+  T,
+} from "@features/deepdelve/engine/tiles";
 
 export const BOMB_RADIUS = 7;
 
 export const BOMB_FUSE_MS = 2000;
 
 export const BOMB_SELF_DMG = 200;
+
+export const DRAGON_FIREBALL_COOLDOWN_MS = 60_000;
 
 const BOMB_HIT = 8;
 
@@ -61,6 +75,36 @@ export function bombKey(g: Game) {
 }
 
 const inBlast = (dx: number, dy: number) => dx * dx + dy * dy <= BOMB_RADIUS * BOMB_RADIUS;
+
+export function dragonFireballBlast(g: Game, at: number, record = true) {
+  if (g.petActor?.key !== "dragon" || at < 0 || at >= g.map.length) return false;
+  const cx = at % g.W;
+  const cy = Math.floor(at / g.W);
+  if (record) g.pending.dragonFireballs.push({ i: at, after: g.pending.breaks.length });
+  for (let y = Math.max(0, cy - BOMB_RADIUS); y <= Math.min(g.H - 1, cy + BOMB_RADIUS); y++)
+    for (let x = Math.max(0, cx - BOMB_RADIUS); x <= Math.min(g.W - 1, cx + BOMB_RADIUS); x++) {
+      if (!inBlast(x - cx, y - cy)) continue;
+      const i = y * g.W + x;
+      if (g.map[i] === STONE || oreOf(g.map[i]) >= 0) breakCell(g, i, null);
+    }
+  markSeen(g, cx, cy, BOMB_RADIUS + 1);
+  for (const m of liveMonsters(g))
+    if (cellsOf(m).some(([x, y]) => inBlast(x - cx, y - cy))) {
+      damageMonster(g, m, Math.round(g.stats.power * 20), false, "Baby Dragon", "fire");
+      if (!isWyrm(m) && m.kind !== ELEMENTAL_KIND) {
+        m.burnUntil = g.now + 4000;
+        m.nextBurn = g.now + 600;
+      }
+    }
+  const px = (cx + 0.5) * T;
+  const py = (cy + 0.5) * T;
+  impact(g, px, py, "dragonFireball", BOMB_RADIUS * T);
+  burst(g, px, py, "#58aaff", 50, 4.2);
+  burst(g, px, py, "#d8f6ff", 28, 2.8);
+  shake(g, 6, 400);
+  g.sfx.push("smash");
+  return true;
+}
 
 function explode(g: Game, at: number) {
   const cx = at % g.W;

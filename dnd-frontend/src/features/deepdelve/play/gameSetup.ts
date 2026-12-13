@@ -33,6 +33,10 @@ export function startGame(config: MiningConfig, s: MiningState, trip: MiningTrip
       blessingClock: Date.now,
       tiers: tiersOf(s),
       pet: petSetup(config, s.pet),
+      dragonFireballCooldownMs: Math.max(
+        0,
+        (s.dragonFireballReadyAt ? Date.parse(s.dragonFireballReadyAt) : 0) - Date.now(),
+      ),
       forgeLevel: s.forgeLevel,
       houseLevel: s.houseLevel,
       firebolt: s.firebolt,

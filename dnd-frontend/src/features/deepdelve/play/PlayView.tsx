@@ -37,7 +37,7 @@ export function PlayView({ delverSprites, ...props }: MenuProps & { delverSprite
     winter.current = christmasDay > 0;
   }, [christmasDay]);
   const refs = useCanvasRefs();
-  const { stageRef, keys, aim, gameRef, boltRef, hpBar, hpLag, hpRef, hpText } = refs;
+  const { stageRef, keys, aim, gameRef, boltRef, dragonFireballRef, hpBar, hpLag, hpRef, hpText } = refs;
   const [near, setNear] = useState<Station | null>(null);
   const [opened, setOpened] = useState<Station | null>(null);
   const [asleep, setAsleep] = useState(false);
@@ -221,6 +221,7 @@ export function PlayView({ delverSprites, ...props }: MenuProps & { delverSprite
           onPlaceTorch={plantTorch}
           inMine={!!trip}
           boltRef={boltRef}
+          dragonFireballRef={dragonFireballRef}
           onEquip={(slot, tier) => swap(() => equipGear(slot, tier))}
           onPet={(key) => swap(() => followPet(key))}
           onRecall={() => void finish(false, 0, true)}

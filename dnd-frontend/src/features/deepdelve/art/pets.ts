@@ -332,7 +332,7 @@ export const PET_ART: PetArt[] = (
       name: "Baby Dragon",
       tier: 10,
       fly: true,
-      does: "Small enough to follow you down the shaft. It breathes fire at whatever's in front of it.",
+      does: "Breathes a heavy cone of real fire that burns nearby enemies, strips their armor, and taunts them into attacking it.",
       pal: {
         x: "#1c0c08",
         d: "#7a1c12",
