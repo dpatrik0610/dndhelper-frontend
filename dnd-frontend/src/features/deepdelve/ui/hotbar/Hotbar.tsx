@@ -51,6 +51,7 @@ export function Hotbar({
   inMine,
   boltRef,
   dragonFireballRef,
+  starfallRef,
   top,
   onEquip,
   onPet,
@@ -72,6 +73,7 @@ export function Hotbar({
   inMine: boolean;
   boltRef: RefObject<HTMLDivElement | null>;
   dragonFireballRef: RefObject<HTMLDivElement | null>;
+  starfallRef: RefObject<HTMLDivElement | null>;
   top?: ReactNode;
   onEquip: (slot: SlotKey, tier: number) => Promise<void>;
   onPet: (key: string | null) => Promise<void>;
@@ -83,6 +85,7 @@ export function Hotbar({
   const set = state.stats.setBonus;
   const petIdx = state.pet ? config.pets.findIndex((p) => p.key === state.pet) : -1;
   const ownsDragon = state.pets.includes("dragon");
+  const ownsFox = state.pets.includes("fox");
   const [picking, setPicking] = useState<HotbarPicker | null>(null);
   const [busy, setBusy] = useState(false);
   const pick = inMine && picking !== "potion" && picking !== "torch" ? null : picking;
@@ -376,7 +379,7 @@ export function Hotbar({
             }
             empty={petIdx < 0}
             label={petIdx >= 0 ? config.pets[petIdx].name : "No pet"}
-            hotkey={ownsDragon ? "X" : undefined}
+            hotkey={ownsDragon || ownsFox ? "X" : undefined}
             active={pick === "pet"}
             onClick={inMine || !state.pets.length ? undefined : () => toggle("pet")}
             tip={
@@ -384,7 +387,7 @@ export function Hotbar({
                 {petIdx >= 0 ? (
                   <>
                     <b>{config.pets[petIdx].name}</b> · {PET_ART[petIdx].does}
-                    {ownsDragon && (
+                    {state.pet === "dragon" && (
                       <>
                         <br />
                         <b>Dragon Fireball · X</b> · Fires toward the cursor, or straight ahead if the cursor is off the
@@ -392,14 +395,21 @@ export function Hotbar({
                         the Baby Dragon follows you.
                       </>
                     )}
+                    {state.pet === "fox" && (
+                      <>
+                        <br />
+                        <b>Starfall · X</b> · Calls down a meteor that clears stone and ore and instantly kills monsters
+                        in a 15-tile radius. Recharges in 90 seconds.
+                      </>
+                    )}
                   </>
                 ) : (
                   <>
                     <b>No pet following</b> · Pip sells them at camp.
-                    {ownsDragon && (
+                    {(ownsDragon || ownsFox) && (
                       <>
                         <br />
-                        <b>Dragon Fireball · X</b> · Follow the Baby Dragon to use its blast.
+                        <b>Pet Ability · X</b> · Follow the Baby Dragon or Starfell Fox to use its ability.
                       </>
                     )}
                   </>
@@ -413,7 +423,11 @@ export function Hotbar({
               </>
             }
           >
-            {ownsDragon && <div ref={dragonFireballRef} className={styles.hotCooldown} />}
+            {state.pet === "fox" && ownsFox ? (
+              <div ref={starfallRef} className={styles.hotCooldown} />
+            ) : (
+              ownsDragon && <div ref={dragonFireballRef} className={styles.hotCooldown} />
+            )}
           </HotbarSlot>
         </div>
       </div>

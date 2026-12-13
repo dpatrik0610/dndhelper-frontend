@@ -34,7 +34,7 @@ import {
 
 export const SHOCK_FUSE_MS = 700;
 const VEIN_CRAWL_MS = 300;
-const WISP_MINING_SPEED = 1.1;
+const PET_MINING_SPEED: Record<string, number> = { wisp: 1.1, fox: 1.25 };
 
 export function hitCell(g: Game, x: number, y: number) {
   const p = g.player;
@@ -47,7 +47,7 @@ export function hitCell(g: Game, x: number, y: number) {
   if (g.now < p.nextSwing) return;
   const i = y * g.W + x;
   if (c === MIMIC) return wakeMimic(g, x, y);
-  const crit = swing(g, false, g.pet?.key === "wisp" ? WISP_MINING_SPEED : 1);
+  const crit = swing(g, false, PET_MINING_SPEED[g.pet?.key ?? ""] ?? 1);
   crack(g, i, crit, false);
   const splash = splashOf(g, i);
   for (const j of splash) crack(g, j, crit, true);

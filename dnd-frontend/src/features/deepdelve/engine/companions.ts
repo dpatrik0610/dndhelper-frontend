@@ -82,7 +82,14 @@ export function stepPet(g: Game, dt: number) {
     }
     return;
   }
-  if (pet.key === "fox") burst(g, (foe.x + 0.5) * T, foe.y * T, "#fff3b0", 6, 1.8);
+  if (pet.key === "fox") {
+    burst(g, (foe.x + 0.5) * T, foe.y * T, "#fff3b0", 12, 2.4);
+    impact(g, (foe.x + 0.5) * T, foe.y * T, "stardust", 44, "#b6a4ff");
+    for (const m of foes) {
+      if (m === foe || (m.x - foe.x) ** 2 + (m.y - foe.y) ** 2 > 3 ** 2) continue;
+      damageMonster(g, m, Math.round(dmg * 1.5), false, name, "holy");
+    }
+  }
   if (pet.key === "toad") foe.stunUntil = g.now + 800;
   if (pet.key === "mimic") {
     pet.lickTarget = drawPos(foe);

@@ -26,7 +26,13 @@ import { sees } from "@features/deepdelve/engine/navigation";
 import { hurt, ignitePlayer } from "@features/deepdelve/engine/playerEffects";
 import { cellAt, hpOf, isOpen, minSwings, oreOf, rand, STONE, T } from "@features/deepdelve/engine/tiles";
 import { COSMIC_FIRE } from "@features/deepdelve/domain/impacts";
-import { DRAGON_FIREBALL_COOLDOWN_MS, dragonFireballBlast } from "@features/deepdelve/engine/charges";
+import {
+  DRAGON_FIREBALL_COOLDOWN_MS,
+  dragonFireballBlast,
+  STARFALL_COOLDOWN_MS,
+  STARFALL_FALL_MS,
+  starfallBlast,
+} from "@features/deepdelve/engine/charges";
 
 export const BOLT_MS = 2500;
 
@@ -63,6 +69,25 @@ export function castDragonFireball(g: Game, aim: Aim = null) {
   impact(g, x * T, y * T, "dragonFireball", 14);
   g.sfx.push("bolt");
   return true;
+}
+
+export function castStarfall(g: Game, aim: Aim = null) {
+  const pet = g.petActor;
+  if (g.camp || g.asleep || g.fainted || pet?.key !== "fox" || g.now < g.nextStarfall) return false;
+  const tx = aim ? Math.floor(aim.x) : Math.max(0, Math.min(g.W - 1, Math.floor(pet.px + pet.face * 9 + 0.5)));
+  const ty = aim ? Math.floor(aim.y) : Math.max(0, Math.min(g.H - 1, Math.floor(pet.py + 0.5)));
+  if (tx < 0 || ty < 0 || tx >= g.W || ty >= g.H) return false;
+  g.nextStarfall = g.now + STARFALL_COOLDOWN_MS;
+  g.fallingMeteors.push({ i: ty * g.W + tx, at: g.now });
+  g.sfx.push("bolt");
+  return true;
+}
+
+export function stepStarfalls(g: Game) {
+  const landed = g.fallingMeteors.filter((meteor) => g.now - meteor.at >= STARFALL_FALL_MS);
+  if (!landed.length) return;
+  g.fallingMeteors = g.fallingMeteors.filter((meteor) => g.now - meteor.at < STARFALL_FALL_MS);
+  for (const meteor of landed) starfallBlast(g, meteor.i);
 }
 
 export function castBolt(g: Game, aim: Aim) {

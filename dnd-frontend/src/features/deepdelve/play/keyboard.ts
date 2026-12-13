@@ -4,7 +4,7 @@ import { stationAt } from "@features/deepdelve/engine/camp";
 import { bombKey } from "@features/deepdelve/engine/charges";
 import type { Aim, Game, Keys, Station } from "@features/deepdelve/engine/model";
 import { drinkPotion } from "@features/deepdelve/engine/playerEffects";
-import { castBolt, castDragonFireball } from "@features/deepdelve/engine/projectiles";
+import { castBolt, castDragonFireball, castStarfall } from "@features/deepdelve/engine/projectiles";
 import { noteInput } from "@features/deepdelve/engine/playerEffects";
 import { NO_KEYS } from "@features/deepdelve/play/useCanvasRefs";
 import type { MiningTripSession } from "@features/deepdelve/play/useMiningTrip";
@@ -61,7 +61,7 @@ const COMMANDS: Partial<Record<string, (options: KeyboardOptions) => void>> = {
   },
   KeyT: ({ actions }) => actions.current.plantTorch(),
   KeyF: ({ g }) => castBolt(g, g.hover),
-  KeyX: ({ g }) => castDragonFireball(g, g.hover),
+  KeyX: ({ g }) => (g.petActor?.key === "fox" ? castStarfall(g, g.hover) : castDragonFireball(g, g.hover)),
   KeyQ: ({ g }) => drinkPotion(g),
   KeyB: ({ g }) => bombKey(g),
   KeyR: ({ actions, g, stateRef }) => {

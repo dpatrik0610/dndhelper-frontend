@@ -1,9 +1,9 @@
 import { bombSprite } from "@features/deepdelve/art/supplies";
-import { BOMB_RADIUS, bombCell } from "@features/deepdelve/engine/charges";
+import { BOMB_RADIUS, STARFALL_FALL_MS, STARFALL_RADIUS, bombCell } from "@features/deepdelve/engine/charges";
 import { T } from "@features/deepdelve/engine/tiles";
 import type { RenderFrame } from "@features/deepdelve/render/camera";
 import type { CanvasSurface } from "@features/deepdelve/render/canvasSurface";
-import { drawFireTail } from "@features/deepdelve/render/effects";
+import { drawFireTail, drawStarfallMeteor } from "@features/deepdelve/render/effects";
 import { drawDragonBreath, drawDragonFireball, drawFireProjectile } from "@features/deepdelve/render/spellSprites";
 import { cached } from "@features/deepdelve/render/sprites";
 import { drawBomb } from "@features/deepdelve/render/supplySprites";
@@ -35,6 +35,16 @@ export function drawProjectiles(frame: RenderFrame, surface: CanvasSurface) {
       ctx.fillStyle = "#fff3a0";
       if (blink) ctx.fillRect(x + 2, y - 4, 2, 2);
     }
+  }
+  for (const meteor of g.fallingMeteors) {
+    drawStarfallMeteor(
+      ctx,
+      (meteor.i % g.W + 0.5) * T + ox,
+      (Math.floor(meteor.i / g.W) + 0.5) * T + oy,
+      STARFALL_RADIUS * T,
+      (g.now - meteor.at) / STARFALL_FALL_MS,
+      frame.calm,
+    );
   }
   if (g.bombArmed && !g.camp) {
     const at = bombCell(g);

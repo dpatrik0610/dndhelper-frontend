@@ -37,7 +37,7 @@ export const lightRadius = (g: Game) => {
       (g.boons.has("oil") ? 1.5 : 1) *
       (g.now < g.dimUntil ? 0.5 : 1) *
       (blessed(g, "glow") ? GLOW_BOOST : 1);
-  return baseRadius * (g.pet?.key === "wisp" ? WISP_LIGHT_BOOST : 1);
+  return baseRadius * (g.pet?.key === "fox" ? 2 : g.pet?.key === "wisp" ? WISP_LIGHT_BOOST : 1);
 };
 
 export const CHARTED = [CHEST, IRON_CHEST, GILDED_CHEST, MIMIC, GEODE, DIAMOND_CELL, LEDGER];

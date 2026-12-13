@@ -203,6 +203,7 @@ export interface Pending {
   drankGreater: number;
   bombs: { i: number; after: number }[];
   dragonFireballs: { i: number; after: number }[];
+  starfallMeteors: { i: number; after: number }[];
   wyrm: boolean;
   feats: Record<string, number>;
   unlocked: string[];
@@ -228,6 +229,7 @@ export interface GameSetup {
   tiers: Tiers;
   pet: { art: PetArt; key: string } | null;
   dragonFireballCooldownMs?: number;
+  starfallCooldownMs?: number;
   forgeLevel: number;
   houseLevel: number;
   firebolt: boolean;
@@ -284,8 +286,10 @@ export interface Game extends GameSetup {
   seq: number;
   found: number;
   bolts: Bolt[];
+  fallingMeteors: { i: number; at: number }[];
   nextBolt: number;
   nextDragonFireball: number;
+  nextStarfall: number;
   nextPotion: number;
   trader: number;
   boons: Set<string>;

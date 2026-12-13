@@ -374,7 +374,7 @@ export const PET_ART: PetArt[] = (
       price: "A hoard of Khyber Dragonshard and Starmetal",
       unlock:
         "Only appears in the shop once you have reached Where the Star Fell (depth 10) and mined 25 Khyber Dragonshard and 25 Starmetal.",
-      does: "The fox came down with the starmetal. Its fur lights the tunnel, and your crits scatter stardust.",
+      does: "The Starfell Fox doubles your light, heals 6% of your max health per second, mines 25% faster, boosts your damage and armor, and rains star sparks on nearby enemies. Press X to drop a meteor that clears a 15-tile radius and instantly kills monsters every 90 seconds.",
       pal: {
         x: "#0c0a1e",
         d: "#1e1a4a",

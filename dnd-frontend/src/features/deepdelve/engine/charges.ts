@@ -27,6 +27,9 @@ export const BOMB_FUSE_MS = 2000;
 export const BOMB_SELF_DMG = 200;
 
 export const DRAGON_FIREBALL_COOLDOWN_MS = 60_000;
+export const STARFALL_COOLDOWN_MS = 90_000;
+export const STARFALL_RADIUS = 15;
+export const STARFALL_FALL_MS = 650;
 
 const BOMB_HIT = 8;
 
@@ -102,6 +105,32 @@ export function dragonFireballBlast(g: Game, at: number, record = true) {
   burst(g, px, py, "#58aaff", 50, 4.2);
   burst(g, px, py, "#d8f6ff", 28, 2.8);
   shake(g, 6, 400);
+  g.sfx.push("smash");
+  return true;
+}
+
+export function starfallBlast(g: Game, at: number) {
+  if (g.petActor?.key !== "fox" || at < 0 || at >= g.map.length) return false;
+  g.pending.starfallMeteors.push({ i: at, after: g.pending.breaks.length });
+  const cx = at % g.W;
+  const cy = Math.floor(at / g.W);
+  for (let y = Math.max(0, cy - STARFALL_RADIUS); y <= Math.min(g.H - 1, cy + STARFALL_RADIUS); y++)
+    for (let x = Math.max(0, cx - STARFALL_RADIUS); x <= Math.min(g.W - 1, cx + STARFALL_RADIUS); x++) {
+      if ((x - cx) ** 2 + (y - cy) ** 2 > STARFALL_RADIUS ** 2) continue;
+      const i = y * g.W + x;
+      if (g.map[i] === STONE || oreOf(g.map[i]) >= 0) breakCell(g, i, null);
+    }
+  markSeen(g, cx, cy, STARFALL_RADIUS + 1);
+  for (const m of liveMonsters(g)) {
+    if (!cellsOf(m).some(([x, y]) => (x - cx) ** 2 + (y - cy) ** 2 <= STARFALL_RADIUS ** 2)) continue;
+    damageMonster(g, m, Math.max(m.hp, m.maxHp) * 100, true, null);
+  }
+  const px = (cx + 0.5) * T;
+  const py = (cy + 0.5) * T;
+  impact(g, px, py, "starfall", STARFALL_RADIUS * T);
+  burst(g, px, py, "#ff9b48", 70, 5);
+  burst(g, px, py, "#fff3b0", 36, 3.2);
+  shake(g, 9, 520);
   g.sfx.push("smash");
   return true;
 }

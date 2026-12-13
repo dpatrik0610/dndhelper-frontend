@@ -129,6 +129,7 @@ export function applyDigResult({
     g.bombs = res.bombs ?? g.bombs;
     if (res.dragonFireballReadyAt)
       g.nextDragonFireball = g.now + Math.max(0, Date.parse(res.dragonFireballReadyAt) - Date.now());
+    if (res.starfallReadyAt) g.nextStarfall = g.now + Math.max(0, Date.parse(res.starfallReadyAt) - Date.now());
     setDepth(res.trip.depth);
     if (broke)
       pushNote({

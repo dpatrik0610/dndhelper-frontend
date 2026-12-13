@@ -1,10 +1,14 @@
 import { COSMIC_FIRE, IMPACT_PALETTE, type Impact } from "@features/deepdelve/domain/impacts";
+import { effectUrl } from "@features/deepdelve/art/effectSprites";
 import { drawByeshkPulse } from "@features/deepdelve/render/byeshkEffects";
 import { drawDashImpact } from "@features/deepdelve/render/dashEffects";
 import { glow, spark, TURN } from "@features/deepdelve/render/effectShapes";
 import { drawSpellImpact } from "@features/deepdelve/render/spellSprites";
+import { loadFrameStrip } from "@features/deepdelve/render/frameStrip";
 
 export { glow, spark } from "@features/deepdelve/render/effectShapes";
+
+const starfallMeteor = loadFrameStrip(effectUrl("starfall-meteor"));
 
 export function drawImpact(
   ctx: CanvasRenderingContext2D,
@@ -25,6 +29,10 @@ export function drawImpact(
   if (drawDashImpact(ctx, fx.style, x, y, fx.radius, t, calm)) return;
   if (fx.style === "singularity") {
     drawSingularity(ctx, x, y, fx.radius, t, calm);
+    return;
+  }
+  if (fx.style === "starfall") {
+    drawStarfall(ctx, x, y, fx.radius, t, calm);
     return;
   }
   const color = fx.color ?? base;
@@ -80,6 +88,80 @@ export function drawImpact(
     ctx.fillStyle = k % 3 === 0 ? light : color;
     if (k % 3 === 0) spark(ctx, sx, sy, rising ? 2 : 1);
     else ctx.fillRect(Math.round(sx), Math.round(sy), 1, hot ? 3 : 1);
+  }
+  ctx.restore();
+}
+
+function drawStarfall(ctx: CanvasRenderingContext2D, x: number, y: number, radius: number, t: number, calm: boolean) {
+  const fade = 1 - t;
+  const spread = calm ? 0.8 : 1 - (1 - t) ** 3;
+  const ring = radius * (0.12 + spread * 0.88);
+  ctx.save();
+  if (t < 0.18) {
+    const flash = 1 - t / 0.18;
+    glow(ctx, x, y, radius * (0.24 + flash * 0.28), [255, 172, 69], fade * 0.9);
+    ctx.globalAlpha = flash * 0.9;
+    ctx.fillStyle = "#fff3b0";
+    ctx.beginPath();
+    ctx.arc(x, y, radius * (0.07 + flash * 0.1), 0, TURN);
+    ctx.fill();
+  }
+  ctx.globalAlpha = fade * 0.8;
+  ctx.strokeStyle = "#ff8b38";
+  ctx.lineWidth = Math.max(3, radius * 0.035);
+  ctx.beginPath();
+  ctx.ellipse(x, y, ring, ring * 0.58, 0, 0, TURN);
+  ctx.stroke();
+  ctx.globalAlpha = fade * 0.45;
+  ctx.strokeStyle = "#fff3b0";
+  ctx.lineWidth = Math.max(1, radius * 0.012);
+  ctx.beginPath();
+  ctx.ellipse(x, y, ring * 0.72, ring * 0.42, 0, 0, TURN);
+  ctx.stroke();
+  for (let k = 0; k < (calm ? 18 : 36); k++) {
+    const a = (TURN * k) / 36;
+    const r = ring * (0.72 + (k % 4) * 0.07);
+    ctx.globalAlpha = fade * (k % 3 === 0 ? 1 : 0.65);
+    ctx.fillStyle = k % 3 === 0 ? "#fff3b0" : "#ff8b38";
+    spark(ctx, x + Math.cos(a) * r, y + Math.sin(a) * r * 0.58, Math.max(1, radius * 0.012));
+  }
+  ctx.restore();
+}
+
+export function drawStarfallMeteor(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  radius: number,
+  progress: number,
+  calm: boolean,
+) {
+  const t = Math.max(0, Math.min(1, progress));
+  const fallY = y - radius * 1.35 * (1 - t);
+  const streak = ctx.createLinearGradient(x, fallY - 38, x, fallY + 10);
+  streak.addColorStop(0, "transparent");
+  streak.addColorStop(0.62, "rgba(255,111,45,0.65)");
+  streak.addColorStop(1, "rgba(255,235,150,0)");
+  ctx.save();
+  ctx.globalAlpha = calm ? 0.65 : 1;
+  ctx.fillStyle = streak;
+  ctx.beginPath();
+  ctx.ellipse(x, fallY - 16, 11, 34, 0, 0, TURN);
+  ctx.fill();
+  glow(ctx, x, fallY, 28, [255, 143, 59], calm ? 0.42 : 0.75);
+  const image = starfallMeteor?.();
+  if (image) {
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(image, Math.round(x - 32), Math.round(fallY - 48), 64, 96);
+  } else {
+    ctx.fillStyle = "#4a285e";
+    ctx.beginPath();
+    ctx.ellipse(x, fallY, 13, 17, -0.2, 0, TURN);
+    ctx.fill();
+    ctx.fillStyle = "#ffe46a";
+    ctx.beginPath();
+    ctx.ellipse(x, fallY, 6, 12, -0.2, 0, TURN);
+    ctx.fill();
   }
   ctx.restore();
 }

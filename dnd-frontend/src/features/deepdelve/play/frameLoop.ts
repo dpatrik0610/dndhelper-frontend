@@ -89,7 +89,7 @@ function createHudUpdater(
   downedRef: RefObject<boolean>,
   calm: boolean,
 ) {
-  const { aim, keys, stageRef, hpRef, hpLag, hpBar, hpText, flashRef, boltRef, dragonFireballRef } = refs;
+  const { aim, keys, stageRef, hpRef, hpLag, hpBar, hpText, flashRef, boltRef, dragonFireballRef, starfallRef } = refs;
   let wasNear: Station | null = null;
   let wasAsleep = false;
   let fainted = false;
@@ -181,6 +181,8 @@ function createHudUpdater(
     if (boltRef.current) boltRef.current.style.height = `${Math.max(0, (g.nextBolt - g.now) / BOLT_MS) * 100}%`;
     if (dragonFireballRef.current)
       dragonFireballRef.current.style.height = `${Math.max(0, (g.nextDragonFireball - g.now) / 60_000) * 100}%`;
+    if (starfallRef.current)
+      starfallRef.current.style.height = `${Math.max(0, (g.nextStarfall - g.now) / 90_000) * 100}%`;
     if (g.torchStock !== wasTorches) {
       wasTorches = g.torchStock;
       setTorchesLeft(wasTorches);

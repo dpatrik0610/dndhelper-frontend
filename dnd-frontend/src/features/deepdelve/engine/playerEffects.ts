@@ -124,7 +124,7 @@ export function hurt(g: Game, amount: number, color = "#ff5a4a", element?: "fire
     1,
     Math.round(
       amount *
-        (g.pet?.key === "owlbear" ? 0.7 : 1) *
+        (g.pet?.key === "owlbear" ? 0.7 : g.pet?.key === "fox" ? 0.8 : 1) *
         (1 - g.stats.armor) *
         (blessed(g, "shield") ? 1 - SHIELD_CUT : 1) *
         (mossWardLeft(g) > 0 ? 0.5 : 1) *

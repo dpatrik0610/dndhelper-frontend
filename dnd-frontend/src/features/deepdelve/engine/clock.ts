@@ -9,7 +9,7 @@ import { splashOf, stepVeinCrawls } from "@features/deepdelve/engine/mining";
 import type { Aim, Game, Keys } from "@features/deepdelve/engine/model";
 import { previewTarget, stepPlayer } from "@features/deepdelve/engine/movement";
 import { distanceField } from "@features/deepdelve/engine/navigation";
-import { stepBolts, stepLobs, stepSpits } from "@features/deepdelve/engine/projectiles";
+import { stepBolts, stepLobs, stepSpits, stepStarfalls } from "@features/deepdelve/engine/projectiles";
 import { SPAWN_GRACE_MS } from "@features/deepdelve/engine/session";
 import { spawn } from "@features/deepdelve/engine/spawning";
 import { nearMotherlode, T } from "@features/deepdelve/engine/tiles";
@@ -19,6 +19,7 @@ const AFK_MS = 60_000;
 
 export function step(g: Game, dt: number, keys: Keys, aim: Aim) {
   g.now += dt;
+  stepStarfalls(g);
   if (g.fainted || g.riding) return stepEffects(g, dt);
   if (!g.asleep && g.now - g.lastInput > AFK_MS) g.asleep = true;
   stepVeinCrawls(g);

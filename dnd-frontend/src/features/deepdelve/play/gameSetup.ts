@@ -37,6 +37,7 @@ export function startGame(config: MiningConfig, s: MiningState, trip: MiningTrip
         0,
         (s.dragonFireballReadyAt ? Date.parse(s.dragonFireballReadyAt) : 0) - Date.now(),
       ),
+      starfallCooldownMs: Math.max(0, (s.starfallReadyAt ? Date.parse(s.starfallReadyAt) : 0) - Date.now()),
       forgeLevel: s.forgeLevel,
       houseLevel: s.houseLevel,
       firebolt: s.firebolt,

@@ -242,7 +242,7 @@ export function stepPlayer(g: Game, dt: number, keys: Keys, aim: Aim) {
   const elite = eliteSet(g.stats.setBonus);
   const regen = poisoned
     ? 0
-    : (g.pet?.key === "wisp" ? 0.03 : 0) + rest + (mending ? BLESSED_REGEN : 0) + (elite ? ELITE_REGEN : 0);
+    : (g.pet?.key === "fox" ? 0.06 : g.pet?.key === "wisp" ? 0.03 : 0) + rest + (mending ? BLESSED_REGEN : 0) + (elite ? ELITE_REGEN : 0);
   p.hp = Math.min(max, p.hp + max * regen * (dt / 1000));
   if (elite) p.burnUntil = 0;
   else if (g.now < p.burnUntil && g.now >= p.nextBurn) {
