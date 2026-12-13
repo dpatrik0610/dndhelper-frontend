@@ -387,9 +387,9 @@ export function Hotbar({
                     {ownsDragon && (
                       <>
                         <br />
-                        <b>Dragon Fireball · X</b> · Aim with the cursor. Deals huge damage and burns enemies while
-                        clearing stone and ore in a 7-tile radius. Recharges in 1 minute while the Baby Dragon follows
-                        you.
+                        <b>Dragon Fireball · X</b> · Fires toward the cursor, or straight ahead if the cursor is off the
+                        mine. Deals huge damage and clears stone and ore in a 7-tile radius. Recharges in 1 minute while
+                        the Baby Dragon follows you.
                       </>
                     )}
                   </>
@@ -399,7 +399,7 @@ export function Hotbar({
                     {ownsDragon && (
                       <>
                         <br />
-                        <b>Dragon Fireball · X</b> · Follow the Baby Dragon to use its cursor-aimed blast.
+                        <b>Dragon Fireball · X</b> · Follow the Baby Dragon to use its blast.
                       </>
                     )}
                   </>

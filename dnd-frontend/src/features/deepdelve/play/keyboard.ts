@@ -61,7 +61,7 @@ const COMMANDS: Partial<Record<string, (options: KeyboardOptions) => void>> = {
   },
   KeyT: ({ actions }) => actions.current.plantTorch(),
   KeyF: ({ g }) => castBolt(g, g.hover),
-  KeyX: ({ g, aim }) => castDragonFireball(g, aim.current),
+  KeyX: ({ g }) => castDragonFireball(g, g.hover),
   KeyQ: ({ g }) => drinkPotion(g),
   KeyB: ({ g }) => bombKey(g),
   KeyR: ({ actions, g, stateRef }) => {

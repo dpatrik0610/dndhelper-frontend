@@ -32,12 +32,11 @@ export const BOLT_MS = 2500;
 
 export const FIREBALL_RADIUS = 2;
 
-export function castDragonFireball(g: Game, aim: Aim) {
+export function castDragonFireball(g: Game, aim: Aim = null) {
   const pet = g.petActor;
   if (g.camp || g.asleep || g.fainted || pet?.key !== "dragon" || g.now < g.nextDragonFireball) return false;
-  if (!aim) return false;
-  const tx = Math.floor(aim.x);
-  const ty = Math.floor(aim.y);
+  const tx = aim ? Math.floor(aim.x) : Math.max(0, Math.min(g.W - 1, Math.floor(pet.px + pet.face * 8 + 0.5)));
+  const ty = aim ? Math.floor(aim.y) : Math.max(0, Math.min(g.H - 1, Math.floor(pet.py + 0.5)));
   if (tx < 0 || ty < 0 || tx >= g.W || ty >= g.H) return false;
   const target = { x: tx + 0.5, y: ty + 0.5 };
   if (Math.abs(target.x - (pet.px + 0.5)) >= 0.3) pet.face = target.x < pet.px + 0.5 ? -1 : 1;

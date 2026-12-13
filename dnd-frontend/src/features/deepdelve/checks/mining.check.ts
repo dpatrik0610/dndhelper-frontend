@@ -13,6 +13,18 @@ import { loadTrip } from "@features/deepdelve/engine/session";
 import { GEODE, isGeode, OPEN, ORE0, STONE } from "@features/deepdelve/engine/tiles";
 
 {
+  const forwardDragon = newGame(9);
+  forwardDragon.petActor!.px = 5;
+  forwardDragon.petActor!.face = -1;
+  assert.ok(castDragonFireball(forwardDragon), "the pet ability fires on X without a mouse aim");
+  assert.equal(
+    forwardDragon.bolts[0].target?.x,
+    0.5,
+    "an un-aimed fireball travels forward in the dragon's facing direction",
+  );
+}
+
+{
   assert.equal(castDragonFireball(newGame(-1), { x: 6.5, y: 3.5 }), false, "the pet ability requires the Baby Dragon");
   const field = [
     "############",
