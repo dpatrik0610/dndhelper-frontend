@@ -3,6 +3,9 @@ import { strokeArc, TURN } from "@features/deepdelve/render/effectShapes";
 
 const VIOLET = "#a488ff";
 const GOLD = "#fff2bc";
+const AURA_SPIN_SPEED = 0.16;
+const STAR_ORBIT_SPEED = 0.14;
+const STAR_ORBIT_VARIANCE = 0.004;
 
 function star(ctx: CanvasRenderingContext2D, x: number, y: number, width: number, height: number) {
   ctx.beginPath();
@@ -32,7 +35,7 @@ export function drawStarmetalAura(ctx: CanvasRenderingContext2D, x: number, y: n
   ctx.fillRect(-35, -35, 70, 70);
   ctx.restore();
 
-  const spin = time * 0.76;
+  const spin = time * AURA_SPIN_SPEED;
   const alpha = ctx.globalAlpha * opacity;
   const size = 1 + 0.045 * Math.sin(time * 2.3);
   for (let arm = 0; arm < 3; arm++) {
@@ -58,7 +61,7 @@ export function drawStarmetalAura(ctx: CanvasRenderingContext2D, x: number, y: n
 
   for (let i = 0; i < 24; i++) {
     const radius = (17 + ((i * 13) % 19)) * size;
-    const angle = i * 2.4 + time * (0.63 + (30 - radius) * 0.018);
+    const angle = i * 2.4 + time * (STAR_ORBIT_SPEED + (30 - radius) * STAR_ORBIT_VARIANCE);
     const z = Math.sin(angle);
     const sx = Math.cos(angle) * radius;
     const sy = z * radius * flatten + Math.sin(i * 3.1 + time * 1.15) * (i % 5);
