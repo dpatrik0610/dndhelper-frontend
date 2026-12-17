@@ -2,9 +2,10 @@ import type { MiningConfig, MiningState, MiningTrip } from "@features/deepdelve/
 import { PET_ART } from "@features/deepdelve/art/pets";
 import { tiersOf } from "@features/deepdelve/domain/progression";
 import { ARRIVAL } from "@features/deepdelve/domain/story";
-import { sayOnce } from "@features/deepdelve/engine/feedback";
+import { say, sayOnce } from "@features/deepdelve/engine/feedback";
 import { setBlessings } from "@features/deepdelve/engine/playerEffects";
 import { createGame } from "@features/deepdelve/engine/session";
+import { T } from "@features/deepdelve/engine/tiles";
 
 export const DRINK_KEY = "deepdelve.drink";
 
@@ -55,6 +56,9 @@ export function startGame(config: MiningConfig, s: MiningState, trip: MiningTrip
     home,
   );
   setBlessings(g, s.blessings);
+  if (trip?.wyrm != null && g.pet?.key === "dragon") {
+    say(g, (g.player.x + 0.5) * T, (g.player.y - 2) * T, "Moooom!", "#e8dcc0", 2400);
+  }
   if (!trip && s.nodesBroken === 0) sayOnce(g, "arrival", ARRIVAL, "#e8dcc0");
   return g;
 }
