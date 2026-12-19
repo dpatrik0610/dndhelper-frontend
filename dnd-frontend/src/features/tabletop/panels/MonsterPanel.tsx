@@ -145,7 +145,7 @@ function MonsterPanelBody() {
         />
       </div>
 
-      <ScrollArea className="tt-monster-list" type="auto" offsetScrollbars>
+      <ScrollArea className="tt-monster-list" type="always" offsetScrollbars>
         {results === null ? (
           <Group justify="center" py="md">
             <Loader size="sm" color="red" />
