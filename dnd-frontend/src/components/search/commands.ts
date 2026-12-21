@@ -25,6 +25,7 @@ export interface CommandContext {
   mine: Character[];
   navigate: NavigateFunction;
   openNotes: () => void;
+  spawnCritter: (golden: boolean) => Promise<void>;
 }
 
 interface Command {
@@ -32,6 +33,7 @@ interface Command {
   usage: string;
   meta: string;
   dmOnly: boolean;
+  adminOnly?: boolean;
   suggest: (args: string, ctx: CommandContext) => Suggestion[];
 }
 
@@ -210,12 +212,24 @@ const COMMANDS: Command[] = [
   },
   hpCommand("heal", "Heal", 1),
   hpCommand("damage", "Damage", -1),
+  {
+    name: "spawncritter",
+    usage: "/spawncritter",
+    meta: "Force a critter spawn for everyone; add golden for a golden critter",
+    dmOnly: false,
+    adminOnly: true,
+    suggest: (args, { spawnCritter }) => {
+      if (args && args.toLowerCase() !== "golden") return [hint("spawncritter-hint", "/spawncritter [golden]", "Add golden to spawn a golden critter")];
+      const golden = args.toLowerCase() === "golden";
+      return [{ key: "spawncritter", title: golden ? "Spawn a golden critter" : "Spawn a critter", meta: "Appears for everyone", run: () => spawnCritter(golden) }];
+    },
+  },
 ];
 
-export function suggestCommands(input: string, ctx: CommandContext, dm: boolean): Suggestion[] {
+export function suggestCommands(input: string, ctx: CommandContext, dm: boolean, admin = false): Suggestion[] {
   const parsed = parseCommand(input);
   if (!parsed) return [];
-  const available = COMMANDS.filter((c) => dm || !c.dmOnly);
+  const available = COMMANDS.filter((c) => (!c.dmOnly || dm) && (!c.adminOnly || admin));
   const exact = available.find((c) => c.name === parsed.name);
   if (exact && (parsed.args !== null || bare(exact))) return exact.suggest(parsed.args ?? "", ctx);
   return available

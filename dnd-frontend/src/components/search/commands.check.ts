@@ -13,7 +13,7 @@ assert.equal(parseAmount("0"), null);
 
 const bram = { ...defaultCharacter, id: "b", name: "Bram" };
 const lia = { ...defaultCharacter, id: "l", name: "Lia" };
-const ctx = { roster: [bram, lia], mine: [bram], navigate: () => {}, openNotes: () => {} };
+const ctx = { roster: [bram, lia], mine: [bram], navigate: () => {}, openNotes: () => {}, spawnCritter: async () => {} };
 const titles = (input: string, dm = true) => suggestCommands(input, ctx, dm).map((s) => s.title);
 
 assert.deepEqual(titles("/"), ["/roll <dice>", "/profile [name]", "/notes", "/join <code>", "/longrest", "/inspire <name>", "/heal <amount> [name]", "/damage <amount> [name]"]);
@@ -29,6 +29,10 @@ assert.ok(suggestCommands("/longrest", ctx, true)[0].confirm, "long rest asks tw
 assert.deepEqual(titles("/join ab12cd"), ["Join table AB12CD"]);
 assert.equal(suggestCommands("/join ab1", ctx, true)[0].run, undefined, "a short code is a hint");
 assert.deepEqual(titles("/nope"), []);
+assert.deepEqual(titles("/spawncritter"), [], "non-admins don't get the spawn command");
+assert.deepEqual(titles("/spawncritter", true), [], "DM access doesn't grant admin access");
+assert.deepEqual(suggestCommands("/spawncritter", ctx, true, true).map((s) => s.title), ["Spawn a critter"]);
+assert.deepEqual(suggestCommands("/spawncritter golden", ctx, true, true).map((s) => s.title), ["Spawn a golden critter"]);
 assert.equal(suggestCommands("/no", ctx, false)[0].complete, "/notes", "a bare command completes without a space");
 assert.equal(suggestCommands("/notes", ctx, false)[0].run, undefined, "no character, a hint");
 

@@ -14,12 +14,13 @@ import { searchEquipmentByName } from "@services/equipmentService";
 import { getAllInventories } from "@services/inventoryService";
 import { getSpellById, getSpellNames } from "@services/spellService";
 import { useAdminInventoryStore } from "@store/admin/adminInventoryStore";
-import { useCurrentUserId } from "@store/auth/authSelectors";
+import { useCurrentUserId, useIsSuperAdmin } from "@store/auth/authSelectors";
 import { useCampaignStore } from "@store/campaign/campaignStore";
 import { useIsDm } from "@store/campaign/campaignSelectors";
 import { useCharacterStore } from "@store/character/characterStore";
 import { useSpellStore } from "@store/spell/spellStore";
 import { useDmView, useTabletopStore } from "@store/tabletop/tabletopStore";
+import { useSignalRConnection } from "@signalr/hooks/useSignalRConnection";
 import type { Character } from "@appTypes/Character/Character";
 import type { Equipment } from "@appTypes/Equipment/Equipment";
 import type { Inventory } from "@appTypes/Inventory/Inventory";
@@ -101,6 +102,8 @@ function SearchPopup({
   onNotes: () => void;
 }) {
   const navigate = useNavigate();
+  const { connection } = useSignalRConnection();
+  const isAdmin = useIsSuperAdmin();
   // On a joined table the table's own DM view rules (a DM can preview as a player); everywhere else, the campaign role.
   const onTable = useLocation().pathname.startsWith("/table/");
   const tableDmView = useDmView();
@@ -171,7 +174,13 @@ function SearchPopup({
 
   const commandHits: Hit[] = !commandMode
     ? []
-    : suggestCommands(query, { roster: roster ?? [], mine, navigate, openNotes: onNotes }, dmView && !!campaignId).map((c) => ({
+    : suggestCommands(query, {
+        roster: roster ?? [], mine, navigate, openNotes: onNotes,
+        spawnCritter: async (golden) => {
+          if (!connection || connection.state !== "Connected") throw new Error("Not connected to the server.");
+          await connection.invoke("SpawnCritter", golden);
+        },
+      }, dmView && !!campaignId, isAdmin).map((c) => ({
         key: `command-${c.key}`,
         group: "Commands",
         title: armed === c.key ? `${c.title}: press Enter again to confirm` : c.title,
