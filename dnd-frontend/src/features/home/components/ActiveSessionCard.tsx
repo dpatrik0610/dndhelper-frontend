@@ -1,16 +1,10 @@
 import { Suspense, lazy } from "react";
-import { Badge, Card, Group, Loader, Stack, Text, Title } from "@mantine/core";
+import { Card, Group, Loader, Stack, Text, Title } from "@mantine/core";
 import { IconCalendarEvent, IconMapPin } from "@tabler/icons-react";
 import dayjs from "dayjs";
 import type { Session } from "@appTypes/Session";
 
 const MarkdownRenderer = lazy(() => import("@components/MarkdownRender").then((m) => ({ default: m.MarkdownRenderer })));
-
-const KICKER = {
-  Live: { label: "Live now", color: "red" },
-  Completed: { label: "Last session", color: "gray" },
-  Planned: { label: "Up next", color: "cyan" },
-} as const;
 
 const muted = { color: "var(--theme-color-text-secondary, rgba(255, 255, 255, 0.75))" };
 
@@ -24,7 +18,6 @@ function Markdown({ content }: { content: string }) {
 
 export function ActiveSessionCard({ session, next }: { session: Session; next: Session | null }) {
   const notes = session.notes.filter((n) => !n.dmOnly);
-  const kicker = KICKER[session.status];
   const when = session.status === "Planned" ? session.scheduledFor : session.startedAt ?? session.scheduledFor;
 
   return (
@@ -44,9 +37,6 @@ export function ActiveSessionCard({ session, next }: { session: Session; next: S
       <Stack gap="md">
         <Stack gap={6}>
           <Group gap="sm">
-            <Badge variant="dot" color={kicker.color} size="sm">
-              {kicker.label}
-            </Badge>
             {when && (
               <Text size="xs" style={muted}>
                 {dayjs(when).format("dddd, MMM D · HH:mm")}
